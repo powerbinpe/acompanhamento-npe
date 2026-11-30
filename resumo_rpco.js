@@ -18,6 +18,7 @@
 
   // bases: [{os, nome, ger, sup, neg, ms0, ms1, horiz, tol, acum{f,c,h}, ex{f,r,c,h}, ult{f,c,h}, pj{f,c,h}, anoEx{f,r}, causas[{conta,valor,tipo,rec}], alertas[], semReaj}]
   function deBases(bases, nivel, rotulo) {
+    if ((bases || []).some(function (b) { return b && b.fx; })) return deBasesFx(bases, nivel, rotulo);   // v4: orcamento flexivel
     var B = (bases || []).filter(function (b) { return b && b.acum && b.acum.h; }); if (!B.length) return null;
     var A = { f: soma(B, "acum", "f"), c: soma(B, "acum", "c"), h: soma(B, "acum", "h") };
     var X = { f: soma(B, "ex", "f"), r: soma(B, "ex", "r"), c: soma(B, "ex", "c"), h: soma(B, "ex", "h") };
@@ -58,6 +59,7 @@
   }
 
   function textos(R) {
+    if (R && R.v === 4) return textosFx(R);
     if (!R || !R.acum) return null;
     var mb = fmt(R.margBase * 100, 1) + "%", T = {};
     var d = function (a, b) { return a == null || b == null ? "" : (a > b ? rsh(a - b) + "/h acima do ideal" : rsh(b - a) + "/h abaixo do ideal"); };
@@ -83,14 +85,144 @@
     T.l = T.l.filter(Boolean);
     return T;
   }
+  // ================= v4 (30/11/2026, usuario): ORCAMENTO FLEXIVEL =================
+  // Referencia = margem do EXECUTIVO aplicada ao faturamento real (aumentou um, aumentou o outro). Cada grupo de
+  // contas e comparado com o executivo corrigido pelo faturamento (exec x fat real / fat exec); a soma dos desvios
+  // fecha exatamente o quanto o resultado ficou abaixo da meta. Indicadores de mercado para dizer a causa:
+  // faturamento por colaborador e custo por colaborador contra o executivo (gap = efeito faturamento/pessoa +
+  // efeito custo/pessoa, exato), % de hora extra sobre o salario, movimentacao (admissoes e demissoes) e perda de receita.
+  // base.fx = { m, mes: P, ano: P } com P = { F, Fx, R, Rx, E, Ex, adm, dem, pr, G: { cod: [custo real, custo exec] } }
+  var FX_NOME = { ALO: "hospedagem, refeições, transporte e moradia", HE: "horas extras com encargos", ENP: "encargos e provisões", MOV: "movimentação de pessoal (rescisões, encargos rescisórios, exames, passagens)",
+    SAL: "salário base com encargos", BEN: "benefícios", MAT: "materiais e EPI", SRV: "serviços de terceiros", LOC: "locações", CAN: "canteiro e veículos", DG: "despesas gerais e taxas",
+    BMS: "BMSI", PRE: "prêmios", IMP: "impostos sobre o faturamento", OUT: "outras contas" };
+  var FX_CURTO = { ALO: "alojamento e deslocamento", HE: "horas extras com encargos", ENP: "encargos e provisões", MOV: "movimentação de pessoal", SAL: "salário base com encargos", BEN: "benefícios",
+    MAT: "materiais e EPI", SRV: "serviços de terceiros", LOC: "locações", CAN: "canteiro e veículos", DG: "despesas gerais", BMS: "BMSI", PRE: "prêmios", IMP: "impostos sobre o faturamento", OUT: "outras contas" };
+  function rsk(v) {
+    if (v == null || !isFinite(v)) return "–";
+    var a = Math.abs(v);
+    return a >= 999500 ? "R$ " + fmt(a / 1e6, 2) + " mi" : a >= 1000 ? "R$ " + fmt(Math.round(a / 1000)) + " mil" : "R$ " + fmt(Math.round(a));
+  }
+  function pc(v, d) { return v == null || !isFinite(v) ? "–" : fmt(v * 100, d == null ? 1 : d) + "%"; }
+  function vr(v) { return v == null || !isFinite(v) ? "–" : (v >= 0 ? "+" : "−") + fmt(Math.abs(v) * 100, 0) + "%"; }
+  function somaP(ps) {
+    var o = { F: 0, Fx: 0, R: 0, Rx: 0, E: 0, Ex: 0, adm: 0, dem: 0, pr: 0, G: {}, n: 0 };
+    ps.forEach(function (p) {
+      if (!p) return; o.n++;
+      ["F", "Fx", "R", "Rx", "E", "Ex", "adm", "dem", "pr"].forEach(function (k) { o[k] += +p[k] || 0; });
+      Object.keys(p.G || {}).forEach(function (g) { var a = o.G[g] = o.G[g] || [0, 0]; a[0] += +p.G[g][0] || 0; a[1] += +p.G[g][1] || 0; });
+    });
+    return o.n ? o : null;
+  }
+  // indicadores do periodo; quemDe(cod) -> [[nome, desvio]] para os niveis de cima
+  function periodoFx(P, quemDe, nCausas) {
+    if (!P || !P.F || !P.Fx) return null;
+    var C = P.F - P.R, Cx = P.Fx - P.Rx, mx = P.Rx / P.Fx, k = P.F / P.Fx, meta = P.F * mx, gap = P.R - meta;
+    var fpp = P.E ? P.F / P.E : null, fppx = P.Ex ? P.Fx / P.Ex : null, cpp = P.E ? C / P.E : null, cppx = P.Ex ? Cx / P.Ex : null;
+    var efF = fpp && fppx && cppx ? P.E * cppx * (fpp / fppx - 1) : null, efC = cpp != null && cppx != null ? P.E * (cppx - cpp) : null;
+    var G = Object.keys(P.G).map(function (g) {
+      var c = P.G[g][0], cx = P.G[g][1], dv = cx * k - c;
+      return { g: g, c: c, cx: cx, dv: dv, semExec: Math.abs(cx) < 1 && Math.abs(c) >= 1, pp: P.E && P.Ex && cx ? (c / P.E) / (cx / P.Ex) - 1 : null };
+    });
+    // 30/11 (usuario): encargos e provisoes seguem a FOLHA (salario + hora extra), nao o faturamento. A parte que
+    // acompanha a folha vai junto da conta que a gerou (hora extra com encargos, salario com encargos); o que passa
+    // da proporcao da folha e encargo rescisorio (aviso e multa de 40% do FGTS) e entra na movimentacao de pessoal.
+    var gi = {}; G.forEach(function (x) { gi[x.g] = x; });
+    var encResc = null;
+    if (gi.ENP && (gi.SAL || gi.HE)) {
+      var sal = gi.SAL || { c: 0, cx: 0, dv: 0 }, he = gi.HE || { c: 0, cx: 0, dv: 0 }, fx0 = sal.cx + he.cx;
+      if (fx0 > 0) {
+        var rE = gi.ENP.cx / fx0, perm = rE * (sal.c + he.c);
+        if (gi.HE) gi.HE.dv += rE * he.dv; if (gi.SAL) gi.SAL.dv += rE * sal.dv;
+        encResc = perm - gi.ENP.c;
+        if (!gi.MOV) { gi.MOV = { g: "MOV", c: 0, cx: 0, dv: 0, semExec: false, pp: null }; G.push(gi.MOV); }
+        gi.MOV.dv += encResc; gi.MOV.encResc = encResc;
+        G = G.filter(function (x) { return x.g !== "ENP"; });
+      }
+    }
+    // impostos e deducoes acompanham o faturamento: fora da analise de causas
+    G = G.filter(function (x) { return x.g !== "IMP"; });
+    var contra = G.filter(function (x) { return x.dv <= -1000; }).sort(function (a, b) { return a.dv - b.dv; }).slice(0, nCausas || 3);
+    var favor = G.filter(function (x) { return x.dv >= 1000; }).sort(function (a, b) { return b.dv - a.dv; }).slice(0, 2);
+    if (quemDe) contra.concat(favor).forEach(function (x) { x.quem = quemDe(x.g, x.dv); });
+    var gH = P.G.HE || [0, 0], gS = P.G.SAL || [0, 0];
+    return { F: P.F, Fx: P.Fx, R: P.R, Rx: P.Rx, marg: P.R / P.F, mx: mx, k: k, gap: gap, E: P.E, Ex: P.Ex, fpp: fpp, fppx: fppx, cpp: cpp, cppx: cppx, efF: efF, efC: efC,
+      adm: P.adm, dem: P.dem, pr: P.pr, heS: gS[0] ? gH[0] / gS[0] : null, heSx: gS[1] ? gH[1] / gS[1] : null, contra: contra, favor: favor };
+  }
+  function deBasesFx(bases, nivel, rotulo) {
+    var B = (bases || []).filter(function (b) { return b && b.fx && (b.fx.mes || b.fx.ano); }); if (!B.length) return null;
+    var ch = function (b) { return nivel === "sup" ? (b.ger || "(sem gerência)") : nivel === "dir" ? (b.sup || "(sem superintendência)") : (b.nome || b.os); };
+    function quem(per) {
+      if (nivel === "os") return null;
+      return function (cod, dvTot) {
+        var t = {};
+        B.forEach(function (b) {
+          var p = b.fx[per]; if (!p || !p.Fx || !p.G || !p.G[cod]) return;
+          var dv = p.G[cod][1] * (p.F / p.Fx) - p.G[cod][0], kk = ch(b); t[kk] = (t[kk] || 0) + dv;
+        });
+        return Object.keys(t).map(function (kk) { return [kk, t[kk]]; }).filter(function (x) { return dvTot < 0 ? x[1] <= -1000 : x[1] >= 1000; })
+          .sort(function (a, b) { return dvTot < 0 ? a[1] - b[1] : b[1] - a[1]; }).slice(0, 2);
+      };
+    }
+    var nC = nivel === "os" ? 3 : 3, m = Math.max.apply(null, B.map(function (b) { return b.fx.m || 0; }));
+    var mesP = periodoFx(somaP(B.filter(function (b) { return b.fx.m === m; }).map(function (b) { return b.fx.mes; })), quem("mes"), nC);
+    var anoP = periodoFx(somaP(B.map(function (b) { return b.fx.ano; })), quem("ano"), nC);
+    if (!mesP && !anoP) return null;
+    return { v: 4, nivel: nivel, rotulo: rotulo || "", nOS: B.length, oss: B.map(function (b) { return b.os; }), m: m, mes: mesP, ano: anoP };
+  }
+  function causaTxt(x, P, nivel, curto) {
+    var nome = (curto ? FX_CURTO : FX_NOME)[x.g] || x.g, why = "";
+    if (nivel === "os" || !curto) {
+      if (x.semExec) why = "fora do executivo";
+      else if (x.g === "HE" && P.heS != null && P.heSx != null) why = pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo";
+      else if (x.g === "MOV") {
+        why = P.adm || P.dem ? fmt(P.adm) + " admissões e " + fmt(P.dem) + " demissões" : "";
+        if (x.encResc != null && x.encResc <= -1000) why += (why ? "; " : "") + (P.dem ? "inclui " + rsk(x.encResc) + " de aviso e multa de 40% do FGTS acima da folha" : "encargos " + rsk(x.encResc) + " acima da proporção da folha sem demissões");
+      }
+      else if (x.g === "IMP" && P.F && P.Fx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
+      else if (x.pp != null && x.pp > 2) why = "o executivo previa só " + rsk(x.cx);
+      else if (x.pp != null) why = "custo por colaborador " + vr(x.pp) + " sobre o executivo";
+      if (x.g === "ALO" && (P.adm || 0) >= 10 && nivel === "os") why += (why ? ", " : "") + fmt(P.adm) + " admissões";
+    }
+    var q = x.quem && x.quem.length ? (nivel === "ger" || nivel === "sel" ? "OSs " : nivel === "sup" ? "gerências " : "superintendências ") + x.quem.map(function (z) { return z[0]; }).join(", ") : "";
+    var det = [why, q].filter(Boolean).join("; ");
+    return nome + " " + rsk(x.dv) + (det ? " (" + det + ")" : "");
+  }
+  function linhasPeriodo(P, nivel, rot, curto) {
+    if (!P) return [];
+    var L = [];
+    var abaixo = P.gap < -1000 ? rsk(P.gap) + " abaixo da meta" : P.gap > 1000 ? rsk(P.gap) + " acima da meta" : "na meta";
+    L.push(rot + ": margem " + pc(P.marg) + " contra " + pc(P.mx) + " do executivo, " + abaixo + ".");
+    var ind = [];
+    if (P.E && P.Ex) {
+      var dE = P.E / P.Ex - 1, dF = P.fpp && P.fppx ? P.fpp / P.fppx - 1 : null, dC = P.cpp && P.cppx ? P.cpp / P.cppx - 1 : null;
+      var efetTxt = Math.abs(dE) >= 0.05 ? "efetivo " + vr(dE) + " sobre o executivo" : "efetivo no executivo";
+      if (dF != null && dE >= 0.05) efetTxt += dF >= -0.02 ? ", coberto pelo faturamento (faturamento por colaborador " + vr(dF) + ")" : ", acima do que o faturamento paga (faturamento por colaborador " + vr(dF) + ")";
+      else if (dF != null) efetTxt += "; faturamento por colaborador " + vr(dF);
+      ind.push(efetTxt);
+      if (dC != null) ind.push("custo por colaborador " + vr(dC));
+    }
+    if (ind.length) L.push(ind.join("; ").replace(/^./, function (c) { return c.toUpperCase(); }) + ".");
+    if (P.gap < -1000 && P.contra.length) L.push("Causas: " + P.contra.map(function (x) { return causaTxt(x, P, nivel, curto); }).join("; ") + "." + (P.favor.length ? " A favor: " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv) + (x.quem && x.quem.length && nivel !== "os" ? " (" + x.quem.map(function (z) { return z[0]; }).join(", ") + ")" : ""); }).join("; ") + "." : ""));
+    else if (P.favor.length) L.push("Contas abaixo do executivo corrigido: " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") + (P.contra.length ? "; acima: " + P.contra.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") : "") + ".");
+    if (P.pr >= 1000) L.push("Perda de receita " + rsk(P.pr) + (rot.indexOf("Ano") === 0 ? " no ano." : " no mês."));
+    return L;
+  }
+  function textosFx(R) {
+    var T = { l: [] }, an = R.ano, me = R.mes;
+    var MESX = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+    T.l = T.l.concat(linhasPeriodo(me, R.nivel, MESX[R.m] || "Mês", false));
+    T.l = T.l.concat(linhasPeriodo(an, R.nivel, "Ano (real + projetado)", true));
+    return T;
+  }
+
   function linhas(R) { var T = textos(R); return T ? T.l : []; }
   function html(R, cobrar, titulo) {
     var T = textos(R); if (!T) return "";
     // leitura da projecao em texto simples (negrito), sem etiqueta colorida (26/11/2026)
-    var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura) + ")", "<b>" + esc(R.leitura) + "</b>");
-    return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || "Resumo para a RPCO · custo por HHT") + "</h2>" +
+    var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
+    return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || (R.v === 4 ? "Resumo para a RPCO · margem contra o executivo" : "Resumo para a RPCO · custo por HHT")) + "</h2>" +
       '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:18px;line-height:1.55">' + li +
       (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></section>";
   }
-  window.NPE_RESUMO = { deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  window.NPE_RESUMO = { deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();

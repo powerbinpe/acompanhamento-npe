@@ -93,7 +93,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-11-26_1130"></script>
+<script src="resumo_rpco.js?v=2026-11-30_1500"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -250,7 +250,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
   // ---------- RESUMO PARA A RPCO: o resumo gravado no fechamento (book da Aba 6), escolhido pelo filtro ----------
   var FLOW_SNAP = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/17d843a50a304fe196cd6a75e10cd00f/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=tM5zTVNKdpuNpCuQeRqKzo5oz1zNs97ya6ABTou5SNc";   // NPE-Ler-Snapshot (ano 9991 = resumos da RPCO)
   function resumo(){
-    app.innerHTML = '<div class="bar" style="top:0">RESUMO PARA A RPCO · CUSTO POR HHT</div><div class="rs" id="rs"><div class="msg" style="height:100%">Carregando o resumo…</div></div>';
+    app.innerHTML = '<div class="bar" style="top:0">RESUMO PARA A RPCO · MARGEM CONTRA O EXECUTIVO</div><div class="rs" id="rs"><div class="msg" style="height:100%">Carregando o resumo…</div></div>';
     var el = document.getElementById("rs"), R0 = window.NPE_RESUMO;
     var SEL = (P.get("o") || "").split(".").filter(Boolean), G = (P.get("g") || "").trim().toUpperCase(), S = (P.get("s") || "").trim().toUpperCase();
     function msg(t){ el.innerHTML = '<div class="msg" style="height:100%">' + esc(t) + "</div>"; }
@@ -293,6 +293,11 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         if (!achou && G) achou = grupos.filter(function(d){ return d.nivel === "ger" && nomeBate(d.nome || d.chave, G); })[0] || null;
         if (!achou && S && !G) achou = grupos.filter(function(d){ return d.nivel === "sup" && nomeBate(d.nome || d.chave, S); })[0] || null;
         if (!achou) achou = grupos.filter(function(d){ return mesmoConjunto(d); }).sort(function(a, b){ return b.R.oss.length - a.R.oss.length; })[0] || null;   // o maior nivel que cabe inteiro no filtro
+        // 30/11: registro gravado antes do orcamento flexivel (v3) e base nova guardada -> recalcula pela base
+        if (achou && achou.R && achou.R.v !== 4) {
+          var bsA = achou.nivel === "os" ? (achou.R.base ? [achou.R.base] : []) : (achou.bases || []);
+          if (bsA.some(function(b){ return b && b.fx; })) { var R4 = R0.deBases(bsA, achou.nivel, achou.nome || achou.chave); if (R4) achou = Object.assign({}, achou, { R: R4 }); }
+        }
         if (achou) { mostra(achou.nivel === "dir" ? "<b>Empresa</b>" : nivelTxt(achou.nivel) + " <b>" + esc(achou.nome || achou.chave) + "</b>" + (achou.nivel !== "os" ? " · " + achou.R.nOS + " OSs" : ""), achou.R, achou.cobrar || "", mesRef); return; }
         if (!cob.length) { msg("As OSs do filtro ainda não têm resumo gravado. Ele é gerado no fechamento do mês (Aba 6)."); return; }
         var R = R0.deBases(cob.map(function(o){ return base[o]; }), "sel", cob.length + " OSs");
