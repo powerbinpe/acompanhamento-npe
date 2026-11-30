@@ -180,7 +180,9 @@
       }
       else if (x.g === "IMP" && P.F && P.Fx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
       else if (x.pp != null && x.pp > 2) why = "o executivo previa só " + rsk(x.cx);
-      else if (x.pp != null) why = "custo por colaborador " + vr(x.pp) + " sobre o executivo";
+      // contas de pessoas: por colaborador; as demais: peso sobre o faturamento (a mesma base da correcao)
+      else if ((x.g === "BEN" || x.g === "ALO") && x.pp != null && x.pp > 0) why = "custo por colaborador " + vr(x.pp) + " sobre o executivo";
+      else if (P.F && P.Fx && x.cx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
       if (x.g === "ALO" && (P.adm || 0) >= 10 && nivel === "os") why += (why ? ", " : "") + fmt(P.adm) + " admissões";
     }
     var q = x.quem && x.quem.length ? (nivel === "ger" || nivel === "sel" ? "OSs " : nivel === "sup" ? "gerências " : "superintendências ") + x.quem.map(function (z) { return z[0]; }).join(", ") : "";

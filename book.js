@@ -1809,7 +1809,7 @@
     if (dEv || rDv <= -20000 || (eR1 >= 20000 && soma(dem))) {
       var t = [];
       if (dEv) t.push(fmt(dEv) + " demissões evitáveis: aconteceram em " + mm.length + " meses em que o contrato admitiu o mesmo número de pessoas ou mais (" + mm.slice(0, 3).join(", ") + (mm.length > 3 ? "…" : "") + ")" + (cEv >= 1000 ? " e custaram " + rk(cEv) + " em rescisões nesses meses" : "") + "; pela convenção coletiva o aviso é pago de qualquer forma, então o custo vem da decisão de desligar, e cada demissão ainda gera exames e nova admissão");
-      if (rDv <= -20000) t.push("rescisões " + rk(rs0[0]) + " contra " + rk(rs0[1] * k) + " do executivo corrigido pelo faturamento");
+      if (rDv <= -20000) t.push("rescisões " + rk(rs0[0]) + (rs0[1] >= 1000 ? " contra " + rk(rs0[1] * k) + " do executivo corrigido pelo faturamento" : " sem previsão no executivo"));
       var gE = G.ENP, gS0 = G.SAL || [0, 0], gH0 = G.HE || [0, 0];
       if (gE && gS0[1] + gH0[1] > 0) { var eResc = gE[0] - gE[1] / (gS0[1] + gH0[1]) * (gS0[0] + gH0[0]); if (eResc >= 20000 && soma(dem)) t.push("encargos rescisórios (aviso e multa de 40% do FGTS) " + rk(eResc) + " acima da proporção da folha: a projeção precisa prever aviso e multa nas demissões planejadas"); }
       out.push({ tema: "Turnover e movimentação", valor: fmt(soma(adm)) + " adm. / " + fmt(soma(dem)) + " dem." + (dEv ? " · " + fmt(dEv) + " evitáveis" : ""), texto: t.join("; ") + ".", tipo: dEv ? "gestao" : "orcamento" });
