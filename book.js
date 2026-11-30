@@ -1798,19 +1798,21 @@
     var rk = function (v) { var a = Math.abs(v || 0); return a >= 999500 ? "R$ " + fmt(a / 1e6, 2) + " mi" : "R$ " + fmt(Math.round(a / 1000)) + " mil"; };
     var X = A.X || {}, G = A.G || {};
     // 1) movimentacao: admite e demite no mesmo mes
-    var adm = rh.adm || [], dem = rh.dem || [], efet = rh.efet || [], curta = rh.demCurta || [], mm = [];
-    ms.forEach(function (m, i) { var a = +adm[i] || 0, d = +dem[i] || 0, e = +efet[i] || 0; if (a > 0 && d > 0 && e && Math.min(a, d) >= Math.max(3, e * 0.03)) mm.push(MES[m] + " (" + a + " adm./" + d + " dem.)"); });
-    var totCurta = curta.some(function (v) { return v != null; }) ? soma(curta) : null;
+    // 30/11 (usuario): sem analisar datas. Mes em que se admitiu o mesmo numero ou mais do que se demitiu = o contrato
+    // estava contratando, entao as demissoes daquele mes eram evitaveis; a convencao coletiva obriga o aviso de qualquer
+    // forma, entao o custo vem da decisao de desligar. Custo = rescisoes lancadas nesses meses (folha do contabil).
+    var adm = rh.adm || [], dem = rh.dem || [], mm = [], dEv = 0, cEv = 0, rT = (S.fin.folha && S.fin.folha.rescTot) || [];
+    ms.forEach(function (m, i) { var a = +adm[i] || 0, d = +dem[i] || 0; if (d > 0 && a >= d) { dEv += d; cEv += Math.abs(+rT[i] || 0); mm.push(MES[m] + " (" + a + " adm./" + d + " dem.)"); } });
+    var totCurta = null;
     var rs0 = X.resc || [0, 0], rDv = rs0[1] * k - rs0[0];
     var gE1 = G.ENP, gS1 = G.SAL || [0, 0], gH1 = G.HE || [0, 0], eR1 = gE1 && gS1[1] + gH1[1] > 0 ? gE1[0] - gE1[1] / (gS1[1] + gH1[1]) * (gS1[0] + gH1[0]) : 0;
-    if (totCurta || mm.length || rDv <= -20000 || (eR1 >= 20000 && soma(dem))) {
+    if (dEv || rDv <= -20000 || (eR1 >= 20000 && soma(dem))) {
       var t = [];
-      if (totCurta) t.push(fmt(totCurta) + " desligamentos com menos de 90 dias de casa: demissão evitável ou contratação que não deu certo, e cada uma gera rescisão, exames e nova admissão");
-      if (mm.length) t.push("admitiu e demitiu no mesmo mês em " + mm.length + " de " + ms.length + " meses (" + mm.slice(0, 3).join(", ") + ")");
+      if (dEv) t.push(fmt(dEv) + " demissões evitáveis: aconteceram em " + mm.length + " meses em que o contrato admitiu o mesmo número de pessoas ou mais (" + mm.slice(0, 3).join(", ") + (mm.length > 3 ? "…" : "") + ")" + (cEv >= 1000 ? " e custaram " + rk(cEv) + " em rescisões nesses meses" : "") + "; pela convenção coletiva o aviso é pago de qualquer forma, então o custo vem da decisão de desligar, e cada demissão ainda gera exames e nova admissão");
       if (rDv <= -20000) t.push("rescisões " + rk(rs0[0]) + " contra " + rk(rs0[1] * k) + " do executivo corrigido pelo faturamento");
       var gE = G.ENP, gS0 = G.SAL || [0, 0], gH0 = G.HE || [0, 0];
       if (gE && gS0[1] + gH0[1] > 0) { var eResc = gE[0] - gE[1] / (gS0[1] + gH0[1]) * (gS0[0] + gH0[0]); if (eResc >= 20000 && soma(dem)) t.push("encargos rescisórios (aviso e multa de 40% do FGTS) " + rk(eResc) + " acima da proporção da folha: a projeção precisa prever aviso e multa nas demissões planejadas"); }
-      out.push({ tema: "Turnover e movimentação", valor: fmt(soma(adm)) + " adm. / " + fmt(soma(dem)) + " dem.", texto: t.join("; ") + ".", tipo: totCurta || mm.length ? "gestao" : "orcamento" });
+      out.push({ tema: "Turnover e movimentação", valor: fmt(soma(adm)) + " adm. / " + fmt(soma(dem)) + " dem." + (dEv ? " · " + fmt(dEv) + " evitáveis" : ""), texto: t.join("; ") + ".", tipo: dEv ? "gestao" : "orcamento" });
     }
     // 2) turnover contra a meta
     var tA = fracao(md && md.turnoverAcumPct), tM = fracao(md && md.turnoverMetaPct);
@@ -1860,7 +1862,8 @@
     // MES: contas do mes do filtro
     var pm = per(norm(dados.custos).filter(function (x) { return +x.MesNo === +mes; }).map(function (x) {
       var d = String(x["C.Contabil - Descricao"] || ""); return { cod: codConta(d), sub: x["Sub Nível I"], r: x.r, e: x.e }; }));
-    if (pm && i >= 0) { pm.E = efM(i) || 0; pm.Ex = num((rh.efetEx || [])[i]) || 0; pm.adm = num((rh.adm || [])[i]) || 0; pm.dem = num((rh.dem || [])[i]) || 0; pm.pr = r0(num((rh.perdaPR || [])[i])); }
+    var dEvM = function (j) { var a = num((rh.adm || [])[j]) || 0, d = num((rh.dem || [])[j]) || 0; return d > 0 && a >= d ? d : 0; };
+    if (pm && i >= 0) { pm.dEv = dEvM(i); pm.E = efM(i) || 0; pm.Ex = num((rh.efetEx || [])[i]) || 0; pm.adm = num((rh.adm || [])[i]) || 0; pm.dem = num((rh.dem || [])[i]) || 0; pm.pr = r0(num((rh.perdaPR || [])[i])); }
     // ANO: linhas K = ano inteiro (realizado + projetado) x executivo do ano (so quando o fluxo marca KA)
     var K = dados.pautaRaw && dados.pautaRaw.kAno === true ? dados.pautaRaw.k || [] : [];
     var pa = per(K.map(function (x) { return { cod: x.conta || codConta(x.desc), sub: x.sub, r: x.r, e: x.e }; }));
@@ -1869,6 +1872,7 @@
       ms.forEach(function (m0, j) { E += efM(j) || 0; var x = num((rh.efetEx || [])[j]); if (x != null) { Ex += x; nx++; } });
       (dados.proj || []).forEach(function (q) { if (+q.m > mes) E += +q.efet || 0; });
       if (nx) Ex += (12 - ms.length) * (Ex / nx);   // executivo dos meses seguintes: media dos meses conhecidos
+      pa.dEv = ms.reduce(function (t0, m0, j) { return t0 + dEvM(j); }, 0);
       pa.E = r0(E); pa.Ex = r0(Ex); pa.adm = soma(rh.adm); pa.dem = soma(rh.dem); pa.pr = r0(soma(rh.perdaPR));
     }
     return pm || pa ? { m: mes, mes: pm, ano: pa } : null;

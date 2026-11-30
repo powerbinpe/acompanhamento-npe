@@ -105,10 +105,10 @@
   function pc(v, d) { return v == null || !isFinite(v) ? "–" : fmt(v * 100, d == null ? 1 : d) + "%"; }
   function vr(v) { return v == null || !isFinite(v) ? "–" : (v >= 0 ? "+" : "−") + fmt(Math.abs(v) * 100, 0) + "%"; }
   function somaP(ps) {
-    var o = { F: 0, Fx: 0, R: 0, Rx: 0, E: 0, Ex: 0, adm: 0, dem: 0, pr: 0, G: {}, n: 0 };
+    var o = { F: 0, Fx: 0, R: 0, Rx: 0, E: 0, Ex: 0, adm: 0, dem: 0, pr: 0, dEv: 0, G: {}, n: 0 };
     ps.forEach(function (p) {
       if (!p) return; o.n++;
-      ["F", "Fx", "R", "Rx", "E", "Ex", "adm", "dem", "pr"].forEach(function (k) { o[k] += +p[k] || 0; });
+      ["F", "Fx", "R", "Rx", "E", "Ex", "adm", "dem", "pr", "dEv"].forEach(function (k) { o[k] += +p[k] || 0; });
       Object.keys(p.G || {}).forEach(function (g) { var a = o.G[g] = o.G[g] || [0, 0]; a[0] += +p.G[g][0] || 0; a[1] += +p.G[g][1] || 0; });
     });
     return o.n ? o : null;
@@ -146,7 +146,7 @@
     if (quemDe) contra.concat(favor).forEach(function (x) { x.quem = quemDe(x.g, x.dv); });
     var gH = P.G.HE || [0, 0], gS = P.G.SAL || [0, 0];
     return { F: P.F, Fx: P.Fx, R: P.R, Rx: P.Rx, marg: P.R / P.F, mx: mx, k: k, gap: gap, E: P.E, Ex: P.Ex, fpp: fpp, fppx: fppx, cpp: cpp, cppx: cppx, efF: efF, efC: efC,
-      adm: P.adm, dem: P.dem, pr: P.pr, heS: gS[0] ? gH[0] / gS[0] : null, heSx: gS[1] ? gH[1] / gS[1] : null, contra: contra, favor: favor };
+      adm: P.adm, dem: P.dem, dEv: P.dEv || 0, pr: P.pr, heS: gS[0] ? gH[0] / gS[0] : null, heSx: gS[1] ? gH[1] / gS[1] : null, contra: contra, favor: favor };
   }
   function deBasesFx(bases, nivel, rotulo) {
     var B = (bases || []).filter(function (b) { return b && b.fx && (b.fx.mes || b.fx.ano); }); if (!B.length) return null;
@@ -175,7 +175,7 @@
       if (x.semExec) why = "fora do executivo";
       else if (x.g === "HE" && P.heS != null && P.heSx != null) why = pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo";
       else if (x.g === "MOV") {
-        why = P.adm || P.dem ? fmt(P.adm) + " admissões e " + fmt(P.dem) + " demissões" : "";
+        why = P.adm || P.dem ? fmt(P.adm) + " admissões e " + fmt(P.dem) + " demissões" + (P.dEv ? ", " + fmt(P.dEv) + " delas evitáveis (no mesmo mês o contrato admitiu igual ou mais)" : "") : "";
         if (x.encResc != null && x.encResc <= -1000) why += (why ? "; " : "") + (P.dem ? "inclui " + rsk(x.encResc) + " de aviso e multa de 40% do FGTS acima da folha" : "encargos " + rsk(x.encResc) + " acima da proporção da folha sem demissões");
       }
       else if (x.g === "IMP" && P.F && P.Fx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
