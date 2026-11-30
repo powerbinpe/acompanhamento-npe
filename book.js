@@ -72,17 +72,41 @@
     var pref = nivel === "os" ? "BOOK_OS " : nivel === "ger" ? "BOOK_GER " : nivel === "dir" ? "BOOK_DIR " : "BOOK_SUP ";
     var mapa = {};
     var linhas = await A.tab5Post(window.FLOW_LER_SNAPSHOT_URL, { ano: ano });
-    (linhas || []).forEach(function (l) {
+    for (var i = 0; i < (linhas || []).length; i++) {
+      var l = linhas[i];
       var tit = String(l && l.titulo || "");
-      if (tit.indexOf(pref) !== 0 || !l.dados) return;
+      if (tit.indexOf(pref) !== 0 || !l.dados) continue;
       var k = tit.slice(pref.length).trim().toUpperCase();
       var id = parseInt(l.id, 10) || 0;
-      if (mapa[k] && mapa[k].id >= id) return;
-      var d = null; try { d = JSON.parse(l.dados); } catch (e) { return; }
+      if (mapa[k] && mapa[k].id >= id) continue;
+      var d = null;
+      try { d = JSON.parse(await descompactar(String(l.dados))); } catch (e) { continue; }
       mapa[k] = { id: id, d: d, em: String(l.atualizadoEm || l.geradoEm || "") };
-    });
+    }
     st.linhas[nivel] = mapa;
     return mapa;
+  }
+
+  // 30/11/2026: com o resumo por orcamento flexivel e os fatos do Orcamento, books de OS passaram de 60.000
+  // caracteres (limite da coluna Dados) e a gravacao falhou. Primeiro tira o ruido de ponto flutuante
+  // (16202284.090000002 -> 16202284.09; |x| < 100 fica com 6 algarismos significativos, nada visivel muda).
+  // Se ainda passar, grava em gzip+base64 com o prefixo GZ1: -- so lerNivel le os books, e ele descompacta.
+  function enxugar(k, v) {
+    if (typeof v === "number" && isFinite(v) && v % 1 !== 0) return Math.abs(v) >= 100 ? Math.round(v * 100) / 100 : Number(v.toPrecision(6));
+    return v;
+  }
+  async function compactar(txt) {
+    if (typeof CompressionStream === "undefined") return txt;
+    var buf = await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+    var b = new Uint8Array(buf), s = "";
+    for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return "GZ1:" + btoa(s);
+  }
+  async function descompactar(txt) {
+    if (txt.indexOf("GZ1:") !== 0) return txt;
+    var bin = atob(txt.slice(4)), b = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   }
 
   async function gravar(nivel, k, dados) {
@@ -91,7 +115,8 @@
     var ano = nivel === "os" ? ANO_OS : nivel === "ger" ? ANO_GER : nivel === "dir" ? ANO_DIR : ANO_SUP;
     var pref = nivel === "os" ? "BOOK_OS " : nivel === "ger" ? "BOOK_GER " : nivel === "dir" ? "BOOK_DIR " : "BOOK_SUP ";
     var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
-    var corpo = JSON.stringify(dados);
+    var corpo = JSON.stringify(dados, enxugar);
+    if (corpo.length > 60000) corpo = await compactar(corpo);
     if (corpo.length > 60000) throw new Error("O book ficou grande demais para gravar (" + corpo.length + " caracteres).");
     var r = await fetch(window.FLOW_GRAVAR_SNAPSHOT_URL, {
       method: "POST", headers: { "Content-Type": "application/json" },
