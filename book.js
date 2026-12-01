@@ -1392,6 +1392,39 @@
     return falta;
   }
 
+  // 01/12/2026 (usuario): no quadro "Indicadores do mes" da pauta, a coluna e o PARECER do setor de Performance,
+  // resumido: so as acoes cobradas pelo nao atendimento, sem valores. Le o parecer gravado na ATA (tipo PERFORMANCE)
+  // do mes; uma chamada de IA por OS; resposta com algarismo e descartada e cai nas frases de acao do proprio parecer.
+  var VERBOS_ACAO = /\b(confira|conferir|registre|registrar|descreva|descrever|corrija|corrigir|mude|mudar|identifique|identificar|fa[cç]a|fazer|revise|revisar|apresente|apresentar|informe|informar|justifique|justificar|explique|explicar|trate|tratar|acompanhe|acompanhar|defina|definir|programe|programar|reduza|reduzir|ajuste|ajustar|envie|enviar|busque|buscar|cobre|cobrar|deve|devem|precisa|precisam|preencha|preencher|lance|lan[cç]ar|atualize|atualizar)\b/i;
+  function acoesSemValor(txt) {
+    var fr = String(txt || "").split(/(?<=[.!?])\s+/).map(function (f) { return f.trim(); })
+      .filter(function (f) { return f && !/\d/.test(f) && VERBOS_ACAO.test(f); });
+    return fr.slice(0, 3).join(" ").slice(0, 320);
+  }
+  async function resumirPareceresAcao(os, mes, C) {
+    var out = {}, alvo = [];
+    C.inds.forEach(function (x) {
+      var st = String(x.strip || "").charAt(mes - 1);
+      if (st === "A" || st === "-") return;
+      var bruto = String(ata(os, x.id, mes) || "").trim(); if (!bruto) return;
+      if (bruto.indexOf("\n") < 0) { out[x.id] = bruto.replace(/\d[\d.,%]*/g, "").trim(); return; }   // mensagem curta (ex.: "Sem registro das acoes do mes.")
+      var corpo = limparAta(bruto, true); if (!corpo) return;
+      alvo.push({ id: x.id, nome: x.nome, txt: corpo });
+    });
+    if (!alvo.length) return out;
+    var p = "Você resume pareceres do setor de Performance para a pauta de reunião com a gerência.\n" +
+      "Para CADA parecer abaixo, escreva em até 220 caracteres SOMENTE as ações que o setor de Performance cobra do responsável pelo não atendimento do indicador (o que ele deve fazer).\n" +
+      "Regras: português do Brasil, frases no imperativo; NÃO escreva números, valores em R$, percentuais, datas, meses ou quantidades; não descreva o resultado nem a análise; não invente ação que não esteja no parecer; se o parecer não cobrar ação nenhuma, devolva \"\".\n" +
+      'Responda só com JSON: {"<id>": "texto", ...}\n\n' +
+      alvo.map(function (a) { return "[" + a.id + "] " + a.nome + ": " + a.txt; }).join("\n\n");
+    var j = null;
+    try { j = extrairJSON(await A.chamarGerarTexto("gpt41", p)); } catch (e) { j = null; }
+    alvo.forEach(function (a) {
+      var t = j && j[String(a.id)] != null ? String(j[String(a.id)]).trim() : null;
+      out[a.id] = t != null && !/\d/.test(t) ? t : acoesSemValor(a.txt);
+    });
+    return out;
+  }
   async function gerarOS(opts) {
     opts = opts || {};
     var os = osAtiva(), ano = anoAtivo();
@@ -1422,6 +1455,7 @@
     try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === 'function') await window.carregarMetasDoFluxo(); } catch (eM) { console.warn('eventos do cadastro', eM); }
     var C = coletarOS(os, ano, mes, dados);
     if (ct) { H.hist = hist; C.H = H; }
+    try { progresso("Resumindo os pareceres do mês…"); C.parecerAcao = await resumirPareceresAcao(os, mes, C); } catch (eP) { C.parecerAcao = null; console.warn("parecer resumido", eP); }
     var prompt = promptOS(os, ano, mes, C);
     progresso("A IA está escrevendo o book (" + Math.round(prompt.length / 1000) + " mil caracteres de dados)…");
     var temNx = C.inds.some(function (x) { return x.strip.indexOf("N") >= 0; });
@@ -1452,7 +1486,7 @@
     var book = {
       v: 2, nivel: "os", os: os, rotulo: H.rotulo || os, desc: (H.rotulo && H.rotulo.indexOf("|") > 0 && H.grupo) ? H.grupo : (H.desc || C.contract.name || ""), descCtt: !!H.ctt, hist: hist, neg: H.neg || "", ger: H.ger || "", sup: H.sup || "", gestor: H.gestor || "",
       ano: ano, mes: mes, em: new Date().toISOString(), por: s ? s.login : "", p0: C.p0, mesesVal: C.mesesVal, semTrat: C.semTrat, semAtiv: C.semAtiv, estagio: (C.contract && C.contract.estagio) || "", pauta: montarPauta(dados.pautaRaw, dados.custos, mes),
-      kpi: C.kpi, S: C.S, inds: C.inds, red: C.red, valoresSemOrigem: gc.semOrigem, coerJust: (function () { var o = {}; coerenciaEfetivo(C.S).rows.forEach(function (r) { if (r.ruim) o[r.m] = justificouMes(os, r.m); }); return o; })(),
+      kpi: C.kpi, S: C.S, inds: C.inds, red: C.red, parecerAcao: C.parecerAcao || null, valoresSemOrigem: gc.semOrigem, coerJust: (function () { var o = {}; coerenciaEfetivo(C.S).rows.forEach(function (r) { if (r.ruim) o[r.m] = justificouMes(os, r.m); }); return o; })(),
       txt: { coerencia: Array.isArray(j.coerencia) ? j.coerencia.slice(0, 12) : [], situacao: j.situacao, positivos: j.positivos.slice(0, 5), cobrar: j.cobrar || "", diagnostico: j.diagnostico || "", receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, planos: Array.isArray(j.planos) ? j.planos.slice(0, 10) : [],
         plano: j.plano.slice(0, 6), parecerOrcamento: j.parecerOrcamento, orcamento: j.orcamento.slice(0, 10), repetidos: valoresRepetidos({ situacao: j.situacao, positivos: j.positivos, receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, foco: j.plano }) }
     };
@@ -2851,12 +2885,14 @@
     var rod = '<p class="pa-nota">' + (ok.length ? "Atenderam em " + MES[d.mes] + " e ficaram fora da lista (" + ok.length + "): " + ok.map(function (x) { return "#" + x.id + " " + esc(x.nome); }).join(", ") + "." : "") +
       (sa.length ? (ok.length ? " " : "") + (semAtiv.indexOf(d.mes) >= 0 ? "Sem atividade em " : "Sem apuração em ") + MES[d.mes] + " (" + sa.length + "): " + sa.map(function (x) { return "#" + x.id + " " + esc(x.nome); }).join(", ") + "." : "") + "</p>";
     if (!lista.length) return '<p class="pa-nota">Nenhum indicador fora ou pendente de avaliação em ' + MES[d.mes] + ".</p>" + rod;
-    return '<table class="pa-ind"><colgroup><col class="pa-c-ind"><col class="pa-c-strip"><col class="pa-c-sit"><col class="pa-c-val"><col class="pa-c-cob"></colgroup><thead><tr><th>Indicador</th><th>jan → ' + MES[d.mes] + "</th><th>" + MES[d.mes] + "</th><th>Valor do mês</th><th>Cobrança do mês</th></tr></thead><tbody>" +
+    return '<table class="pa-ind"><colgroup><col class="pa-c-ind"><col class="pa-c-strip"><col class="pa-c-sit"><col class="pa-c-val"><col class="pa-c-cob"></colgroup><thead><tr><th>Indicador</th><th>jan → ' + MES[d.mes] + "</th><th>" + MES[d.mes] + "</th><th>Valor do mês</th><th>" + (d.parecerAcao ? "Parecer do setor de Performance" : "Cobrança do mês") + "</th></tr></thead><tbody>" +
       lista.map(function (x) {
         var strip = String(x.strip || "").split("").map(function (ch, k) { return semAtiv.indexOf(k + 1) >= 0 ? "-" : ch; }).join(""), st = strip.charAt(i), co = cob[x.id];
         var pill = st === "A" ? '<span class="pa-pill pa-ok">atendeu</span>' : st === "N" ? '<span class="pa-pill pa-bad">não atendeu</span>' : st === "-" ? '<span class="pa-pill pa-x">' + (semAtiv.indexOf(d.mes) >= 0 ? "sem atividade" : "sem apuração") + "</span>" : '<span class="pa-pill pa-na">não avaliado</span>';
         var val = st === "-" ? "–" : String((x.vals && x.vals[i]) || x.val || "");
-        return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="pa-strip">' + strip.split("").map(function (ch, k) { return '<i class="' + (M[ch] || "") + '" title="' + MES[k + 1] + '"></i>'; }).join("") + "</span></td><td>" + pill + "</td><td>" + esc(val) + '</td><td class="' + (co ? "pa-cob" : "pa-sem") + '">' + (co ? esc(co.txt) : "–") + "</td></tr>";
+        return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="pa-strip">' + strip.split("").map(function (ch, k) { return '<i class="' + (M[ch] || "") + '" title="' + MES[k + 1] + '"></i>'; }).join("") + "</span></td><td>" + pill + "</td><td>" + esc(val) + (d.parecerAcao
+          ? '</td><td class="' + (d.parecerAcao[x.id] ? "pa-cob" : "pa-sem") + '">' + (d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : "–") + "</td></tr>"
+          : '</td><td class="' + (co ? "pa-cob" : "pa-sem") + '">' + (co ? esc(co.txt) : "–") + "</td></tr>");
       }).join("") + "</tbody></table>" + rod;
   }
   function paBmsi(d) {
