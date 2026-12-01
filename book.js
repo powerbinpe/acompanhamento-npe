@@ -1126,6 +1126,7 @@
     L.push("13. Indicadores que dependiam da marcação do Máster agora vêm apurados pelos números dos painéis: #13 Excesso de Hora Extra = pessoas acima do limite no mês (55 h rotina, 60 h parada; painel RH); #14 Acúmulo de Férias = qualquer pessoa com mais de 45 dias está fora (painel RH; só a posição de hoje); #7 Receita Ideal = perda acima de 4% da Receita Ideal não é aderente (painel Receita Ideal). Quando o Máster já marcou, vale a marcação; se o número apurado diverge dela, diga. Ao citar a série de um desses indicadores, cite TODOS os meses em que ficou fora (ex.: no #13, todo mês com pessoa acima do limite), sem pular nenhum. PBI/PBD: só o que o Máster apurou.");
     L.push("15. Coerência: os pontos de atenção, o foco do próximo mês e o orçamento seguem a classificação dos planos. Só diga trocar o plano quando ele estiver SEM EFEITO, PIOROU ou SEM PLANO; PARCIAL é ajustar; FUNCIONANDO e AGUARDANDO é manter. Nunca recomende trocar um plano que está PARCIAL.");
     L.push("16. Normalidade e justificativa: tudo o que fugir da normalidade (indicador fora, variação de faturamento, custo ou resultado de um mês para o outro, número fora da proporção) precisa de justificativa do responsável. Para cada desvio diga se ele justificou; se não justificou, aponte a falta de justificativa com todas as letras; se justificou, diga se a justificativa é coerente com os números e, se não for, aponte e diga o que falta responder. Vale para todos os indicadores e valores.");
+    L.push("18. Executivo x realizado: faturamento muito acima do executivo NÃO é, por si só, executivo desatualizado. Pode ser trabalho extra previsto no contrato (horas extras, equipes spot, serviços adicionais medidos sem aditivo), e isso é POSITIVO: o gestor está aproveitando o que o contrato permite. Leia o comentário do gestor (preposto): só fale em revisão do executivo se ele indicar mudança de escopo, efetivo permanente ou aditivo; se ele não explicar, diga que falta a observação do preposto. Nunca cobre a revisão do executivo sem essa leitura.");
     L.push("17. Faturamento e resultado se explicam pelo efetivo, não só pelo executivo (o executivo não é corrigido de um mês para o outro). Use o bloco COERÊNCIA FATURAMENTO x EFETIVO x CUSTO: o faturamento deve variar na mesma proporção do efetivo (faturamento por pessoa estável) e o custo deve cair quando o efetivo cai. No mês da redução de efetivo é esperado aumento de custo pelas demissões (rescisões, multa de 40%): aponte esse custo e o valor. Nos demais meses, custo fora da proporção do efetivo não é aceitável: aponte e cobre a justificativa. Isso vale nos dois sentidos: custo ACIMA da proporção e também custo ABAIXO da proporção (subiu menos ou caiu mais que o efetivo). Custo abaixo não é ganho: indica custo de pessoal ainda não lançado, lançado em outro mês ou estornado, e o mês seguinte tende a pagar a conta. Cite cada mês com custo abaixo, o percentual do custo e do efetivo, e cobre a explicação do responsável. Ao explicar variação de faturamento ou de resultado no mês ou no ano, diga se houve movimentação de efetivo e se a variação ficou na proporção dela.");
     L.push("18. " + REGRA_DIAG);
     L.push("14. Perda de receita: sempre leve o valor da perda para as contas (é faturamento que não entrou e reduz o resultado) e diga se ela está melhorando ou piorando ao longo dos meses, com os números mês a mês.");
@@ -1405,7 +1406,7 @@
     var out = {}, alvo = [];
     C.inds.forEach(function (x) {
       var st = String(x.strip || "").charAt(mes - 1);
-      if (st === "A" || st === "-") return;
+      if (st === "-") return;   // 01/12: inclui os que atenderam (o quadro "O que a OS precisa fazer" tambem usa o resumo)
       var bruto = String(ata(os, x.id, mes) || "").trim(); if (!bruto) return;
       if (bruto.indexOf("\n") < 0) { out[x.id] = bruto.replace(/\d[\d.,%]*/g, "").trim(); return; }   // mensagem curta (ex.: "Sem registro das acoes do mes.")
       var corpo = limparAta(bruto, true); if (!corpo) return;
@@ -1431,6 +1432,34 @@
       out[a.id] = t != null && !/\d/.test(t) ? t : acoesSemValor(a.txt);
     });
     return out;
+  }
+  // 01/12/2026 (usuario): "executivo a revisar" nao se cobra direto. Faturamento acima do executivo pode ser extra
+  // previsto no contrato (HE, equipes spot, servicos sem aditivo) -- positivo. A IA le o comentario do gestor (preposto)
+  // nos indicadores de faturamento/resultado/efetivo/HHT e classifica: EXTRAS, REVISAO ou SEM_EXPLICACAO.
+  async function avaliarExecutivo(os, mes, C, px) {
+    var k = C.kpi || {}; if (!k.fatMeta || px == null || px.fatAno == null) return null;
+    var desv = px.fatAno / k.fatMeta - 1; if (Math.abs(desv) <= PA_LIM_EXEC) return null;
+    var coms = [];
+    [1, 2, 3, 9, 10].forEach(function (id) {
+      for (var m = Math.max(1, mes - 2); m <= mes; m++) {
+        var g = limparAta(ata(os, id, m, "GESTOR")); if (g && g.length > 15) coms.push(MES[m] + " · #" + id + " " + (NOME[id] || "") + ": " + g.slice(0, 700));
+      }
+    });
+    var base = { desv: desv, fat: px.fatAno, exec: k.fatMeta };
+    if (!coms.length) return Object.assign(base, { classe: "SEM_EXPLICACAO", motivo: "" });
+    var p = "Avalie a diferença entre o faturamento do ano (realizado + projetado) e o executivo de um contrato de prestação de serviços.\n" +
+      "Direção: o realizado projetado está " + (desv > 0 ? "ACIMA" : "ABAIXO") + " do executivo.\n" +
+      "Classifique SOMENTE pelos comentários do gestor (preposto) abaixo:\n" +
+      "- EXTRAS: trabalhos extras previstos no contrato (horas extras, equipes spot, serviços adicionais medidos sem necessidade de aditivo). É positivo.\n" +
+      "- REVISAO: mudança de escopo, efetivo permanente diferente do orçado, aditivo ou redução de escopo -- pede revisão do executivo.\n" +
+      "- SEM_EXPLICACAO: os comentários não explicam a diferença.\n" +
+      "Não invente motivo que não esteja nos comentários. " + (desv < 0 ? "Abaixo do executivo não pode ser EXTRAS. " : "") +
+      'Responda só com JSON: {"classe": "EXTRAS|REVISAO|SEM_EXPLICACAO", "motivo": "até 220 caracteres resumindo o que o gestor disse, sem números"}\n\n' + coms.join("\n");
+    var j = null; try { j = extrairJSON(await A.chamarGerarTexto("gpt41", p)); } catch (e) { j = null; }
+    var cl = j && /^(EXTRAS|REVISAO|SEM_EXPLICACAO)$/.test(String(j.classe || "")) ? String(j.classe) : "SEM_EXPLICACAO";
+    if (desv < 0 && cl === "EXTRAS") cl = "SEM_EXPLICACAO";
+    var mt = j && j.motivo ? String(j.motivo).trim() : ""; if (/\d/.test(mt)) mt = "";
+    return Object.assign(base, { classe: cl, motivo: mt });
   }
   async function gerarOS(opts) {
     opts = opts || {};
@@ -1490,9 +1519,11 @@
     if (falta.length) throw new Error("A IA não completou o book (faltou: " + falta.join(", ") + ").");
     var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
     if (!C.S.fin) throw new Error("O fluxo NPE-Ler-Dados-Book não devolveu o contábil da OS (consulta de custos).");
+    var pautaX = montarPauta(dados.pautaRaw, dados.custos, mes), execAval = null;
+    try { progresso("Avaliando executivo x realizado pelo comentário do gestor…"); execAval = await avaliarExecutivo(os, mes, C, pautaX); } catch (eE) { console.warn("avaliacao do executivo", eE); }
     var book = {
       v: 2, nivel: "os", os: os, rotulo: H.rotulo || os, desc: (H.rotulo && H.rotulo.indexOf("|") > 0 && H.grupo) ? H.grupo : (H.desc || C.contract.name || ""), descCtt: !!H.ctt, hist: hist, neg: H.neg || "", ger: H.ger || "", sup: H.sup || "", gestor: H.gestor || "",
-      ano: ano, mes: mes, em: new Date().toISOString(), por: s ? s.login : "", p0: C.p0, mesesVal: C.mesesVal, semTrat: C.semTrat, semAtiv: C.semAtiv, estagio: (C.contract && C.contract.estagio) || "", pauta: montarPauta(dados.pautaRaw, dados.custos, mes),
+      ano: ano, mes: mes, em: new Date().toISOString(), por: s ? s.login : "", p0: C.p0, mesesVal: C.mesesVal, semTrat: C.semTrat, semAtiv: C.semAtiv, estagio: (C.contract && C.contract.estagio) || "", pauta: pautaX, execAval: execAval,
       kpi: C.kpi, S: C.S, inds: C.inds, red: C.red, parecerAcao: C.parecerAcao || null, valoresSemOrigem: gc.semOrigem, coerJust: (function () { var o = {}; coerenciaEfetivo(C.S).rows.forEach(function (r) { if (r.ruim) o[r.m] = justificouMes(os, r.m); }); return o; })(),
       txt: { coerencia: Array.isArray(j.coerencia) ? j.coerencia.slice(0, 12) : [], situacao: j.situacao, positivos: j.positivos.slice(0, 5), cobrar: j.cobrar || "", diagnostico: j.diagnostico || "", receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, planos: Array.isArray(j.planos) ? j.planos.slice(0, 10) : [],
         plano: j.plano.slice(0, 6), parecerOrcamento: j.parecerOrcamento, orcamento: j.orcamento.slice(0, 10), repetidos: valoresRepetidos({ situacao: j.situacao, positivos: j.positivos, receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, foco: j.plano }) }
@@ -2798,9 +2829,17 @@
       [["Faturamento", paRs(ct.fatR), paRs(ct.fatE), ""], ["Resultado", paRs(ct.resR), paRs(ct.resE), ""], ["Margem", paPc(paMg(ct.resR, ct.fatR)), paPc(paMg(ct.resE, ct.fatE)), ""]],
       [["Realizado projetado − executivo", paDif(paMg(ct.resR, ct.fatR), paMg(ct.resE, ct.fatE))]]) : "<div></div>";
     var desv = k.fatMeta && X.fatAno != null ? X.fatAno / k.fatMeta - 1 : null, desat = desv != null && Math.abs(desv) > PA_LIM_EXEC;
-    var alerta = desat ? '<div class="pa-alerta"><b>Executivo possivelmente desatualizado:</b> realizado projetado do ano ' + paRs(X.fatAno) + " × executivo " + paRs(k.fatMeta) + " (" + (desv > 0 ? "+" : "−") + paPc(Math.abs(desv)) + "). Se houve aditivo com aumento ou redução de efetivo, a <b>solicitação de revisão do executivo é responsabilidade da Operação responsável pela OS</b>.</div>" : "";
+    var alerta = desat ? paExecAviso(d, X.fatAno, k.fatMeta, desv) : "";
     return { html: (d.pauta ? "" : '<div class="pa-alerta">Este book foi gerado antes da pauta: FCST anterior acumulado, realizado projetado, contrato e ponte da margem aparecem depois de gerar o book da OS de novo.</div>') + alerta +
       '<div class="pa-cartao">' + c1 + c2 + '</div><div class="pa-cartao">' + c3 + c4 + "</div>", desat: desat ? { fcst: X.fatAno, exec: k.fatMeta, desv: desv } : null };
+  }
+  // 01/12/2026: executivo x realizado pela leitura do comentario do gestor (book.execAval)
+  function paExecTxt(fat, exe, desv) { return "realizado projetado do ano " + paRs(fat) + " × executivo " + paRs(exe) + " (" + (desv > 0 ? "+" : "−") + paPc(Math.abs(desv)) + ")"; }
+  function paExecAviso(d, fat, exe, desv) {
+    var E = d.execAval, cl = E ? E.classe : "", mt = E && E.motivo ? " Segundo o gestor: " + esc(E.motivo) : "";
+    if (cl === "EXTRAS") return '<div class="pa-positivo"><b>Extras previstos no contrato:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " O gestor está aproveitando o que o contrato permite, sem precisar de aditivo: ponto positivo.</div>";
+    if (cl === "REVISAO") return '<div class="pa-alerta"><b>Sugestão de revisão do executivo:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + "</div>";
+    return '<div class="pa-avaliar"><b>Executivo × realizado a avaliar:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " Falta a observação do preposto para saber se são extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo que pede revisão do executivo.</div>";
   }
   function paPonteCaixa(P, o) {
     var dm = P.mR - P.mB, dF = P.FR - P.FB, sinal = function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 2) + " p.p."; };
@@ -2953,8 +2992,15 @@
     var semAtiv = paSemAtiv(d), semTrat = (d.semTrat || []).filter(function (m) { return semAtiv.indexOf(m) < 0; }), t = d.txt || {}, ca = paCartao(d), cob = {};
     d.inds.forEach(function (x) { var dx = Object.assign({}, x, { strip: String(x.strip || "").split("").map(function (ch, k) { return semAtiv.indexOf(k + 1) >= 0 ? "-" : ch; }).join("") }); var c = paCobranca(d, dx); if (c) cob[x.id] = c; });
     var b = paBmsi(d), ac = [];
-    if (ca.desat) ac.push(["Executivo", "realizado projetado do ano " + paRs(ca.desat.fcst) + " × executivo " + paRs(ca.desat.exec) + " (" + (ca.desat.desv > 0 ? "+" : "−") + paPc(Math.abs(ca.desat.desv)) + ")", "solicitar a revisão do executivo (responsabilidade da Operação responsável pela OS)"]);
-    d.inds.forEach(function (x) { var c = cob[x.id]; if (!c) return; var pl = (x.id === 9 || x.id === 10) ? null : PA_EFP[paPlanoDe(d, x.id)]; ac.push(["#" + x.id + " " + esc(x.nome), esc(c.dado || c.txt), esc(c.acao) + (pl ? " · <em>" + pl + "</em>" : "")]); });
+    if (ca.desat) {
+      var clE = d.execAval ? d.execAval.classe : "";
+      if (clE === "REVISAO") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "avaliar com a Operação a revisão do executivo" + (d.execAval.motivo ? " (" + esc(d.execAval.motivo) + ")" : "")]);
+      else if (clE !== "EXTRAS") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "registrar a observação do preposto: extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo"]);
+    }
+    // 01/12/2026 (usuario): "O que fazer" = resumo do parecer do setor de Performance (igual ao quadro de indicadores)
+    d.inds.forEach(function (x) { var c = cob[x.id]; if (!c) return; var pl = (x.id === 9 || x.id === 10) ? null : PA_EFP[paPlanoDe(d, x.id)];
+      var oq = d.parecerAcao && d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : esc(c.acao);
+      ac.push(["#" + x.id + " " + esc(x.nome), esc(c.dado || c.txt), oq + (pl ? " · <em>" + pl + "</em>" : "")]); });
     var coS = (t.coerencia || []).filter(function (c) { return c.mes === MES[d.mes] && c.avaliacao !== "COERENTE"; })[0];
     if (coS) ac.push(["Justificativa de " + MES[d.mes], esc(coS.nota), coS.avaliacao === "INCOERENTE" ? "refazer a justificativa: a atual não explica a variação" : "justificar a variação de faturamento, custo e efetivo do mês"]);
     if (semTrat.indexOf(d.mes) >= 0) ac.push(["Tratativa", "nenhum comentário nem parecer em " + MES[d.mes], "registrar comentários e planos do mês"]);
@@ -2982,7 +3028,7 @@
     var ds = books.filter(Boolean).sort(function (a, b) { return porCodigoOS(a.os, b.os); });
     if (!ds.length) return '<p class="bk-vazio">Ainda não há book das OSs de ' + esc(nome) + ". Use “☁ Gerar pela nuvem”: o agente gera os books das OSs do mês e a pauta fica pronta.</p>";
     var idx = ds.map(function (d, i) { var nc = d.inds.filter(function (x) { return x.strip && x.strip.charAt(d.mes - 1) === "N"; }).length, X = d.pauta || {}, dv = d.kpi && d.kpi.fatMeta && X.fatAno != null ? X.fatAno / d.kpi.fatMeta - 1 : 0;
-      return '<a href="#pa-os-' + esc(d.os) + '" onclick="var e=document.getElementById(\'pa-os-' + esc(d.os) + '\');if(e){e.scrollIntoView({block:\'start\'});}return false;"><span class="pa-n">' + (i + 1) + "</span><b>" + esc(d.desc || d.os) + "</b><small>" + nc + " indicador(es) fora em " + MES[d.mes] + (Math.abs(dv) > PA_LIM_EXEC ? " · <em>executivo a revisar</em>" : "") + "</small></a>"; }).join("");
+      return '<a href="#pa-os-' + esc(d.os) + '" onclick="var e=document.getElementById(\'pa-os-' + esc(d.os) + '\');if(e){e.scrollIntoView({block:\'start\'});}return false;"><span class="pa-n">' + (i + 1) + "</span><b>" + esc(d.desc || d.os) + "</b><small>" + nc + " indicador(es) fora em " + MES[d.mes] + (Math.abs(dv) > PA_LIM_EXEC ? " · <em>" + ((d.execAval || {}).classe === "EXTRAS" ? "extras previstos no contrato" : (d.execAval || {}).classe === "REVISAO" ? "sugestão de revisar o executivo" : "executivo × realizado a avaliar") + "</em>" : "") + "</small></a>"; }).join("");
     // regional: soma das OSs (sem encargos financeiros)
     var T = { FR: 0, FE: 0, RR: 0, RE: 0, fa: 0, ra: 0, fm: 0, rm: 0, bm: 0, cr: 0 };
     ds.forEach(function (d) { var f = d.S.fin || {}, X = d.pauta || {}, k = d.kpi || {}; T.FR += f.FR || 0; T.FE += f.FE || 0; T.RR += f.resReal || 0; T.RE += f.resExec || 0; T.fa += X.fatAno || 0; T.ra += X.resAno || 0; T.fm += k.fatMeta || 0; T.rm += k.resMeta || 0; var b = paBmsi(d).v; T.bm += b; if (b > 0) T.cr++; });
@@ -3006,7 +3052,7 @@
     ".pa-cartao{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pa-col{border:1px solid var(--pa-line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;min-width:0}.pa-col h4{margin:0;font-size:18.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--pa-navy)}.pa-sub{margin:0 0 4px;font-size:17px;color:var(--pa-mut);min-height:38px}" +
     ".pa-gr{width:100%;border-collapse:collapse;table-layout:fixed}.pa-gr th{font-size:15.5px;color:var(--pa-mut);font-weight:600;text-align:right;padding:2px 4px}.pa-gr th:first-child{width:128px}.pa-gr td{padding:5px 4px;border-top:1px dashed var(--pa-line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:18.5px}.pa-gr td.pa-l{text-align:left;color:var(--pa-mut)}.pa-gr td.pa-rl{font-size:21px;font-weight:700}.pa-gr td.pa-fc{font-weight:600}.pa-gr td.pa-ex{color:var(--pa-mut)}" +
     ".pa-gap{display:flex;gap:8px;margin-top:auto;padding-top:8px}.pa-gap div{flex:1;background:var(--pa-bg);border-radius:8px;padding:5px 8px}.pa-gap span{display:block;font-size:15.5px;color:var(--pa-mut)}.pa-gap b{font-size:29px;font-variant-numeric:tabular-nums}" +
-    ".pa-neg,.pa-gr td.pa-neg{color:var(--pa-bad)}.pa-pos{color:var(--pa-ok)}.pa-alerta{background:#FFF1E8;border:1px solid #F5C6A5;color:#7C2D12;border-radius:10px;padding:8px 12px;margin:0 0 10px}" +
+    ".pa-neg,.pa-gr td.pa-neg{color:var(--pa-bad)}.pa-pos{color:var(--pa-ok)}.pa-alerta{background:#FFF1E8;border:1px solid #F5C6A5;color:#7C2D12;border-radius:10px;padding:8px 12px;margin:0 0 10px}.pa-positivo{background:#E8F7F1;border:1px solid #A7DCC8;color:#0B5E4C;border-radius:10px;padding:8px 12px;margin:0 0 10px}.pa-avaliar{background:#EEF2FA;border:1px solid #C5CEDC;color:#24324D;border-radius:10px;padding:8px 12px;margin:0 0 10px}" +
     ".pa-fig{margin:12px 0 0;display:block}.pa-fig figcaption{font-size:17.5px;color:var(--pa-mut)}.pa-fig svg{width:100%;height:140px;display:block}.pa-ax{stroke:#AAB4C5}.pa-bpos{fill:#2F8F6B}.pa-bneg{fill:#C2434A}.pa-mfc{stroke:#334155;stroke-width:3}.pa-mex{fill:#fff;stroke:var(--pa-navy);stroke-width:2}.pa-tx{font-size:17px;fill:var(--pa-mut)}" +
     ".pa h3{margin:16px 0 6px;font-size:18.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--pa-navy)}" +
     ".pa-ind{width:100%;border-collapse:collapse;table-layout:fixed;font-size:18.5px}.pa-ind th{text-align:left;color:var(--pa-mut);font-weight:600;border-bottom:1px solid var(--pa-line);padding:4px 6px}.pa-ind td{border-bottom:1px solid var(--pa-line);padding:5px 6px;vertical-align:middle;line-height:1.35}.pa-ind td:nth-child(2),.pa-ind td:nth-child(3){white-space:nowrap}" +
