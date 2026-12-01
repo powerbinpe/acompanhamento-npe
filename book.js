@@ -2998,11 +2998,10 @@
       else if (clE !== "EXTRAS") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "registrar a observação do preposto: extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo"]);
     }
     // 01/12/2026 (usuario): "O que fazer" = resumo do parecer do setor de Performance (igual ao quadro de indicadores)
-    d.inds.forEach(function (x) { var c = cob[x.id]; if (!c) return; var pl = (x.id === 9 || x.id === 10) ? null : PA_EFP[paPlanoDe(d, x.id)];
+    // 01/12/2026 (usuario): sem o complemento "trocar/ajustar o plano" e sem o item "Justificativa do mes" (fora de contexto)
+    d.inds.forEach(function (x) { var c = cob[x.id]; if (!c) return;
       var oq = d.parecerAcao && d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : esc(c.acao);
-      ac.push(["#" + x.id + " " + esc(x.nome), esc(c.dado || c.txt), oq + (pl ? " · <em>" + pl + "</em>" : "")]); });
-    var coS = (t.coerencia || []).filter(function (c) { return c.mes === MES[d.mes] && c.avaliacao !== "COERENTE"; })[0];
-    if (coS) ac.push(["Justificativa de " + MES[d.mes], esc(coS.nota), coS.avaliacao === "INCOERENTE" ? "refazer a justificativa: a atual não explica a variação" : "justificar a variação de faturamento, custo e efetivo do mês"]);
+      ac.push(["#" + x.id + " " + esc(x.nome), esc(c.dado || c.txt), oq]); });
     if (semTrat.indexOf(d.mes) >= 0) ac.push(["Tratativa", "nenhum comentário nem parecer em " + MES[d.mes], "registrar comentários e planos do mês"]);
     // valor da conta BMSI: negativo = custo recebido de outras OSs; positivo = custo repassado a outras OSs
     var bmsiV = function (v) { return !v || Math.round(v) === 0 ? "sem lançamento" : v < 0 ? paRs(-v) + " de custo recebido de outras OSs" : paRs(v) + " de custo repassado a outras OSs"; };
