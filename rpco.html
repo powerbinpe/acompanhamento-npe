@@ -60,9 +60,16 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 #tMes td:first-child{font-size:14.5px}
 #tMes td{height:23px}
 #tAno td{height:22px}
-.sm table{table-layout:fixed}
-.sm th{font-size:12.5px;padding:3px 6px}
-.sm td{font-size:13px;height:20px;padding:1px 6px;overflow:hidden;text-overflow:ellipsis}
+/* 01/12: Ano a Ano com fonte maior (as colunas tinham sobra) */
+#tAno th{font-size:16px}
+#tAno td{font-size:18px}
+#tAno td:first-child{font-size:17px}
+/* 01/12: Estagio e Negocio sem barra para os lados: colunas fixas na largura da caixa, QUANT. estreita */
+.sm{overflow-x:hidden!important;overflow-y:auto}
+.sm table{table-layout:fixed;width:100%}
+.sm col.q{width:64px}
+.sm th{font-size:12.5px;padding:3px 4px}
+.sm td{font-size:13px;height:20px;padding:1px 4px;overflow:hidden;text-overflow:ellipsis}
 .sm td:first-child{font-size:12.5px}
 .sm th:last-child,.sm td:last-child{width:52px}
 /* painel de nota */
@@ -82,18 +89,18 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 .f-ref{color:var(--ref)}.f-con{color:var(--con)}.f-rec{color:var(--rec)}.f-cri{color:var(--cri)}.f-sem{color:var(--sem)}
 .msg{display:grid;place-items:center;color:var(--muted);font-size:14px;padding:8px;text-align:center}
 /* resumo para a RPCO */
-.rs{position:absolute;left:0;right:0;top:29px;bottom:0;background:#fff;border:1px solid var(--frame);padding:6px 10px 4px;overflow:hidden}
-.rs .lv{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.03em;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{position:absolute;left:0;right:0;top:29px;bottom:0;background:#fff;border:1px solid var(--frame);padding:6px 10px 4px;overflow-x:hidden;overflow-y:auto}   /* 01/12: quebra para baixo, nunca para os lados */
+.rs .lv{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.03em;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rs .lv b{color:var(--navy)}
 .rs ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
-.rs li{font-size:15.5px;line-height:1.35;color:var(--ink)}
+.rs li{font-size:16px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}   /* 01/12: mesmo tamanho da fonte dos Detalhes, sem encolher */
 .rs li b{color:var(--navy)}
 .rs .pill{font-weight:700;color:var(--ink)}   /* leitura da projecao em texto simples: sem fundo nem cor */
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-11-30_1215"></script>
+<script src="resumo_rpco.js?v=2026-12-01_1000"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -142,7 +149,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
     box.style.overflow = ov;
     try { app.setAttribute("aria-label", "RPCODIM " + B + " " + innerWidth + "x" + innerHeight + " box " + box.clientWidth + "x" + box.clientHeight + " zoom " + (el.style.zoom || 1)); } catch (e) {}
   }
-  function caberTudo(){ [].forEach.call(document.querySelectorAll(".box"), function(b){ caber(b, b.querySelector("table")); }); var r = document.querySelector(".rs"); if (r) caber(r, r.querySelector(".rsi")); }
+  function caberTudo(){ [].forEach.call(document.querySelectorAll(".box"), function(b){ caber(b, b.querySelector("table")); }); }
   function pares(s){ return (s || "").split("~").filter(Boolean).map(function(x){ var i = x.lastIndexOf("|"); return [x.slice(0, i), x.slice(i + 1)]; }); }
 
   // ---------- TOPO: titulo + Mes atual / Acumulado / Ano atual / Contrato + trimestres, quadrimestres e semestres ----------
@@ -202,7 +209,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
   // ---------- INFORMACOES DIVERSAS: estagio, negocio e painel de nota ----------
   function info(){
     function lista(tit, s){
-      var h = '<table><thead><tr><th>' + tit + '</th><th>QUANT.</th></tr></thead><tbody>';
+      var h = '<table><colgroup><col><col class="q"></colgroup><thead><tr><th>' + tit + '</th><th>QUANT.</th></tr></thead><tbody>';
       pares(s).forEach(function(x){ h += "<tr><td>" + esc(x[0]) + '</td><td class="k">' + nf.format(+x[1]) + "</td></tr>"; });
       return h + "</tbody></table>";
     }
@@ -261,7 +268,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
       var T = R0.textos(R); if (!T) { msg("Sem dados para o resumo."); return; }
       var cls = /OTIMISTA/.test(R.leitura) ? "bad" : (/CONSERVADORA/.test(R.leitura) ? "na" : "ok");
       var li = T.l.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("").replace("(" + esc(R.leitura) + ")", '<span class="pill ' + cls + '">' + esc(R.leitura) + "</span>");
-      el.innerHTML = '<div class="rsi"><div class="lv">' + rotulo + (mes ? " · fechamento de " + MESES[mes - 1].toLowerCase() + "/" + ANO : "") + "</div><ul>" + li + (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></div>"; caber(el, el.querySelector(".rsi"));
+      el.innerHTML = '<div class="rsi"><div class="lv">' + rotulo + (mes ? " · fechamento de " + MESES[mes - 1].toLowerCase() + "/" + ANO : "") + "</div><ul>" + li + (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></div>";
     }
     fetch(FLOW_SNAP, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ano:9991})})
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
