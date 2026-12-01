@@ -292,7 +292,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         // o nivel vale quando todas as OSs dele estao no filtro e as OSs com resumo no filtro sao dele
         // (o filtro traz tambem OSs de bloco e encerradas, que nao tem resumo proprio)
         var selS = {}; SEL.forEach(function(o){ selS[o] = 1; });
-        function mesmoConjunto(d){ var a = (d.R && d.R.oss) || []; if (!a.length || !a.every(function(o){ return selS[o]; })) return false; var s = {}; a.forEach(function(o){ s[o] = 1; }); return cob.every(function(o){ return s[o]; }); }
+        function mesmoConjunto(d){ var a = (d.R && d.R.oss) || []; if (!a.length || !a.every(function(o){ return selS[o]; })) return false; var s = {}; a.forEach(function(o){ s[o] = 1; }); return cob.every(function(o){ return s[o] || !porOS[o]; }); }   // 01/12: OS sem resumo proprio (so a base dentro de um grupo, ex.: M03300) nao impede reconhecer o nivel
         function nivelTxt(n){ return n === "ger" ? "Gerência" : n === "sup" ? "Superintendência" : n === "dir" ? "Empresa" : "OS"; }
         var grupos = doMes.filter(function(d){ return d.nivel !== "os" && d.R; });
         var achou = null;
