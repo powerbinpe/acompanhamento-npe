@@ -2736,7 +2736,7 @@
     var linhas = P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) {
       var sr = semReal[g.g]; if (sr) nSR++;
       return [esc(g.g.replace(/^[\d.]+\s*/, "")) + (sr ? '<br><small class="pa-prov">sem lançamento real no mês · ' + o.baseTxt + " previa " + paRs(-sr) + "</small>" : ""), '<span class="pa-ppv ' + (g.pp < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(g.pp) + "</span>",
-        g.top.map(function (c) { return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + (c[2] < 0 ? paRs(-c[2]) + " acima" : paRs(c[2]) + " abaixo") + " da proporção)</small>"; }).join("<br>")];
+        g.top.map(function (c) { return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + (c[2] < 0 ? paRs(-c[2]) + " acima" : paRs(c[2]) + " abaixo") + " do " + o.baseTxt + " corrigido pelo faturamento)</small>"; }).join("<br>")];
     });
     return '<div class="pa-box pa-larga pa-ponte"><h5>' + o.nome + "</h5>" +
       '<p class="pa-esc"><span><b>Período:</b> ' + o.per + '</span><span><b>Comparação:</b> ' + o.cmp + '</span><span>sem encargos financeiros</span></p>' +
