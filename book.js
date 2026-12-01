@@ -714,6 +714,16 @@
         return { st: pc > 0.04 ? "bad" : "ok", txt: "perda " + moeda(t.perda) + " = " + fmt(pc * 100, 2) + "% da Receita Ideal " + moeda(t.ideal) + " (referência 4%)" }; }
       return null;
     }
+    // 01/12/2026 (usuario): a situacao de cada indicador no book tem de ser IDENTICA a da Aba 1. O card da Aba 1
+    // mostra a marcacao do Master ("Aderencia (Master) -- sobrepoe o calculo automatico"): Aderente, Nao aderente
+    // ou N/A. Marcado = vale a marcacao; Pendente = vale o calculo. Antes o #17 (sem nota de pesquisa) e o #19
+    // (manual) ficavam sempre "nao avaliado" mesmo marcados.
+    var ROT_MARCA = { ok: "Aderente", bad: "Não aderente", nsa: "N/A (não se aplica no mês)" };
+    function marcaMaster(id, m) {
+      var k = A.qualKey ? A.qualKey(id) : ""; if (!k || !A.getQualitativeEval) return "";
+      var v = A.getQualitativeEval(os, m, k);
+      return v === "ADERENTE" ? "ok" : v === "NAO_ADERENTE" ? "bad" : v === "NA" ? "nsa" : "";
+    }
     var inds = [];
     CATS.forEach(function (c) {
       c.ids.forEach(function (id) {
@@ -728,19 +738,40 @@
             else if (v0.indexOf("painel RH") < 0) v0 = (v0 ? v0 + " | " : "") + "apurado: " + q0.txt   // 17/11: a caixa da Aba 1 ja traz o numero do painel RH (#13/#14)
                + (st0 && st0 !== "na" && st0 !== q0.st ? " (a marcação diverge do número)" : "");
           }
+          var mk = inat(m) ? "" : marcaMaster(id, m);
+          if (mk) { st0 = mk; v0 = (v0 ? v0 + " | " : "") + "marcação do Máster na Aba 1: " + ROT_MARCA[mk]; }
           sts.push(st0); vals.push(v0);
-          strip += inat(m) ? "-" : ({ ok: "A", bad: "N", na: "V" }[st0] || "-");
+          strip += inat(m) ? "-" : ({ ok: "A", bad: "N", na: "V", nsa: "-" }[st0] || "-");
           var ap = statusApurado(contract, m, id), pc = statusCaixa(os, m, id);
           if (!inat(m) && ap && pc && ap !== "na" && pc !== "na" && ap !== pc) diverge.push(MES[m] + " (parecer: " + ({ ok: "atendeu", bad: "não atendeu", na: "não avaliado" }[pc]) + ")");
         }
         var s = sts[sts.length - 1];
         var vMes = vals[vals.length - 1];
-        inds.push({ id: id, nome: NOME[id], cat: c.cat, st: s || "na", strip: strip, vals: vals, diverge: diverge,
-          pill: s === "ok" ? "ATENDEU" : s === "bad" ? "NÃO ATENDEU" : "NÃO AVALIADO",
+        inds.push({ id: id, nome: NOME[id], cat: c.cat, st: s === "nsa" ? "na" : (s || "na"), strip: strip, vals: vals, diverge: diverge,
+          pill: s === "ok" ? "ATENDEU" : s === "bad" ? "NÃO ATENDEU" : s === "nsa" ? "N/A" : "NÃO AVALIADO",
           val: (vMes || caixa.replace(/\s\|\s/g, " · ")).slice(0, 260) });
       });
     });
-    return { contract: contract, H: H, p0: p0, mesesVal: mesesVal, semTrat: semTrat, semAtiv: semAtiv, S: S, kpi: kpi, inds: inds };
+    // 01/12/2026 (usuario): redutores da meritocracia pelos NUMEROS do sistema (SAF/CAF do mes, ultima pesquisa
+    // de satisfacao do ano, Boas Praticas do card); so a assertividade segue a validacao do Master (#4 da Aba 1).
+    var red = { saf: [], caf: [], sat: null, bp: null };
+    for (var mr = 1; mr <= mes; mr++) {
+      var mhr = contract.monthHistory[mr] || {};
+      red.saf.push(typeof mhr.safCount === "number" ? mhr.safCount : null);
+      red.caf.push(typeof mhr.cafCount === "number" ? mhr.cafCount : null);
+    }
+    var satAno = (S.sat || []).filter(function (x) { return String(x[0]).indexOf(String(ano)) === 0; });
+    if (satAno.length) { var su = satAno[satAno.length - 1]; red.sat = { ref: su[0], v: su[1], meta: su[2] }; }
+    try {
+      if (A.bpPerio && A.bpMeta) {
+        var per = A.bpPerio(contract), bm = A.bpMeta();
+        if (per === "S") red.bp = { per: "S", meta: bm,
+          s1: mes >= 7 ? { aprov: contract.bpAprovS1 || 0, recon: contract.bpReconS1 || 0 } : A.bpSemestreAte(contract, mes),
+          s2: mes >= 7 ? A.bpSemestreAte(contract, mes) : null };
+        else if (per === "E") red.bp = { per: "E", meta: bm, ev: A.bpEventoAte(contract, mes) };
+      }
+    } catch (eB) { console.warn("BP do redutor", eB); }
+    return { contract: contract, H: H, p0: p0, mesesVal: mesesVal, semTrat: semTrat, semAtiv: semAtiv, S: S, kpi: kpi, inds: inds, red: red };
   }
 
   // ------------------------------------------------------------------ prompt da OS (relatório v2)
@@ -1421,7 +1452,7 @@
     var book = {
       v: 2, nivel: "os", os: os, rotulo: H.rotulo || os, desc: (H.rotulo && H.rotulo.indexOf("|") > 0 && H.grupo) ? H.grupo : (H.desc || C.contract.name || ""), descCtt: !!H.ctt, hist: hist, neg: H.neg || "", ger: H.ger || "", sup: H.sup || "", gestor: H.gestor || "",
       ano: ano, mes: mes, em: new Date().toISOString(), por: s ? s.login : "", p0: C.p0, mesesVal: C.mesesVal, semTrat: C.semTrat, semAtiv: C.semAtiv, estagio: (C.contract && C.contract.estagio) || "", pauta: montarPauta(dados.pautaRaw, dados.custos, mes),
-      kpi: C.kpi, S: C.S, inds: C.inds, valoresSemOrigem: gc.semOrigem, coerJust: (function () { var o = {}; coerenciaEfetivo(C.S).rows.forEach(function (r) { if (r.ruim) o[r.m] = justificouMes(os, r.m); }); return o; })(),
+      kpi: C.kpi, S: C.S, inds: C.inds, red: C.red, valoresSemOrigem: gc.semOrigem, coerJust: (function () { var o = {}; coerenciaEfetivo(C.S).rows.forEach(function (r) { if (r.ruim) o[r.m] = justificouMes(os, r.m); }); return o; })(),
       txt: { coerencia: Array.isArray(j.coerencia) ? j.coerencia.slice(0, 12) : [], situacao: j.situacao, positivos: j.positivos.slice(0, 5), cobrar: j.cobrar || "", diagnostico: j.diagnostico || "", receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, planos: Array.isArray(j.planos) ? j.planos.slice(0, 10) : [],
         plano: j.plano.slice(0, 6), parecerOrcamento: j.parecerOrcamento, orcamento: j.orcamento.slice(0, 10), repetidos: valoresRepetidos({ situacao: j.situacao, positivos: j.positivos, receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, foco: j.plano }) }
     };
@@ -2834,6 +2865,7 @@
     return { v: v, comp: comp };
   }
   function paRedutores(d) {
+    if (d.red) return paRedutoresNum(d);
     var ind = function (id) { return d.inds.filter(function (x) { return x.id === id; })[0] || {}; };
     var nN = function (id) { return String(ind(id).strip || "").split("").filter(function (c) { return c === "N"; }).length; };
     var s4 = String(ind(4).strip || "").split(""), aval = s4.filter(function (c) { return c === "A" || c === "N"; }).length, ass = s4.filter(function (c) { return c === "A"; }).length;
@@ -2843,6 +2875,32 @@
       ["Boas Práticas", String(ind(20).val || "–"), ind(20).st || "na"],
       ["Assertividade", aval ? ass + " de " + aval + " mês(es) assertivo(s) = " + paPc(ass / aval) : "sem mês com FCST para comparar", aval ? (ass / aval >= 0.5 ? "ok" : "bad") : "na"]];
     return '<div class="pa-box"><h5>Redutores da Meritocracia</h5>' + paLista(it.map(function (x) { return [x[0], '<span class="pa-pill pa-' + x[2] + '">' + (x[2] === "ok" ? "dentro" : x[2] === "bad" ? "em risco" : "sem dado") + "</span> " + esc(x[1])]; })) + '<p class="pa-nota">Faixa de cada redutor pela lista MERITOCRACIA.</p></div>';
+  }
+  // 01/12/2026: redutores pelos numeros do sistema; assertividade pela #4 validada na Aba 1
+  function paRedutoresNum(d) {
+    var R = d.red, mm = d.mes, ateTxt = "jan a " + MES[mm];
+    var ocorr = function (arr, nome) {
+      var tot = 0, ms = []; (arr || []).forEach(function (v, k) { if (v > 0) { tot += v; ms.push(MES[k + 1] + (v > 1 ? " (" + v + ")" : "")); } });
+      return tot ? [fmt(tot, 0) + (tot === 1 ? " ocorrência " : " ocorrências ") + nome + " em " + ateTxt + ": " + ms.join(", "), "bad"] : ["nenhuma ocorrência " + nome + " em " + ateTxt, "ok"];
+    };
+    var sf = ocorr(R.saf, "SAF"), cf = ocorr(R.caf, "CAF");
+    var cl = R.sat ? ["pesquisa " + esc(R.sat.ref) + ": " + paPc(R.sat.v) + " (meta " + paPc(R.sat.meta) + ")", R.sat.v >= R.sat.meta ? "ok" : "bad"] : ["sem pesquisa de satisfação em " + (d.ano || ""), "na"];
+    var bp = ["sem Tp Contrato na CTT para apurar", "na"], b = R.bp;
+    if (b && b.per === "S") {
+      var at = function (x) { return x && x.aprov >= b.meta.aprov && x.recon >= b.meta.recon; }, tx = function (x) { return x.aprov + " aprov. · " + x.recon + " reconh."; };
+      var f1 = mm >= 7;
+      bp = ["S1 " + (f1 ? "fechado" : "em curso") + ": " + tx(b.s1) + (f1 ? (at(b.s1) ? " — atingiu" : " — NÃO atingiu") : "") + (b.s2 ? " · S2 em curso: " + tx(b.s2) : "") + " (meta " + b.meta.aprov + " aprov. + " + b.meta.recon + " reconh. por semestre)",
+        f1 && !at(b.s1) ? "bad" : (f1 ? "ok" : "na")];
+    } else if (b && b.per === "E") {
+      var ok = b.ev && b.ev.aprov >= b.meta.aprov && b.ev.recon >= b.meta.recon;
+      bp = ["evento: " + (b.ev ? b.ev.aprov + " aprov. · " + b.ev.recon + " reconh." : "–") + " (meta " + b.meta.aprov + " aprov. + " + b.meta.recon + " reconh.)" + (ok ? " — atingiu" : " — em andamento"), ok ? "ok" : "na"];
+    }
+    var i4 = d.inds.filter(function (x) { return x.id === 4; })[0] || {};
+    var s4 = String(i4.strip || "").split(""), aval = s4.filter(function (c) { return c === "A" || c === "N"; }).length, ass = s4.filter(function (c) { return c === "A"; }).length;
+    var it = [["SSMA · SAF", sf[0], sf[1]], ["SSMA · CAF", cf[0], cf[1]], ["Cliente", cl[0], cl[1]], ["Boas Práticas", bp[0], bp[1]],
+      ["Assertividade", aval ? ass + " de " + aval + " mês(es) assertivo(s) = " + paPc(ass / aval) + " (validação da Aba 1)" : "sem mês avaliado na Aba 1", aval ? (ass / aval >= 0.5 ? "ok" : "bad") : "na"]];
+    return '<div class="pa-box"><h5>Redutores da Meritocracia</h5>' + paLista(it.map(function (x) { return [x[0], '<span class="pa-pill pa-' + x[2] + '">' + (x[2] === "ok" ? "dentro" : x[2] === "bad" ? "em risco" : "sem dado") + "</span> " + x[1]]; })) +
+      '<p class="pa-nota">SAF, CAF, pesquisa de satisfação e Boas Práticas pelos números do sistema (sem marcação); assertividade pela #4 validada na Aba 1. Faixa de cada redutor pela lista MERITOCRACIA.</p></div>';
   }
   function paBlocoOS(d, n, mesPauta) {
     if (!d) return "";

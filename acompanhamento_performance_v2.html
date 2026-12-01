@@ -12611,12 +12611,16 @@ function hydrateFromPowerBI() {
       carregarResumosAnuais: carregarResumosAnuais, carregarHistoricoCompleto: carregarHistoricoCompleto,
       lerConfigIA: lerConfigIA, gravarSegredoIA: gravarSegredoIA, showToast: showToast, sessaoAcesso: sessaoAcesso,
       buildTopicDetailLine: buildTopicDetailLine,
+      // 01/12/2026: book = Aba 1 -- marcacao do Master por indicador e Boas Praticas pelas mesmas funcoes do card
+      qualKey: function (id) { return TOPIC_ID_TO_QUAL_KEY[id] || ""; }, getQualitativeEval: getQualitativeEval,
+      bpPerio: _bpPerio, bpSemestreAte: _bpSemestreAte, bpEventoAte: _bpEventoAte, bpAtinge: _bpAtinge,
+      bpMeta: function () { return { aprov: _bpAprov(), recon: _bpRecon() }; },
       urlIniciarAgente: function () { return String(safeGetStorage("npe_flow_iniciar_agente_url", "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/15/workflows/0c3c4372cc7144c5a86f8996ff8cd732/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lpOJZksnp3DkRTmvuy_pzzGVTuG6jCGB4i4kyAwTIcA") || ""); }
     }; } catch (eBook) { try { console.warn("NPE_APP:", eBook); } catch (e2) {} }
 
   
     </script>
   <script src="resumo_rpco.js?v=2026-11-30_1215"></script>
-  <script src="book.js?v=2026-12-01_1352"></script>
+  <script src="book.js?v=2026-12-01_1530"></script>
 </body>
 </html>
