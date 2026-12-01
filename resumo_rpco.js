@@ -221,7 +221,7 @@
   function exLinhaTxt(R) {
     var L = exLista(R); if (!L.length) return "";
     if (R.nivel === "os" && L.length === 1) {
-      var x = L[0], seg = x.m ? " (" + x.m.replace(/\.$/, "") + ", segundo o gestor)" : "";
+      var x = L[0], seg = x.m ? " (" + x.m.replace(/\.$/, "") + (/gestor/i.test(x.m) ? "" : ", segundo o gestor") + ")" : "";
       if (x.c === "EXTRAS") return "Executivo: extras previstos no contrato — faturamento " + vr(x.d) + " sobre o executivo" + seg + "; é ponto positivo.";
       if (x.c === "REVISAO") return /reajust|reonera/i.test(x.m)
         ? "Executivo: falha de projeção — realizado projetado " + vr(x.d) + " sobre o executivo" + seg + "; reajuste/reoneração não projetados: parte da distância até a meta vem do executivo, não da gestão."
