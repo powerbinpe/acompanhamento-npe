@@ -2896,10 +2896,13 @@
       }).join("") + "</tbody></table>" + rod;
   }
   function paBmsi(d) {
-    var an = analisarCustos(d.S.fin); var b = an && an.contas.filter(function (c) { return /BMSI/i.test(c.conta); })[0]; var v = b ? b.real : 0;
-    var comp = an ? an.contas.filter(function (c) { return /SALARIO|LOCA/i.test(c.conta) && !/BMSI/i.test(c.conta) && c.desvio < 0; }).slice(0, 3) : [];
-    return { v: v, comp: comp };
+    // 01/12/2026 (usuario): o quadro era dificil de entender (saldo do ano sem dizer o periodo e uma "compensacao"
+    // com contas que nao tem relacao com o BMSI). Agora: mes x FCST anterior e acumulado x executivo, conta BMSI.
+    var an = analisarCustos(d.S.fin), bs = an ? an.contas.filter(function (c) { return /BMSI/i.test(c.conta); }) : [];
+    var soma = function (k) { var t = null; bs.forEach(function (c) { if (c[k] != null) t = (t || 0) + c[k]; }); return t; };
+    return { v: soma("real") || 0, exec: soma("exec"), mes: soma("realMes"), fcst: soma("fcstMes"), contas: bs.map(function (c) { return c.conta; }) };
   }
+
   function paRedutores(d) {
     if (d.red) return paRedutoresNum(d);
     var ind = function (id) { return d.inds.filter(function (x) { return x.id === id; })[0] || {}; };
@@ -2948,15 +2951,22 @@
     var coS = (t.coerencia || []).filter(function (c) { return c.mes === MES[d.mes] && c.avaliacao !== "COERENTE"; })[0];
     if (coS) ac.push(["Justificativa de " + MES[d.mes], esc(coS.nota), coS.avaliacao === "INCOERENTE" ? "refazer a justificativa: a atual não explica a variação" : "justificar a variação de faturamento, custo e efetivo do mês"]);
     if (semTrat.indexOf(d.mes) >= 0) ac.push(["Tratativa", "nenhum comentário nem parecer em " + MES[d.mes], "registrar comentários e planos do mês"]);
-    var bmsiTxt = !b.v ? "Sem BMSI no período." : b.v < 0 ? "Débito de " + paRs(-b.v) + ": a OS recebeu custo de outras OSs." : "Crédito de " + paRs(b.v) + ": a OS repassou custo para outras OSs.";
-    var bmsiComp = b.v && b.comp.length ? (b.v > 0 ? "O crédito pode compensar: " : "Contas acima da proporção (o débito não compensa): ") + b.comp.map(function (c) { return String(c.conta).replace(/^\d+\s*-\s*/, "") + " " + paRs(-c.desvio); }).join(" · ") : "";
+    // valor da conta BMSI: negativo = custo recebido de outras OSs; positivo = custo repassado a outras OSs
+    var bmsiV = function (v) { return !v || Math.round(v) === 0 ? "sem lançamento" : v < 0 ? paRs(-v) + " de custo recebido de outras OSs" : paRs(v) + " de custo repassado a outras OSs"; };
+    var bmsiCmp = function (real, prev, nomePrev) {
+      if (prev == null || Math.round(prev) === 0) return nomePrev + " sem BMSI previsto";
+      var dif = (real || 0) - prev;
+      return nomePrev + " previa " + bmsiV(prev).replace(" de custo", "") + (Math.round(dif) === 0 ? " (igual ao previsto)" : " (" + paRs(Math.abs(dif)) + (dif > 0 ? " a menos de custo que o previsto)" : " a mais de custo que o previsto)"));
+    };
+    var bmsiLin = [[MES[d.mes], esc(bmsiV(b.mes) + " · " + bmsiCmp(b.mes, b.fcst, "FCST anterior"))],
+      ["Jan a " + MES[d.mes], esc(bmsiV(b.v) + " no saldo do período · " + bmsiCmp(b.v, b.exec, "executivo"))]];
     var outroMes = d.mes !== mesPauta ? '<div class="pa-alerta">Book de ' + MES[d.mes] + ", não de " + MES[mesPauta] + ": gere o book desta OS para o mês do filtro.</div>" : "";
     return '<section class="pa-os" id="pa-os-' + esc(d.os) + '"><header><span class="pa-n">' + (n + 1) + "</span><div><h2>" + esc(d.desc || d.os) + "</h2><p>Responsável <b>" + esc(d.gestor || "–") + "</b> · Estágio <b>" + esc(d.estagio || "–") + "</b>" +
       (semAtiv.length ? " · Sem atividade <b>" + semAtiv.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + (semTrat.length ? " · Sem tratativa <b>" + semTrat.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + "</p></div></header>" +
       outroMes + ca.html + paPonte(d) +
       "<h3>Indicadores do mês · " + MES[d.mes] + " · não atendidos e não avaliados</h3>" + paIndicadores(d, cob, semAtiv) +
       '<div class="pa-box pa-larga"><h5>Pontos fortes a manter</h5>' + ((t.positivos || []).length ? paLista(t.positivos.map(function (p) { return [esc(p.titulo), esc(p.texto)]; })) : '<p class="pa-nota">Sem destaques no book desta OS.</p>') + "</div>" +
-      '<div class="pa-duas"><div class="pa-box"><h5>BMSI · custos transferidos entre OSs</h5>' + paLista([["Saldo", esc(bmsiTxt)]].concat(bmsiComp ? [["Compensação", esc(bmsiComp)]] : [])) + "</div>" + paRedutores(d) + "</div>" +
+      '<div class="pa-duas"><div class="pa-box"><h5>BMSI · custos transferidos entre OSs</h5>' + paLista(bmsiLin) + '<p class="pa-nota">Conta ' + esc(b.contas.length ? b.contas.join(", ") : "BMSI - CUSTOS") + ": custo recebido de outra OS entra como despesa desta OS; custo repassado entra como crédito. Sem encargos financeiros.</p></div>" + paRedutores(d) + "</div>" +
       '<div class="pa-box pa-larga pa-acoes"><h5>O que a OS precisa fazer <span class="pa-cnt">' + ac.length + "</span></h5>" + (ac.length ? paLista(ac, ["Item", "Situação em " + MES[d.mes], "O que fazer"]) : '<p class="pa-nota">Nada a cobrar em ' + MES[d.mes] + ".</p>") + "</div></section>";
   }
   function renderPauta(nivel, nome, oss, mapaOS, mesPauta) {
