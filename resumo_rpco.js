@@ -167,13 +167,15 @@
     var mesP = periodoFx(somaP(B.filter(function (b) { return b.fx.m === m; }).map(function (b) { return b.fx.mes; })), quem("mes"), nC);
     var anoP = periodoFx(somaP(B.map(function (b) { return b.fx.ano; })), quem("ano"), nC);
     if (!mesP && !anoP) return null;
-    return { v: 4, nivel: nivel, rotulo: rotulo || "", nOS: B.length, oss: B.map(function (b) { return b.os; }), m: m, mes: mesP, ano: anoP };
+    var exAv = B.filter(function (b) { return b.exAv && b.exAv.c; }).map(function (b) { return { os: b.os, c: b.exAv.c, m: b.exAv.m || "", d: b.exAv.d }; });
+    return { exAv: exAv, v: 4, nivel: nivel, rotulo: rotulo || "", nOS: B.length, oss: B.map(function (b) { return b.os; }), m: m, mes: mesP, ano: anoP };
   }
   function causaTxt(x, P, nivel, curto) {
     var nome = (curto ? FX_CURTO : FX_NOME)[x.g] || x.g, why = "";
     if (nivel === "os" || !curto) {
       if (x.semExec) why = "fora do executivo";
-      else if (x.g === "HE" && P.heS != null && P.heSx != null) why = pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo";
+      else if (x.g === "HE" && P.heS != null && P.heSx != null) why = pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo" +
+        (P.exExtras ? "; o gestor informa HE e spots faturados como extras do contrato: o faturamento cresceu, mas o custo da HE passou da proporção; conferir se o preço faturado cobre o adicional e os encargos" : "");
       else if (x.g === "MOV") {
         why = P.adm || P.dem ? fmt(P.adm) + " admissões e " + fmt(P.dem) + " demissões" + (P.dEv ? ", " + fmt(P.dEv) + " delas evitáveis (no mesmo mês o contrato admitiu igual ou mais)" : "") : "";
         if (x.encResc != null && x.encResc <= -1000) why += (why ? "; " : "") + (P.dem ? "inclui " + rsk(x.encResc) + " de aviso e multa de 40% do FGTS acima da folha" : "encargos " + rsk(x.encResc) + " acima da proporção da folha sem demissões");
@@ -194,6 +196,7 @@
     var L = [];
     var abaixo = P.gap < -1000 ? rsk(P.gap) + " abaixo da meta" : P.gap > 1000 ? rsk(P.gap) + " acima da meta" : "na meta";
     L.push(rot + ": margem " + pc(P.marg) + " contra " + pc(P.mx) + " do executivo, " + abaixo + ".");
+    if (P.exLinha) L.push(P.exLinha);
     var ind = [];
     if (P.E && P.Ex) {
       var dE = P.E / P.Ex - 1, dF = P.fpp && P.fppx ? P.fpp / P.fppx - 1 : null, dC = P.cpp && P.cppx ? P.cpp / P.cppx - 1 : null;
@@ -209,8 +212,36 @@
     if (P.pr >= 1000) L.push("Perda de receita " + rsk(P.pr) + (rot.indexOf("Ano") === 0 ? " no ano." : " no mês."));
     return L;
   }
+  // 01/12/2026 (usuario): executivo x realizado pela leitura do comentario do gestor (book.execAval): extras previstos
+  // no contrato = positivo; reajuste/reoneracao = falha de projecao do executivo; escopo = sugestao de revisao.
+  function exLista(R) {
+    var L = (R.exAv && R.exAv.length) ? R.exAv : (R.base && R.base.exAv && R.base.exAv.c ? [{ os: R.base.os, c: R.base.exAv.c, m: R.base.exAv.m || "", d: R.base.exAv.d }] : []);
+    return L;
+  }
+  function exLinhaTxt(R) {
+    var L = exLista(R); if (!L.length) return "";
+    if (R.nivel === "os" && L.length === 1) {
+      var x = L[0], seg = x.m ? " (" + x.m.replace(/\.$/, "") + ", segundo o gestor)" : "";
+      if (x.c === "EXTRAS") return "Executivo: extras previstos no contrato — faturamento " + vr(x.d) + " sobre o executivo" + seg + "; é ponto positivo.";
+      if (x.c === "REVISAO") return /reajust|reonera/i.test(x.m)
+        ? "Executivo: falha de projeção — realizado projetado " + vr(x.d) + " sobre o executivo" + seg + "; reajuste/reoneração não projetados: parte da distância até a meta vem do executivo, não da gestão."
+        : "Executivo: sugestão de revisão — realizado projetado " + vr(x.d) + " sobre o executivo" + seg + "; a meta de margem do executivo não reflete o escopo atual.";
+      return "Executivo: realizado projetado " + vr(x.d) + " sobre o executivo, sem a observação do preposto (extras previstos no contrato ou mudança de escopo).";
+    }
+    var g = { EXTRAS: [], REVISAO: [], SEM_EXPLICACAO: [] };
+    L.forEach(function (x) { (g[x.c] = g[x.c] || []).push(x.os); });
+    var lst = function (a) { return a.slice(0, 6).join(", ") + (a.length > 6 ? " e mais " + (a.length - 6) : ""); };
+    var p = [];
+    if (g.EXTRAS.length) p.push(g.EXTRAS.length + (g.EXTRAS.length === 1 ? " OS" : " OSs") + " com extras previstos no contrato (" + lst(g.EXTRAS) + ")");
+    if (g.REVISAO.length) p.push(g.REVISAO.length + " com sugestão de revisão do executivo (" + lst(g.REVISAO) + ")");
+    if (g.SEM_EXPLICACAO.length) p.push(g.SEM_EXPLICACAO.length + " sem a observação do preposto (" + lst(g.SEM_EXPLICACAO) + ")");
+    return p.length ? "Executivo: " + p.join("; ") + "." : "";
+  }
   function textosFx(R) {
     var T = { l: [] }, an = R.ano, me = R.mes;
+    var exL = exLista(R), exX = R.nivel === "os" && exL.length === 1 && exL[0].c === "EXTRAS";
+    if (me) { me.exExtras = exX; me.exLinha = ""; }
+    if (an) { an.exExtras = exX; an.exLinha = exLinhaTxt(R); }
     var MESX = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     T.l = T.l.concat(linhasPeriodo(me, R.nivel, MESX[R.m] || "Mês", false));
     T.l = T.l.concat(linhasPeriodo(an, R.nivel, "Ano (real + projetado)", true));

@@ -1528,7 +1528,8 @@
       txt: { coerencia: Array.isArray(j.coerencia) ? j.coerencia.slice(0, 12) : [], situacao: j.situacao, positivos: j.positivos.slice(0, 5), cobrar: j.cobrar || "", diagnostico: j.diagnostico || "", receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, planos: Array.isArray(j.planos) ? j.planos.slice(0, 10) : [],
         plano: j.plano.slice(0, 6), parecerOrcamento: j.parecerOrcamento, orcamento: j.orcamento.slice(0, 10), repetidos: valoresRepetidos({ situacao: j.situacao, positivos: j.positivos, receita: j.receita, custos: j.custos, pessoas: j.pessoas, ssma: j.ssma, foco: j.plano }) }
     };
-    if (book.S.resumo && book.S.resumo.base) { var b0 = book.S.resumo.base; b0.os = os; b0.nome = nomeOS(os, book.desc); b0.ger = book.ger; b0.sup = book.sup; b0.neg = book.neg; book.S.resumo.rotulo = b0.nome; }
+    if (book.S.resumo && book.S.resumo.base) { var b0 = book.S.resumo.base; b0.os = os; b0.nome = nomeOS(os, book.desc); b0.ger = book.ger; b0.sup = book.sup; b0.neg = book.neg; book.S.resumo.rotulo = b0.nome;
+      if (execAval && execAval.classe) { b0.exAv = { c: execAval.classe, m: execAval.motivo || "", d: execAval.desv }; book.S.resumo.exAv = [{ os: os, c: b0.exAv.c, m: b0.exAv.m, d: b0.exAv.d }]; } }
     if (opts.gravar === false) return book;
     progresso("Gravando no SharePoint…");
     await gravar("os", os, book);
@@ -2433,7 +2434,8 @@
     // planos de acao avaliados no book de cada OS (gerado antes, na mesma rodada)
     try {
       var mapaOS = await lerNivel("os", true);
-      res.forEach(function (b) { var r0 = mapaOS[String(b.os).toUpperCase()]; var d0 = r0 && r0.d; if (d0 && d0.estagio) b.estagio = d0.estagio; if (d0 && d0.ano === ano && d0.mes === mes && d0.txt && Array.isArray(d0.txt.planos)) b.planos = d0.txt.planos.map(function (q) { return { indicador: q.indicador || "", efeito: String(q.efeito || "").toUpperCase().trim(), acao: q.acao || "", recomendacao: q.recomendacao || "" }; }); });
+      res.forEach(function (b) { var r0 = mapaOS[String(b.os).toUpperCase()]; var d0 = r0 && r0.d; if (d0 && d0.estagio) b.estagio = d0.estagio;
+        if (d0 && d0.ano === ano && d0.mes === mes && d0.execAval && d0.execAval.classe && b.base) b.base.exAv = { c: d0.execAval.classe, m: d0.execAval.motivo || "", d: d0.execAval.desv }; if (d0 && d0.ano === ano && d0.mes === mes && d0.txt && Array.isArray(d0.txt.planos)) b.planos = d0.txt.planos.map(function (q) { return { indicador: q.indicador || "", efeito: String(q.efeito || "").toUpperCase().trim(), acao: q.acao || "", recomendacao: q.recomendacao || "" }; }); });
     } catch (e) {}
     var G = agregarGrupo(res), extra = { semBook: semDados };
     if (nivel === "sup") extra.porGer = porGerencia(G.linhasOS);
