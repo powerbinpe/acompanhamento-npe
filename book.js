@@ -2956,7 +2956,7 @@
     var bmsiCmp = function (real, prev, nomePrev) {
       if (prev == null || Math.round(prev) === 0) return nomePrev + " sem BMSI previsto";
       var dif = (real || 0) - prev;
-      return nomePrev + " previa " + bmsiV(prev).replace(" de custo", "") + (Math.round(dif) === 0 ? " (igual ao previsto)" : " (" + paRs(Math.abs(dif)) + (dif > 0 ? " a menos de custo que o previsto)" : " a mais de custo que o previsto)"));
+      return nomePrev + " previa " + paRs(Math.abs(prev)) + ((real || 0) * prev < 0 ? (prev < 0 ? " de custo recebido" : " de custo repassado") : "") + (Math.round(dif) === 0 ? " (igual ao previsto)" : " (" + paRs(Math.abs(dif)) + (dif > 0 ? " a menos de custo que o previsto)" : " a mais de custo que o previsto)"));
     };
     var bmsiLin = [[MES[d.mes], esc(bmsiV(b.mes) + " · " + bmsiCmp(b.mes, b.fcst, "FCST anterior"))],
       ["Jan a " + MES[d.mes], esc(bmsiV(b.v) + " no saldo do período · " + bmsiCmp(b.v, b.exec, "executivo"))]];
