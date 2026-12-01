@@ -4429,7 +4429,10 @@ function hydrateFromPowerBI() {
           }
           alvo += " por semestre)";
           var a1 = monthData.bpAprovS1 || 0, r1 = monthData.bpReconS1 || 0;
-          var a2 = monthData.bpAprovS2 || 0, r2 = monthData.bpReconS2 || 0;
+          // 01/12/2026: S2 ate o mes m, igual ao card (_bpSemestreAte). monthData.bpAprovS2 trazia o semestre ate hoje
+          // e o mes de outubro mostrava BP lancada em novembro (M03200: 3 + 3).
+          var s2m = (m >= 7 && typeof _bpSemestreAte === "function") ? _bpSemestreAte(contract, m) : null;
+          var a2 = s2m ? s2m.aprov : (monthData.bpAprovS2 || 0), r2 = s2m ? s2m.recon : (monthData.bpReconS2 || 0);
           var okS1 = (a1 >= mAp && r1 >= mRe);
           if (m <= 6) return "S1 em curso: " + a1 + " aprov. · " + r1 + " reconh." + alvo;
           // Depois de junho o S1 esta FECHADO -- dizer se atingiu e o que sustenta o parecer.
