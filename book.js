@@ -2672,10 +2672,10 @@
     rows.filter(function (x) { return !isFat(x); }).forEach(function (x) {
       var g = /^3\./.test(x.nivel) ? "3.1.1. DEDUCOES DA RECEITA" : x.nivel, o = G[g] = G[g] || { g: g, pp: 0, contas: [] };
       var pp = (x.r / FR - x.b / FB) * 100;
-      o.pp += pp; o.contas.push([x.desc, pp, x.r - x.b * FR / FB]);
+      o.pp += pp; o.contas.push([x.desc, pp, x.r - x.b * FR / FB, x.r - x.b]);
     });
     var grupos = Object.keys(G).map(function (q) { return G[q]; }).sort(function (a, b) { return Math.abs(b.pp) - Math.abs(a.pp); })
-      .map(function (g) { return { g: g.g, pp: g.pp, top: g.contas.filter(function (c) { return Math.abs(c[1]) >= 0.05; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4) }; });
+      .map(function (g) { return { g: g.g, pp: g.pp, top: g.contas.filter(function (c) { return Math.abs(c[1]) >= 0.05; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4).map(function (c) { return [c[0], c[1], Math.round(c[2]), Math.round(c[3])]; }) }; });
     return { FR: FR, FB: FB, mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos };
   }
   function montarPauta(P, custos, mes) {
@@ -2736,12 +2736,15 @@
     var linhas = P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) {
       var sr = semReal[g.g]; if (sr) nSR++;
       return [esc(g.g.replace(/^[\d.]+\s*/, "")) + (sr ? '<br><small class="pa-prov">sem lançamento real no mês · ' + o.baseTxt + " previa " + paRs(-sr) + "</small>" : ""), '<span class="pa-ppv ' + (g.pp < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(g.pp) + "</span>",
-        g.top.map(function (c) { return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + (c[2] < 0 ? paRs(-c[2]) + " acima" : paRs(c[2]) + " abaixo") + " do " + o.baseTxt + " corrigido pelo faturamento)</small>"; }).join("<br>")];
+        g.top.map(function (c) {
+          var sp = c[3] != null ? c[3] : (o.simples && o.simples[c[0]] != null ? o.simples[c[0]] : null), v = sp != null ? sp : c[2];
+          var dif = Math.round(v) === 0 ? "igual ao " + o.baseTxt : (v < 0 ? paRs(-v) + " acima" : paRs(v) + " abaixo") + " do " + o.baseTxt + (sp != null ? "" : " corrigido pelo faturamento");
+          return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + dif + ")</small>"; }).join("<br>")];
     });
     return '<div class="pa-box pa-larga pa-ponte"><h5>' + o.nome + "</h5>" +
       '<p class="pa-esc"><span><b>Período:</b> ' + o.per + '</span><span><b>Comparação:</b> ' + o.cmp + '</span><span>sem encargos financeiros</span></p>' +
       '<p class="pa-ponte-res">' + o.base + ' <b>' + paPc(P.mB / 100) + "</b> → " + o.real + " <b>" + paPc(P.mR / 100) + '</b> = <span class="' + (dm < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(dm) + "</span></p>" +
-      '<p class="pa-nota">Faturamento ' + paRs(P.FR) + " × " + o.baseTxt + " " + paRs(P.FB) + " (" + (dF >= 0 ? "+" : "−") + paPc(Math.abs(dF / P.FB)) + "). <b>Pontos de margem</b> = peso do custo no faturamento do " + o.baseTxt + " menos o peso no " + o.real + ": (+) o grupo aumentou a margem, (−) reduziu. <b>R$</b> = quanto o custo ficou acima ou abaixo do que o " + o.baseTxt + " gastaria com o faturamento " + o.real + ".</p>" +
+      '<p class="pa-nota">Faturamento ' + paRs(P.FR) + " × " + o.baseTxt + " " + paRs(P.FB) + " (" + (dF >= 0 ? "+" : "−") + paPc(Math.abs(dF / P.FB)) + "). <b>Pontos de margem</b> = peso do custo no faturamento do " + o.baseTxt + " menos o peso no " + o.real + ": (+) o grupo aumentou a margem, (−) reduziu. <b>R$</b> = custo " + o.real + " menos o custo do " + o.baseTxt + ", conta a conta" + (o.simples ? " (o mesmo valor da página COMPARATIVO)" : "") + "; onde aparece \"corrigido pelo faturamento\", o custo do " + o.baseTxt + " foi ajustado ao faturamento " + o.real + ".</p>" +
       (nSR ? '<p class="pa-alerta">Há grupo sem nenhum lançamento real no mês (marcado abaixo): confirmar com a OS se o custo ainda vai entrar (lançamento atrasado) ou se de fato não houve gasto. Se o lançamento entrar depois, a margem do mês muda.</p>' : "") +
       (linhas.length ? paLista(linhas, ["Grupo de custo", "Pontos de margem", "Principais contas"]) : '<p class="pa-nota">Nenhum grupo moveu a margem em 0,05 p.p. ou mais.</p>') + "</div>";
   }
@@ -2756,7 +2759,9 @@
       var niv = String(l[0] || ""), sub = String(l[1] || ""); if (/^3\.1\.1\.[15]/.test(sub)) return;
       var g = /^3\./.test(niv) ? "3.1.1. DEDUCOES DA RECEITA" : niv, a = acc[g] = acc[g] || { r: 0, f: 0 }; a.r += +l[4] || 0; a.f += +l[5] || 0; });
     Object.keys(acc).forEach(function (g) { if (Math.abs(acc[g].r) < 1 && acc[g].f <= -1) semReal[g] = acc[g].f; });
-    h += X.ponteMes && !vz ? paPonteCaixa(X.ponteMes, { nome: "Margem do mês por grupo de custo · " + m, per: m + " (só o mês)", cmp: "realizado × FCST ANTERIOR (o FCST feito no mês anterior para " + m + ")", base: "FCST anterior", baseTxt: "FCST anterior", real: "realizado", semReal: semReal })
+    var simplesMes = {};
+    ((d.S.fin || {}).contas || []).forEach(function (c) { if (c[4] != null || c[5] != null) simplesMes[c[1]] = (+c[4] || 0) - (+c[5] || 0); });
+    h += X.ponteMes && !vz ? paPonteCaixa(X.ponteMes, { nome: "Margem do mês por grupo de custo · " + m, per: m + " (só o mês)", cmp: "realizado × FCST ANTERIOR (o FCST feito no mês anterior para " + m + ")", base: "FCST anterior", baseTxt: "FCST anterior", real: "realizado", semReal: semReal, simples: simplesMes })
       : '<div class="pa-box pa-larga"><h5>Margem do mês por grupo de custo · ' + m + '</h5><p class="pa-nota">' + (vz === "fat" ? "Sem faturamento realizado em " + m + ": não há margem do mês para explicar." : "Sem FCST anterior por conta para " + m + ": não há com o que comparar.") + "</p></div>";
     if (X.ponteAno && X.ponteAno.vazio) h += '<div class="pa-box pa-larga"><h5>Margem do ano por grupo de custo · ' + (d.ano || "") + '</h5><p class="pa-nota">' + (X.ponteAno.vazio === "fat" ? "Sem faturamento no ano." : "Sem executivo do ano por conta: não há com o que comparar.") + "</p></div>";
     else if (X.ponteAno && X.ponteAnoOk) h += paPonteCaixa(X.ponteAno, { nome: "Margem do ano por grupo de custo · " + (d.ano || ""), per: "ano " + (d.ano || "") + " inteiro, jan a dez (realizado até " + m + " + projetado)", cmp: "realizado projetado × EXECUTIVO do ano", base: "Executivo", baseTxt: "executivo", real: "realizado projetado" });
