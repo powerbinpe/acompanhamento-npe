@@ -1419,6 +1419,13 @@
       alvo.map(function (a) { return "[" + a.id + "] " + a.nome + ": " + a.txt; }).join("\n\n");
     var j = null;
     try { j = extrairJSON(await A.chamarGerarTexto("gpt41", p)); } catch (e) { j = null; }
+    // resposta vazia ou com algarismo: segunda tentativa so com esses (o parecer cobra a acao com numeros no meio)
+    var refazer = alvo.filter(function (a) { var t = j && j[String(a.id)] != null ? String(j[String(a.id)]).trim() : ""; return !t || /\d/.test(t); });
+    if (refazer.length) {
+      var p2 = "Reescreva as AÇÕES cobradas em cada parecer abaixo, em até 220 caracteres, no imperativo, SEM NENHUM algarismo (troque números por palavras genéricas como \"o limite\", \"o valor\", \"o regime\"). Todo parecer abaixo cobra alguma ação: não devolva vazio.\n" +
+        'Responda só com JSON: {"<id>": "texto", ...}\n\n' + refazer.map(function (a) { return "[" + a.id + "] " + a.nome + ": " + a.txt; }).join("\n\n");
+      try { var j2 = extrairJSON(await A.chamarGerarTexto("gpt41", p2)); j = j || {}; refazer.forEach(function (a) { if (j2 && j2[String(a.id)]) j[String(a.id)] = j2[String(a.id)]; }); } catch (e2) {}
+    }
     alvo.forEach(function (a) {
       var t = j && j[String(a.id)] != null ? String(j[String(a.id)]).trim() : null;
       out[a.id] = t != null && !/\d/.test(t) ? t : acoesSemValor(a.txt);
