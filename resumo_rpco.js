@@ -233,8 +233,9 @@
     var lst = function (a) { return a.slice(0, 6).join(", ") + (a.length > 6 ? " e mais " + (a.length - 6) : ""); };
     var p = [];
     if (g.EXTRAS.length) p.push(g.EXTRAS.length + (g.EXTRAS.length === 1 ? " OS" : " OSs") + " com extras previstos no contrato (" + lst(g.EXTRAS) + ")");
-    if (g.REVISAO.length) p.push(g.REVISAO.length + " com sugestão de revisão do executivo (" + lst(g.REVISAO) + ")");
-    if (g.SEM_EXPLICACAO.length) p.push(g.SEM_EXPLICACAO.length + " sem a observação do preposto (" + lst(g.SEM_EXPLICACAO) + ")");
+    var qt = function (n) { return n + (p.length ? "" : (n === 1 ? " OS" : " OSs")); };   // so o primeiro item leva "OS(s)"
+    if (g.REVISAO.length) p.push(qt(g.REVISAO.length) + " com sugestão de revisão do executivo (" + lst(g.REVISAO) + ")");
+    if (g.SEM_EXPLICACAO.length) p.push(qt(g.SEM_EXPLICACAO.length) + " sem a observação do preposto (" + lst(g.SEM_EXPLICACAO) + ")");
     return p.length ? "Executivo: " + p.join("; ") + "." : "";
   }
   function textosFx(R) {
