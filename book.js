@@ -1473,6 +1473,8 @@
     if (!window.HISTORICO_PRONTO) throw new Error("O histórico da ATA não carregou. Tente de novo.");
     if (A.carregarResumosAnuais && !window.RESUMOS_ANUAIS) { try { await A.carregarResumosAnuais(); } catch (e) {} }
     var H = hier()[os] || {};
+    var sEl = await elegMesSet(ano, mes), elO = elegiveis().filter(function (o) { return o.codigo === os; })[0] || { codigo: os };
+    if (!ehElegMes(elO, sEl)) throw new Error("A OS " + os + " não é elegível em " + mes + "/" + ano + " (painel de elegibilidade: marcação manual de não elegível ou sem faturamento e custo no mês).");
     // O agente do fechamento manda login e senha (ou o token) e a URL do fluxo; na tela, pede a senha.
     var tk;
     if (opts.token) tk = { login: opts.login, token: opts.token };
@@ -2235,6 +2237,25 @@
   // Somam os books das OSs (v2) do mesmo mês: os números do grupo batem com os das OSs e cada impacto
   // aponta as OSs que o causaram. Nomes de gerente e superintendente vêm da CTT gravada no book da OS.
   function elegiveis() { try { return (A.tab5OSElegiveis ? A.tab5OSElegiveis() : []) || []; } catch (e) { return []; } }
+  // 02/12/2026 (usuario): book (OS, gerencia, superintendencia, empresa) so de OS elegivel NO MES pela dElegivelMes
+  // (filtro de negocio/estagio/setor + marcacao manual ELEG_MANUAL do painel + faturamento ou custo no mes).
+  // Sem a leitura da tabela, para: gerar sem o filtro traria de volta as OSs marcadas como nao elegiveis.
+  async function elegMesSet(ano, mes) {
+    if (!A.carregarElegiveisMes || !A.elegiveisNoMes) throw new Error("O app não expõe a elegibilidade do mês (dElegivelMes).");
+    var E = await A.carregarElegiveisMes();
+    if (!E || !E.carregado) throw new Error("Não consegui ler a elegibilidade do mês (NPE-Ler-Elegiveis-Mes): " + ((E && E.erro) || "sem resposta") + ".");
+    var el = A.elegiveisNoMes(ano * 100 + mes), s = {};
+    Object.keys(el).forEach(function (k) { s[k.toUpperCase()] = 1; (el[k].oss || []).forEach(function (c) { s[String(c).toUpperCase()] = 1; }); });
+    return s;
+  }
+  function codigosDe(o) { var c = {}; (String(o.codigo || "") + " " + String(o.rotulo || "")).toUpperCase().replace(/[A-Z]\d{5}/g, function (x) { c[x] = 1; return x; }); return Object.keys(c); }
+  function ehElegMes(o, s) { return codigosDe(o).some(function (c) { return s[c]; }); }
+  async function elegiveisMes(ano, mes) { var s = await elegMesSet(ano, mes); return elegiveis().filter(function (o) { return ehElegMes(o, s); }); }
+  async function listarGruposMes(nivel, ano, mes) {
+    var s = await elegMesSet(ano, mes), g = {};
+    elegiveis().forEach(function (o) { if (!ehElegMes(o, s)) return; var k = String((nivel === "ger" ? o.ger : o.sup) || "").trim().toUpperCase(); if (k) (g[k] = g[k] || []).push(o.codigo); });
+    return Object.keys(g).sort().map(function (k) { return { nome: k, oss: g[k].slice().sort(porCodigoOS) }; });
+  }
   // grupos pela hierarquia das OSs elegíveis do acompanhamento
   function listarGrupos(nivel) {
     var g = {};
@@ -2396,8 +2417,8 @@
     if (!(mes >= 1)) throw new Error("Selecione o mês no Power BI.");
     if (A.garantirHierarquia) await A.garantirHierarquia();
     try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === 'function') await window.carregarMetasDoFluxo(); } catch (eM) {}
-    var alvo = String(nome).toUpperCase(), lista = elegiveis().filter(function (o) { return String((nivel === "ger" ? o.ger : o.sup) || "").trim().toUpperCase() === alvo; });
-    if (!lista.length) throw new Error("Nenhuma OS elegível do acompanhamento para " + nome + ".");
+    var alvo = String(nome).toUpperCase(), lista = (await elegiveisMes(ano, mes)).filter(function (o) { return String((nivel === "ger" ? o.ger : o.sup) || "").trim().toUpperCase() === alvo; });
+    if (!lista.length) throw new Error("Nenhuma OS elegível em " + mes + "/" + ano + " para " + nome + ".");
     var tk;
     if (opts.token) tk = { login: opts.login, token: opts.token };
     else if (opts.login && opts.senha) {
@@ -3173,9 +3194,10 @@
     // estoura o limite de memoria da capacidade; o book de cada OS ja traz o efetivo do executivo e do PR)
     try {
       progresso("Somando o diagnóstico de efetivo dos books das OSs…");
-      var bOS = await lerNivel("os", true), porNeg = {};
+      var bOS = await lerNivel("os", true), porNeg = {}, sElD = await elegMesSet(ano, mes);
       Object.keys(bOS).forEach(function (k) {
         var bk = bOS[k].d; if (!bk || bk.mes !== mes || bk.ano !== ano || !bk.S) return;
+        if (!sElD[String(bk.os || k).toUpperCase()]) return;   // 02/12: OS fora da elegibilidade do mes
         if (!bk.S.rh || !bk.S.rh.efetEx) return;   // book da OS anterior a 23/11: sem efetivo do executivo
         var dg = diagResumo(diagEfetivo(bk.S)); if (!dg) return;
         var ng = String(bk.neg || "").toUpperCase(); (porNeg[ng] = porNeg[ng] || []).push({ nome: nomeOS(bk.os, bk.desc), d: dg });
@@ -3189,7 +3211,9 @@
       Object.keys(mr).forEach(function (k) { var d0 = mr[k].d; if (d0 && d0.nivel === "os" && d0.ano === ano && d0.mes === mes && d0.R && d0.R.base) porOS[d0.R.base.os || d0.chave] = d0.R.base; });
       // OSs elegiveis sem resumo gravado no mes: le os dados no painel (sem IA) para a empresa ficar completa
       if (A.garantirHierarquia) await A.garantirHierarquia();
-      var faltam = elegiveis().filter(function (o) { return !porOS[o.codigo]; }), nf = 0;
+      var sElR = await elegMesSet(ano, mes);
+      Object.keys(porOS).forEach(function (k) { if (!sElR[String(k).toUpperCase()]) delete porOS[k]; });   // 02/12: so OS elegivel no mes
+      var faltam = (await elegiveisMes(ano, mes)).filter(function (o) { return !porOS[o.codigo]; }), nf = 0;
       try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === 'function') await window.carregarMetasDoFluxo(); } catch (eM) {}
       async function trabD() { while (faltam.length) { var o = faltam.shift(); try { var bk = await resumoOS(o, ano, mes, tk, opts.urlFluxo); if (bk.base) porOS[o.codigo] = bk.base; } catch (eF) {} nf++; progresso("Resumo da RPCO: lendo as OSs sem resumo no painel (" + nf + ")…"); } }
       if (faltam.length) await Promise.all([trabD(), trabD(), trabD()]);
@@ -3459,5 +3483,5 @@
     }
   }
 
-  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS };
+  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS };
 })();

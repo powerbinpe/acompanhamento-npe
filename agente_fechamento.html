@@ -391,6 +391,15 @@
     var base = (await listarOSs(cfg, ano, mesBase)).map(function (x) { return x.code; });
     var todas = filtro.length ? base.filter(function (c) { return filtro.indexOf(c.toUpperCase()) !== -1; }) : base;
     var plano = { etapa: et, tarefas: [], info: {}, log: [] };
+    // 02/12/2026 (usuario): book (Aba 6) so de OS elegivel no mes pela dElegivelMes do painel
+    // (filtro + marcacao manual ELEG_MANUAL + faturamento ou custo no mes). Gerencia/superintendencia usam o mesmo filtro.
+    if ((et === "aba6" || et === "aba6f") && todas.length && mesBook >= 1) {
+      var qe = await abrirNoQuadro((await lerUrlOS(cfg, todas[0], ano, mesBook)) + "&NPE_DRY=1"), sEl;
+      try { sEl = await qe.win.BOOK.elegMesSet(ano, mesBook); } finally { fecharQuadro(qe); }
+      var foraEl = todas.filter(function (c) { return !sEl[String(c).toUpperCase()]; });
+      todas = todas.filter(function (c) { return sEl[String(c).toUpperCase()]; });
+      if (foraEl.length) plano.log.push("Fora da elegibilidade de " + (MESES[mesBook - 1] || mesBook) + " (painel): " + foraEl.join(", ") + ".");
+    }
     if (!todas.length && et !== "aba6g" && et !== "aba6s" && et !== "aba6d") { plano.aviso = "Nenhuma OS elegivel para o filtro informado."; return plano; }
 
     if (et === "aba1") {
@@ -484,7 +493,7 @@
       var grupos;
       try {
         if (qg.win.NPE_APP && qg.win.NPE_APP.garantirHierarquia) await qg.win.NPE_APP.garantirHierarquia();
-        grupos = qg.win.BOOK.listarGrupos(nivelG);
+        grupos = await qg.win.BOOK.listarGruposMes(nivelG, ano, mesBook);
       } finally { fecharQuadro(qg); }
       if (filtro.length) grupos = grupos.filter(function (g) { return filtro.indexOf(g.nome) !== -1 || g.oss.some(function (c) { return filtro.indexOf(c) !== -1; }); });
       grupos.forEach(function (g) { plano.tarefas.push({ etapa: et, chave: et + "_" + ano + "_" + mesBook, os: g.nome, osUrl: g.oss[0], ano: ano, mes: mesBook }); });
