@@ -36,6 +36,7 @@
   CSS += ".rl-tab small.rl-v{display:block;font-size:15px;color:#24324D;font-weight:600;line-height:1.2}.rl-coer td{vertical-align:top}.rl-coer td .bk-pill{margin-left:0}.rl-coer td:last-child{white-space:normal;min-width:180px;text-align:left}.rl-coer th,.rl-coer td{padding-left:6px;padding-right:6px}.rl-coer small.rl-vn{display:block;font-size:15.5px;color:#334155;line-height:1.35;margin-top:3px}";
   CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:16.5px}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}";
   CSS += "/* 18/11/2026: leitura em tela compartilhada (Teams) */\n#tabBook{color:#0F172A}.bk-wrap{line-height:1.6}\n.bk-eyebrow,.bk-ficha dt,.rl-capa-top{opacity:1!important;color:rgba(255,255,255,.95)!important}.rl-capa-top .rl-tag{color:#fff}\n.bk-kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bk-kpi{padding:14px 16px}.bk-kpi .v,.rl-num .v,.bk-acum b,.bk-ferias b{white-space:nowrap}\n.rl-capa .rl-nota,.rl-capa p{color:#fff!important}.rl-capa .rl-nota b{color:#FFE7A3}.bk-capa,.bk-capa *{color:#fff}.rl-num{padding:12px 14px}\n.rl-tab table{font-size:16.5px}.rl-tab th{padding:12px 10px}.rl-tab td{padding:11px 10px}.rl p{line-height:1.7}.rl-plano li{line-height:1.6}\n.bk-ind{padding:16px 18px}.bk-strip span{width:26px;height:11px}.bk-pill{padding:3px 12px}\n.rl-cap{padding:0 30px 24px}.rl-cap h2{margin:0 -30px 18px;padding:14px 30px}.rl-cap h2 span{width:36px;height:36px}\n.rl-fig svg,.bk-chart svg{max-height:560px}.rl-duas .rl-fig svg{max-height:560px}";
+  CSS += "\n.rl-farol{background:#FDECEC;border-color:#F3B4B4;border-left-color:#B42318;color:#5F1610}.rl-farol b{color:#B42318}";   // 02/12: farol do executivo desatualizado
   (function () { var s = document.createElement("style"); s.id = "bkCss"; s.textContent = CSS; document.head.appendChild(s); })();
 
   var st = { nivel: "os", vista: "pauta", sel: { os: "", ger: "", sup: "" }, linhas: { os: null, ger: null, sup: null, dir: null }, carregando: false, msg: "" };
@@ -614,6 +615,64 @@
   }
   function resumoLinhas(R) { return window.NPE_RESUMO && R ? window.NPE_RESUMO.linhas(R) : []; }
   function resumoHTML(R, cobrar, titulo) { return window.NPE_RESUMO && R ? window.NPE_RESUMO.html(R, cobrar, titulo) : ""; }
+  // 02/12/2026 (Celso/usuario): IC, IDR, IDC e IDMB com as formulas do PAINEL INDICADORES DE DESEMPENHO (versao _Medida),
+  // no contexto do book: mes = realizado x FCST anterior; ano = realizado projetado x executivo do ano (o painel usa so o
+  // acumulado x executivo). Custo = faturamento - resultado (sem encargos financeiros). Custo relativo = custo da base x
+  // faturamento real / faturamento da base: o custo que manteria a margem da base com o faturamento realizado.
+  // Grupo (gerencia, superintendencia, empresa) = soma dos numeros das OSs.
+  function idxIC(fr, rr, fp, rp) {
+    if (fr == null || rr == null || fp == null || rp == null) return null;
+    fr = +fr; rr = +rr; fp = +fp; rp = +rp;
+    if (!(fr > 0) || !(fp > 0)) return null;
+    var cr = fr - rr, cp = fp - rp; if (!(cp > 0) || !(cr > 0)) return null;
+    var av = fr / fp, idr = Math.min(av, 2), crel = av * cp, idc = cr / crel, mr = rr / fr, mp = rp / fp, x = null;
+    if (mp === 0 && mr < 0) x = 1 + mr; else if (mp === 0 && mr > 0) x = 1; else if (mp > 0 && mr === 0) x = 0;
+    else if (mp > 0 && mr > 0) x = mr / mp; else if (mp < 0 && mr < 0) x = mp / mr; else if (mp !== 0 && mr !== 0) x = 1 - (mp - mr);
+    if (x == null) return null;
+    var idmb = Math.max(0, Math.min(2, x));
+    return { idr: idr, idrB: av, idc: idc, idmb: idmb, idmbB: x, ic: (idr + 1 / idc + 4 * idmb) / 6, cr: cr, crel: crel, dif: cr - crel, mr: mr, mp: mp };
+  }
+  function idxCor(q, v) { if (v == null || !isFinite(v)) return "na"; if (q === "ic") return v >= 1 ? "ok" : "bad"; if (q === "idc") return v <= 1 ? "ok" : (v >= 1.11 ? "bad" : "na"); return v >= 1 ? "ok" : (v < 0.8 ? "bad" : "na"); }
+  function idxN(x, q) { if (!x) return "–"; var v = x[q], b = q === "idr" ? x.idrB : q === "idmb" ? x.idmbB : v; return fmt(v, 2) + (Math.abs(b - v) > 0.005 ? " (" + fmt(b, 2) + ")" : ""); }
+  function idxDist(x) { if (!x) return "–"; var d = Math.round(x.dif); return d === 0 ? "igual" : moeda(Math.abs(d)) + (d > 0 ? " acima" : " abaixo"); }
+  function proxFech(mes, ano) { mes = +mes; ano = +ano; return mes >= 12 ? MESF[1] + "/" + (ano + 1) : MESF[mes + 1] + "/" + ano; }
+  // base dos indices a partir do book gravado da OS (sem consulta nova)
+  function idxOS(d) {
+    var S = d.S || {}, f = S.fin || S.custos || {}, k = d.kpi || {}, X = d.pauta || {}, m = d.mes;
+    var fcm = (f.fc || []).filter(function (x) { return x.m === m; })[0] || {};
+    return { mes: { fr: S.rh && S.rh.fat ? S.rh.fat[m - 1] : null, rr: S.rh && S.rh.res ? S.rh.res[m - 1] : null, fp: fcm.fatFc, rp: fcm.resFc },
+      ano: { fr: X.fatAno != null ? X.fatAno : k.fatAno, rr: X.resAno != null ? X.resAno : k.resAno, fp: k.fatMeta, rp: k.resMeta } };
+  }
+  function idxSoma(lista) {
+    var T = { mes: { fr: 0, rr: 0, fp: 0, rp: 0, n: 0 }, ano: { fr: 0, rr: 0, fp: 0, rp: 0, n: 0 } };
+    lista.forEach(function (b) { if (!b) return; ["mes", "ano"].forEach(function (p) { var x = b[p]; if (!x || x.fr == null || x.rr == null || x.fp == null || x.rp == null || !+x.fp) return; T[p].fr += +x.fr; T[p].rr += +x.rr; T[p].fp += +x.fp; T[p].rp += +x.rp; T[p].n++; }); });
+    ["mes", "ano"].forEach(function (p) { if (!T[p].n) T[p] = {}; });
+    return T;
+  }
+  function idxCalc(b) { return { M: idxIC(b.mes.fr, b.mes.rr, b.mes.fp, b.mes.rp), Y: idxIC(b.ano.fr, b.ano.rr, b.ano.fp, b.ano.rp), nM: b.mes.n, nY: b.ano.n }; }
+  var IDX_NOTA = "Fórmulas do Painel Indicadores de Desempenho: IC = (IDR + 1/IDC + 4 × IDMB) ÷ 6, meta 1,00. IDR = faturamento real ÷ faturamento da base (teto 2; entre parênteses, o valor sem o teto). IDC = custo real ÷ custo relativo; custo relativo = custo da base × faturamento real ÷ faturamento da base: o custo que manteria a margem da base com o faturamento realizado. IDMB = margem real ÷ margem da base (entre 0 e 2). Base do mês = FCST anterior; base do ano = executivo (realizado projetado até dez). Custo = faturamento − resultado, sem encargos financeiros. Cores do painel: IC verde a partir de 1,00; IDR e IDMB verde a partir de 1,00, amarelo de 0,80 a 1,00, vermelho abaixo de 0,80; IDC verde até 1,00, amarelo até 1,11, vermelho acima.";
+  function idxTabelaRL(I, mesTxt, faltaMes) {
+    function lin(rot, x, falta) {
+      if (!x) return '<tr><td>' + rot + '</td><td colspan="7" style="text-align:left">' + falta + "</td></tr>";
+      function c(q) { return '<td><span class="bk-pill ' + idxCor(q, x[q]) + '" style="margin:0">' + idxN(x, q) + "</span></td>"; }
+      return "<tr><td>" + rot + "</td>" + c("ic") + c("idr") + c("idc") + c("idmb") + "<td>" + moeda(x.cr) + "</td><td>" + moeda(x.crel) + '</td><td class="' + (x.dif > 0 ? "neg" : "pos") + '">' + idxDist(x) + "</td></tr>";
+    }
+    return '<h3 class="rl-sub">Índices de desempenho e custo relativo</h3><div class="rl-tab"><table><thead><tr><th>Período</th><th>IC</th><th>IDR</th><th>IDC</th><th>IDMB</th><th>Custo real</th><th>Custo relativo</th><th>Real × relativo</th></tr></thead><tbody>' +
+      lin(mesTxt + " × FCST anterior", I.M, faltaMes || "sem FCST anterior para comparar") + lin("Ano projetado × executivo", I.Y, "sem executivo do ano para comparar") + "</tbody></table>" +
+      '<p class="rl-nota">' + IDX_NOTA + "</p></div>";
+  }
+  function paIdxBox(I, mesTxt, sub) {
+    function c(q, x) { return x ? '<td class="pa-fc"><span class="pa-pill pa-' + idxCor(q, x[q]) + '">' + idxN(x, q) + "</span></td>" : '<td class="pa-ex">–</td>'; }
+    function v(f, x) { return x ? '<td class="pa-fc">' + f(x) + "</td>" : '<td class="pa-ex">–</td>'; }
+    var M = I.M, Y = I.Y;
+    var linhas = [["IC", "ic"], ["IDR", "idr"], ["IDC", "idc"], ["IDMB", "idmb"]].map(function (r) { return '<tr><td class="pa-l">' + r[0] + "</td>" + c(r[1], M) + c(r[1], Y) + "</tr>"; }).join("") +
+      '<tr><td class="pa-l">Custo real</td>' + v(function (x) { return paRs(x.cr); }, M) + v(function (x) { return paRs(x.cr); }, Y) + "</tr>" +
+      '<tr><td class="pa-l">Custo relativo</td>' + v(function (x) { return paRs(x.crel); }, M) + v(function (x) { return paRs(x.crel); }, Y) + "</tr>";
+    var gap = function (x, rot) { return "<div><span>" + rot + '</span><b class="' + (!x ? "" : x.dif > 0 ? "pa-neg" : "pa-pos") + '">' + (!x ? "–" : (x.dif > 0 ? "+" : "−") + paRs(Math.abs(x.dif))) + "</b></div>"; };
+    return '<div class="pa-col"><h4>Custo relativo e índices</h4><p class="pa-sub">' + (sub || "fórmulas do Painel Indicadores de Desempenho · custo que manteria a margem da base com o faturamento real") + '</p><table class="pa-gr"><thead><tr><th></th><th>' + mesTxt + " × FCST ant.</th><th>Ano × executivo</th></tr></thead><tbody>" + linhas +
+      '</tbody></table><div class="pa-gap">' + gap(M, "Custo real − relativo · " + mesTxt) + gap(Y, "Custo real − relativo · ano") + "</div></div>";
+  }
+
   // registro leve para a pagina RPCO (SNAPSHOT ano 9991): o resumo de cada OS, gerencia, superintendencia e da empresa
   var ANO_RPCO = 9991;
   async function lerRpco(forcar) {
@@ -2302,7 +2361,7 @@
       efet: S.rh.efet[n], adm: soma(S.rh.adm), dem: soma(S.rh.dem), he: S.rh.he[n], abs: k.absAcum, turn: k.turnAcum, demTurn: soma(S.rh.demTurn || []),
       f30: S.rh.fer30, f45: S.rh.fer45, ferTot: S.rh.ferTot, alerta: S.proj && S.proj.alerta ? S.proj.alerta.problemas : null,
       fatAno: k.fatAno, fatMeta: k.fatMeta, resAno: k.resAno, resMeta: k.resMeta, diag: (b.txt && (b.txt.diagnostico || [b.txt.situacao].concat((b.txt.positivos || []).map(function (q) { return "positivo: " + q.titulo; })).join(" "))) || "", trocas: trocasTxt(b.hist),
-      mm: (f.fc || []).map(function (o) { return [o.m, o.fat, o.res, o.fatEx, o.resEx, o.resFc]; }), efetM: S.rh.efet.slice(), neg: b.neg || "", dg: S.rh && S.rh.efetEx ? diagResumo(diagEfetivo(S)) : null };
+      mm: (f.fc || []).map(function (o) { return [o.m, o.fat, o.res, o.fatEx, o.resEx, o.resFc, o.fatFc == null ? null : o.fatFc]; }), efetM: S.rh.efet.slice(), neg: b.neg || "", dg: S.rh && S.rh.efetEx ? diagResumo(diagEfetivo(S)) : null };
   }
   function agregarGrupo(books) {
     var A2 = { FR: 0, FE: 0, resReal: 0, resExec: 0, linhas: [], contas: [], receita: { perda: 0, sla: 0, nf: 0, dil: 0, perdaPR: 0 }, promessa: { res: 0, fc: 0, grupos: [], n: 0 },
@@ -2633,8 +2692,13 @@
     var pa = S.proj && S.proj.alerta;
     var projBox = pa ? '<div class="rl-alerta"><b>Atenção à projeção de ' + MES[pa.prox] + '</b>' + esc(pa.problemas.join("; ")) + '. Corrija o EFETIVO PR, o HHT PR e o faturamento projetado; sem isso a comparação do próximo mês fica errada.</div>' : "";
     var tendBox = S.regua ? '<h3 class="rl-sub">Tendência do ano: projeção contra a margem prometida</h3>' + reguaHTML(S.regua) : "";
+    // 02/12/2026 (Celso/usuario): farol vermelho quando a leitura do gestor pede revisao do executivo; prazo = proximo fechamento
+    var exA = b.execAval, farol = exA && exA.classe === "REVISAO" ? '<div class="rl-alerta rl-farol"><b>Farol vermelho · executivo desatualizado</b>Realizado projetado do ano ' + moeda(exA.fat) + " × executivo " + moeda(exA.exec) +
+      (exA.desv != null ? " (" + (exA.desv > 0 ? "+" : "−") + fmt(Math.abs(exA.desv) * 100, 2) + "%)" : "") + (exA.motivo ? ". Segundo o gestor: " + esc(exA.motivo) : "") +
+      ". Enquanto o executivo não for revisado, a comparação com ele fica distorcida. Prazo para revisar: até o fechamento de " + proxFech(b.mes, b.ano) + ".</div>" : "";
+    var idxBox = idxTabelaRL(idxCalc(idxOS(b)), MESF[b.mes]);
     if (S.resumo) h.push(resumoHTML(S.resumo, t.cobrar || ""));
-    h.push('<section class="rl-cap"><h2><span>1</span>Onde o contrato está</h2>' + nums + par(t.situacao) + projBox + tendBox + "</section>");
+    h.push('<section class="rl-cap"><h2><span>1</span>Onde o contrato está</h2>' + farol + nums + idxBox + par(t.situacao) + projBox + tendBox + "</section>");
     // 2. indicadores mes a mes
     h.push('<section class="rl-cap"><h2><span>2</span>Indicadores mês a mês</h2><div class="rl-tab"><table><thead><tr><th>Indicador</th><th>Situação em ' + MES[b.mes] + '</th><th>Jan → ' + MES[b.mes] + '</th><th>Valores do mês</th></tr></thead><tbody>' +
       b.inds.map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") +
@@ -2726,6 +2790,12 @@
       '</div><div class="rl-nums-g"><h3>Projeção do ano · real + projetado até dez</h3>' +
       cel("Faturamento", moeda(k.fatAno), "meta " + moeda(k.fatMeta), k.fatAno >= k.fatMeta ? "ok" : "bad") + cel("Resultado", moeda(k.resAno), "meta " + moeda(k.resMeta), k.resAno >= k.resMeta ? "ok" : "bad") +
       cel("Margem", pct(k.fatAno ? k.resAno / k.fatAno : null), "meta " + pct(k.fatMeta ? k.resMeta / k.fatMeta : null), (k.fatAno && k.fatMeta && k.resAno / k.fatAno >= k.resMeta / k.fatMeta) ? "ok" : "bad") + "</div></div>";
+    var idxG = idxSoma(G.linhasOS.map(function (o) {
+      var e = (o.mm || []).filter(function (x) { return x[0] === b.mes; })[0];
+      return { mes: e && e.length > 6 ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: { fr: o.fatAno, rr: o.resAno, fp: o.fatMeta, rp: o.resMeta } };
+    }));
+    var semMesG = !G.linhasOS.some(function (o) { return (o.mm || []).some(function (x) { return x.length > 6; }); });
+    nums += idxTabelaRL(idxCalc(idxG), MESF[b.mes], semMesG ? "o índice do mês aparece quando o book do grupo for gerado de novo" : "sem FCST anterior para comparar");
     h.push(cap(++nc, ger ? "Onde a gerência está" : "Onde a superintendência está", nums + '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.situacao) + "</div>" + figura("Resultado do mês, somando as OSs", "barra = realizado (verde acima do executivo, vermelho abaixo) · traço = executivo do mês", chMesGrupo(G.mesAMes)) + "</div>"));
     // 2. quadro
     var tabOS = '<div class="rl-tab"><table><thead><tr><th>OS</th>' + (ger ? "<th>Gestor</th>" : "<th>Gerente</th>") + "<th>Faturamento</th><th>x executivo</th><th>Resultado</th><th>Executivo</th><th>Margem</th><th>Perdas</th><th>Potencial</th></tr></thead><tbody>" +
@@ -2853,15 +2923,16 @@
       [["Realizado projetado − executivo", paDif(paMg(ct.resR, ct.fatR), paMg(ct.resE, ct.fatE))]]) : "<div></div>";
     var desv = k.fatMeta && X.fatAno != null ? X.fatAno / k.fatMeta - 1 : null, desat = desv != null && Math.abs(desv) > PA_LIM_EXEC;
     var alerta = desat ? paExecAviso(d, X.fatAno, k.fatMeta, desv) : "";
+    var ib = paIdxBox(idxCalc(idxOS(d)), MES[m]), vazio = c4 === "<div></div>";   // 02/12 (Celso): custo relativo e indices
     return { html: (d.pauta ? "" : '<div class="pa-alerta">Este book foi gerado antes da pauta: FCST anterior acumulado, realizado projetado, contrato e ponte da margem aparecem depois de gerar o book da OS de novo.</div>') + alerta +
-      '<div class="pa-cartao">' + c1 + c2 + '</div><div class="pa-cartao">' + c3 + c4 + "</div>", desat: desat ? { fcst: X.fatAno, exec: k.fatMeta, desv: desv } : null };
+      '<div class="pa-cartao">' + c1 + c2 + '</div><div class="pa-cartao">' + c3 + (vazio ? ib : c4) + "</div>" + (vazio ? "" : '<div class="pa-cartao">' + ib + "<div></div></div>"), desat: desat ? { fcst: X.fatAno, exec: k.fatMeta, desv: desv } : null };
   }
   // 01/12/2026: executivo x realizado pela leitura do comentario do gestor (book.execAval)
   function paExecTxt(fat, exe, desv) { return "realizado projetado do ano " + paRs(fat) + " × executivo " + paRs(exe) + " (" + (desv > 0 ? "+" : "−") + paPc(Math.abs(desv)) + ")"; }
   function paExecAviso(d, fat, exe, desv) {
     var E = d.execAval, cl = E ? E.classe : "", mt = E && E.motivo ? " Segundo o gestor: " + esc(E.motivo) : "";
     if (cl === "EXTRAS") return '<div class="pa-positivo"><b>Extras previstos no contrato:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " O gestor está aproveitando o que o contrato permite, sem precisar de aditivo: ponto positivo.</div>";
-    if (cl === "REVISAO") return '<div class="pa-alerta"><b>Sugestão de revisão do executivo:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + "</div>";
+    if (cl === "REVISAO") return '<div class="pa-alerta"><span class="pa-farol">Farol vermelho</span><b>Sugestão de revisão do executivo:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " Prazo para revisar: até o fechamento de " + proxFech(d.mes, d.ano) + ".</div>";
     return '<div class="pa-avaliar"><b>Executivo × realizado a avaliar:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " Falta a observação do preposto para saber se são extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo que pede revisão do executivo.</div>";
   }
   function paPonteCaixa(P, o) {
@@ -3017,7 +3088,7 @@
     var b = paBmsi(d), ac = [];
     if (ca.desat) {
       var clE = d.execAval ? d.execAval.classe : "";
-      if (clE === "REVISAO") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "avaliar com a Operação a revisão do executivo" + (d.execAval.motivo ? " (" + esc(d.execAval.motivo) + ")" : "")]);
+      if (clE === "REVISAO") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "avaliar com a Operação a revisão do executivo" + (d.execAval.motivo ? " (" + esc(d.execAval.motivo) + ")" : "") + " até o fechamento de " + proxFech(d.mes, d.ano)]);
       else if (clE !== "EXTRAS") ac.push(["Executivo", paExecTxt(ca.desat.fcst, ca.desat.exec, ca.desat.desv), "registrar a observação do preposto: extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo"]);
     }
     // 01/12/2026 (usuario): "O que fazer" = resumo do parecer do setor de Performance (igual ao quadro de indicadores)
@@ -3058,6 +3129,12 @@
     var reg = '<section class="pa-os" id="pa-regional"><header><span class="pa-n">R</span><div><h2>Resultado da ' + (nivel === "ger" ? "regional" : "superintendência") + "</h2><p>" + esc(nome) + " · " + ds.length + " OSs · jan a " + MES[mesPauta] + "</p></div></header>" +
       '<div class="pa-cartao">' + paGrade("Resultado acumulado " + nreg + " · jan–" + MES[mesPauta], "somando as OSs", ["Realizado", "Executivo", ""], [["Faturamento", paRs(T.FR), paRs(T.FE), ""], ["Resultado", paRs(T.RR), paRs(T.RE), ""], ["Margem", paPc(paMg(T.RR, T.FR)), paPc(paMg(T.RE, T.FE)), ""]], [["Realizado − executivo", paDif(paMg(T.RR, T.FR), paMg(T.RE, T.FE))]]) +
       paGrade("Projeção do ano " + nreg + anoR, "realizado projetado somando as OSs", ["Realizado projetado", "Executivo", ""], [["Faturamento", paRs(T.fa), paRs(T.fm), ""], ["Resultado", paRs(T.ra), paRs(T.rm), ""], ["Margem", paPc(paMg(T.ra, T.fa)), paPc(paMg(T.rm, T.fm)), ""]], [["Realizado projetado − executivo", paDif(paMg(T.ra, T.fa), paMg(T.rm, T.fm))]]) + "</div>" +
+      (function () {   // 02/12 (Celso): custo relativo e indices do grupo (soma das OSs) e as OSs com IC do ano abaixo de 1,00
+        var bs = ds.map(idxOS), I = idxCalc(idxSoma(bs));
+        var baixo = ds.map(function (d, i) { return { d: d, x: idxCalc(bs[i]).Y }; }).filter(function (o) { return o.x && o.x.ic < 1; }).sort(function (a, b2) { return a.x.ic - b2.x.ic; });
+        return '<div class="pa-cartao">' + paIdxBox(I, MES[mesPauta], "somando as OSs · fórmulas do Painel Indicadores de Desempenho") +
+          '<div class="pa-box"><h5>OSs com IC do ano abaixo de 1,00</h5>' + (baixo.length ? paLista(baixo.map(function (o) { return [esc(o.d.desc || o.d.os), "IC " + fmt(o.x.ic, 2) + " · custo " + (o.x.dif > 0 ? paRs(o.x.dif) + " acima" : paRs(-o.x.dif) + " abaixo") + " do relativo"]; })) : '<p class="pa-nota">Todas as OSs com IC do ano a partir de 1,00.</p>') + "</div></div>";
+      })() +
       '<h3>Resultado por OS</h3><table class="pa-ind pa-reg"><thead><tr><th>OS</th><th>Faturamento</th><th>Resultado</th><th>Margem</th><th>Realizado projetado</th><th>Executivo ano</th><th>BMSI</th></tr></thead><tbody>' +
       ds.map(function (d) { var f = d.S.fin || {}, X = d.pauta || {}, b = paBmsi(d).v; return "<tr><td>" + esc(d.desc || d.os) + "</td><td>" + paRs(f.FR) + '</td><td class="' + (f.resReal < 0 ? "pa-neg" : "") + '">' + paRs(f.resReal) + "</td><td>" + paPc(paMg(f.resReal, f.FR)) + "</td><td>" + paRs(X.fatAno) + "</td><td>" + paRs(d.kpi && d.kpi.fatMeta) + "</td><td>" + (b ? (b < 0 ? "débito " + paRs(-b) : "crédito " + paRs(b)) : "–") + "</td></tr>"; }).join("") + "</tbody></table>" +
       '<div class="pa-box pa-larga"><h5>BMSI ' + nreg + '</h5>' + paLista([["Saldo", (T.bm < 0 ? "Débito de " + paRs(-T.bm) : "Crédito de " + paRs(T.bm)) + (T.bm && !T.cr ? ". Nenhuma OS do grupo tem crédito: a contrapartida está em OSs de outras regionais." : "")]]) + "</div></section>";
@@ -3085,6 +3162,7 @@
     ".pa-std{width:100%;border-collapse:collapse;table-layout:fixed}.pa-std col.pa-cn{width:48px}.pa-std col.pa-clab{width:340px}.pa-std col.pa-c3{width:34%}.pa-std th{text-align:left;font-size:17px;color:var(--pa-mut);font-weight:600;padding:3px 6px;border-bottom:1px solid var(--pa-line)}.pa-std td{padding:6px;border-top:1px solid var(--pa-line);vertical-align:top;line-height:1.4}.pa-std td.pa-num{color:var(--pa-mut);text-align:right;padding-right:10px}.pa-std td.pa-lab{font-weight:700;color:var(--pa-navy)}" +
     ".pa-acoes em{color:var(--pa-navy);font-style:normal;font-weight:700;text-decoration:underline}.pa-cnt{background:var(--pa-badb);color:var(--pa-bad);border-radius:10px;padding:0 7px;font-size:18px}.pa-nota{font-size:17px;color:var(--pa-mut);margin:4px 0 0}.pa-ponte .pa-std col.pa-c3{width:auto}.pa-ponte .pa-std.pa-t4 col:nth-child(3){width:190px}.pa-ppv{font-size:23px;font-weight:700}.pa-ponte td small{color:var(--pa-mut)}" +
     ".bk-vista{display:inline-flex;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;margin-left:8px}.bk-vista button{border:0;background:#fff;padding:6px 12px;font-size:18.5px;cursor:pointer;color:#14204A}.bk-vista button.on{background:#14204A;color:#fff}" +
+    ".pa-farol{display:inline-block;background:#B4232A;color:#fff;border-radius:10px;padding:0 9px;margin-right:8px;font-weight:700;font-size:17px}" +
     "@media(max-width:1100px){.pa-cartao,.pa-duas{grid-template-columns:1fr}}";
   (function () { var s = document.createElement("style"); s.id = "paCss"; s.textContent = PA_CSS; document.head.appendChild(s); })();
 
@@ -3112,7 +3190,7 @@
         z.FR += a.fr || 0; z.FE += a.fe || 0; z.RR += a.rr || 0; z.RE += a.re || 0; z.perda += a.pr || 0;
         if (a.rf != null && a.rf !== 0) { z.fcRes += a.rf; z.fcReal += a.rr || 0; z.nFc++; }
         if (a.ff != null && a.ff !== 0) { z.fcFat += a.ff; z.fcFatReal += a.fr || 0; }
-        z.mm.push([m, Math.round(a.fr || 0), Math.round(a.rr || 0), Math.round(a.fe || 0), Math.round(a.re || 0), a.rf == null ? null : Math.round(a.rf)]);
+        z.mm.push([m, Math.round(a.fr || 0), Math.round(a.rr || 0), Math.round(a.fe || 0), Math.round(a.re || 0), a.rf == null ? null : Math.round(a.rf), a.ff == null ? null : Math.round(a.ff)]);
       }
       var g = {}; n.linhas.forEach(function (l) { var gr = grupoDaConta(l[0], l[1]); if (!gr) return; var x = g[gr] = g[gr] || { nome: gr, real: 0, exec: 0 }; x.real += l[2]; x.exec += l[3]; });
       z.grupos = Object.keys(g).map(function (q) { var x = g[q]; return { nome: q, real: Math.round(x.real), exec: Math.round(x.exec), dif: Math.round(x.real - x.exec) }; }).sort(function (p, q) { return p.dif - q.dif; });
@@ -3268,6 +3346,16 @@
       cel("Faturamento", moeda(T.fatAno), "executivo " + moeda(T.fatMeta), T.fatAno >= T.fatMeta ? "ok" : "bad") + cel("Resultado", moeda(T.resAno), "executivo " + moeda(T.resMeta), T.resAno >= T.resMeta ? "ok" : "bad") + cel("Margem", pct(T.fatAno ? T.resAno / T.fatAno : null), "executivo " + pct(T.fatMeta ? T.resMeta / T.fatMeta : null), "") + "</div></section>");
     var tab = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>Faturamento</th><th>Executivo</th><th>Resultado</th><th>Executivo</th><th>FCST anterior</th><th>Margem</th><th>Resultado do ano</th><th>Executivo do ano</th></tr></thead><tbody>' +
       D.map(function (z) { return "<tr><td>" + esc(z.neg) + "</td><td>" + moeda(z.FR) + "</td><td>" + (z.FE ? moeda(z.FE) : "sem Executivo") + '</td><td class="' + (z.RR < z.RE ? "neg" : "pos") + '">' + moeda(z.RR) + "</td><td>" + (z.FE || z.RE ? moeda(z.RE) : "sem Executivo") + "</td><td>" + (z.nFc ? moeda(z.fcRes) + " → " + moeda(z.fcReal) : "–") + "</td><td>" + pct(z.FR ? z.RR / z.FR : null) + "</td><td>" + moeda(z.resAno) + "</td><td>" + (z.resMeta ? moeda(z.resMeta) : "sem Executivo") + "</td></tr>"; }).join("") + "</tbody></table><p class=\"rl-nota\">FCST anterior: soma do resultado previsto no FCST do mês anterior → realizado nos mesmos meses.</p></div>";
+    // 02/12/2026 (Celso/usuario): indices da empresa (soma dos negocios) e por negocio
+    var idxNeg = D.map(function (z) {
+      var e = (z.mm || []).filter(function (x) { return x[0] === b.mes; })[0];
+      return { mes: e && e.length > 6 && e[5] != null && e[6] != null ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: { fr: z.fatAno, rr: z.resAno, fp: z.fatMeta, rp: z.resMeta } };
+    });
+    var semMesD = !D.some(function (z) { return (z.mm || []).some(function (x) { return x.length > 6; }); });
+    var tabIdxNeg = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>IC ' + MES[b.mes] + '</th><th>IC ano</th><th>IDC ano</th><th>IDMB ano</th><th>Custo real × relativo · ano</th></tr></thead><tbody>' +
+      D.map(function (z, i) { var I = idxCalc(idxNeg[i]); function p(q, x) { return x ? '<span class="bk-pill ' + idxCor(q, x[q]) + '" style="margin:0">' + idxN(x, q) + "</span>" : "–"; }
+        return "<tr><td>" + esc(z.neg) + "</td><td>" + p("ic", I.M) + "</td><td>" + p("ic", I.Y) + "</td><td>" + p("idc", I.Y) + "</td><td>" + p("idmb", I.Y) + '</td><td class="' + (I.Y && I.Y.dif > 0 ? "neg" : "pos") + '">' + idxDist(I.Y) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    h.push('<section class="rl-cap"><h2><span>★</span>Índices de desempenho da empresa</h2>' + idxTabelaRL(idxCalc(idxSoma(idxNeg)), MESF[b.mes], semMesD ? "o índice do mês aparece quando o book da empresa for gerado de novo" : "sem FCST anterior para comparar") + tabIdxNeg + "</section>");
     h.push(cap(++nc, "Sumário executivo", '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.sumario) + "</div>" + figura("Resultado contra o executivo, por negócio", "jan a " + MES[b.mes] + " · vermelho = abaixo do executivo", chNegocios(D)) + "</div>" + figura("Os negócios", "", tab) + notaEncerradas(D, b.mes)));
     D.forEach(function (z) {
       var tabO = (z.piores.length || z.melhores.length) ? '<div class="rl-tab"><table><thead><tr><th>OS / centro de custo</th><th>Faturamento</th><th>Resultado</th><th>Executivo</th></tr></thead><tbody>' +

@@ -100,7 +100,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-12-01_2215"></script>
+<script src="resumo_rpco.js?v=2026-12-02_1700"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -266,6 +266,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
     function nomeBate(a, b){ a = String(a || "").toUpperCase().trim(); b = String(b || "").toUpperCase().trim(); return !!a && !!b && (a === b || a.indexOf(b + " ") === 0 || b.indexOf(a + " ") === 0 || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
     function mostra(rotulo, R, cobrar, mes){
       var T = R0.textos(R); if (!T) { msg("Sem dados para o resumo."); return; }
+      if (R0.cobrarExec) cobrar = R0.cobrarExec(R, cobrar);   // 02/12: executivo desatualizado com prazo
       var cls = /OTIMISTA/.test(R.leitura) ? "bad" : (/CONSERVADORA/.test(R.leitura) ? "na" : "ok");
       var li = T.l.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("").replace("(" + esc(R.leitura) + ")", '<span class="pill ' + cls + '">' + esc(R.leitura) + "</span>");
       el.innerHTML = '<div class="rsi"><div class="lv">' + rotulo + (mes ? " · fechamento de " + MESES[mes - 1].toLowerCase() + "/" + ANO : "") + "</div><ul>" + li + (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></div>";

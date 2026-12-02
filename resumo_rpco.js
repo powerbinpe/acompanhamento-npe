@@ -250,13 +250,25 @@
   }
 
   function linhas(R) { var T = textos(R); return T ? T.l : []; }
+  // 02/12/2026 (usuario/Celso): executivo desatualizado (leitura do comentario do gestor = REVISAO) entra no Cobrar,
+  // com prazo ate o proximo fechamento. Acrescenta ao texto da IA, nao substitui.
+  function cobrarExec(R, cobrar) {
+    var L = R ? exLista(R).filter(function (x) { return x.c === "REVISAO"; }) : [];
+    if (!L.length || !R.mes || !R.ano) return cobrar || "";
+    var MX = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    var m = R.mes >= 12 ? 1 : R.mes + 1, a = R.mes >= 12 ? R.ano + 1 : R.ano;
+    var oss = L.map(function (x) { return x.os; }).filter(Boolean);
+    var item = "Revisar o executivo" + (R.nivel === "os" || !oss.length ? "" : " de " + (oss.length > 6 ? oss.slice(0, 6).join(", ") + " e mais " + (oss.length - 6) : oss.join(", "))) + " até o fechamento de " + MX[m] + "/" + a;
+    return item + (cobrar ? "; " + cobrar : "");
+  }
   function html(R, cobrar, titulo) {
     var T = textos(R); if (!T) return "";
+    cobrar = cobrarExec(R, cobrar);
     // leitura da projecao em texto simples (negrito), sem etiqueta colorida (26/11/2026)
     var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
     return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || (R.v === 4 ? "Resumo para a RPCO · margem contra o executivo" : "Resumo para a RPCO · custo por HHT")) + "</h2>" +
       '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:18px;line-height:1.55">' + li +
       (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></section>";
   }
-  window.NPE_RESUMO = { deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  window.NPE_RESUMO = { cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();
