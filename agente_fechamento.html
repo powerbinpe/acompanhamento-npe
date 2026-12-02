@@ -400,7 +400,8 @@
       todas = todas.filter(function (c) { return sEl[String(c).toUpperCase()]; });
       if (foraEl.length) plano.log.push("Fora da elegibilidade de " + (MESES[mesBook - 1] || mesBook) + " (painel): " + foraEl.join(", ") + ".");
     }
-    if (!todas.length && et !== "aba6g" && et !== "aba6s" && et !== "aba6d") { plano.aviso = "Nenhuma OS elegivel para o filtro informado."; return plano; }
+    // 02/12: o aviso leva o motivo (antes o log se perdia e a rodada so dizia "nenhuma OS elegivel")
+    if (!todas.length && et !== "aba6g" && et !== "aba6s" && et !== "aba6d") { plano.aviso = "Nenhuma OS elegivel para o filtro informado (" + base.length + " OSs na lista do mes " + mesBase + (filtro.length ? "; filtro " + filtro.join(",") + (base.filter(function (c) { return filtro.indexOf(c.toUpperCase()) !== -1; }).length ? " esta na lista" : " NAO esta na lista") : "") + ")." + (plano.log.length ? " " + plano.log.join(" ") : ""); return plano; }
 
     if (et === "aba1") {
       if (!meses.length) { plano.aviso = "Informe o mes da Aba 1 (um mes, uma lista ou um intervalo, ex.: 1-8)."; return plano; }
