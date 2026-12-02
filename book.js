@@ -9,13 +9,15 @@
   var ANO_OS = 9995, ANO_GER = 9994, ANO_SUP = 9993, ANO_DIR = 9992;
   var MES = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   var MESF = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  // 02/12/2026 (usuario): entram #3 Faturamento Mes, #5 Notificacao/SLA, #18 LTCAT/LIPAE e #21 Gestao de Risco
+  // (indicadores medidos na Aba 1); sai #22 Renovacao do Contrato (so comentario, nao e indicador medido).
   var CATS = [
-    { cat: "Financeiro", ids: [1, 2, 4, 6, 7, 8] },
+    { cat: "Financeiro", ids: [1, 2, 3, 4, 6, 7, 8] },
     { cat: "Pessoas", ids: [9, 10, 11, 12, 13, 14] },
-    { cat: "SSMA", ids: [15, 16, 19] },
-    { cat: "Cliente e contrato", ids: [17, 20, 22] }
+    { cat: "SSMA", ids: [15, 16, 18, 19] },
+    { cat: "Cliente e contrato", ids: [5, 17, 20, 21] }
   ];
-  var NOME = { 1: "Faturamento Ano", 2: "Resultado Ano", 4: "Assertividade", 6: "Perda de Receita", 7: "Receita Ideal", 8: "Indenização",
+  var NOME = { 1: "Faturamento Ano", 2: "Resultado Ano", 3: "Faturamento Mês", 4: "Assertividade", 5: "Notificação/SLA", 18: "LTCAT/LIPAE", 21: "Gestão de Risco", 6: "Perda de Receita", 7: "Receita Ideal", 8: "Indenização",
     9: "Efetivo", 10: "HHT", 11: "Absenteísmo", 12: "TurnOver", 13: "Excesso de Hora Extra", 14: "Acúmulo de Férias",
     15: "SAF", 16: "CAF", 19: "PBI/PBD", 17: "Satisfação do Cliente", 20: "Boas Práticas", 22: "Renovação do Contrato" };
   var COR = { navy: "#14204A", navy2: "#22367A", teal: "#12A594", red: "#E5484D", orange: "#E08A0B", muted: "#24324D", line: "#E3E8F2",
@@ -338,7 +340,7 @@
     return /^(sem justificativas?|sem parecer registrado|-)\.?$/i.test(x) ? "" : x;
   }
   function primeiraLinha(t) { return String(t || "").split("\n")[0].trim(); }
-  var SCORE = { 1: "t1", 2: "t2", 4: "t4", 6: "t6", 7: "t7", 8: "t8", 9: "t9", 10: "t10", 11: "t11", 12: "t12", 13: "t13", 14: "t14", 15: "t15", 16: "t16", 17: "t17", 19: "t19", 20: "t20" };
+  var SCORE = { 1: "t1", 2: "t2", 3: "t3", 4: "t4", 5: "t5", 18: "t18", 21: "t21", 6: "t6", 7: "t7", 8: "t8", 9: "t9", 10: "t10", 11: "t11", 12: "t12", 13: "t13", 14: "t14", 15: "t15", 16: "t16", 17: "t17", 19: "t19", 20: "t20" };
   // A situacao do mes vem da CAIXA: a primeira linha do parecer gravado traz "Mes: ATENDEU / NAO ATENDEU /
   // nao avaliado", escrita pelo codigo a partir dos valores da caixa. So sem parecer cai na nota calculada.
   function statusCaixa(os, m, id) {
