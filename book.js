@@ -614,7 +614,7 @@
     return R;
   }
   function resumoLinhas(R) { return window.NPE_RESUMO && R ? window.NPE_RESUMO.linhas(R) : []; }
-  function resumoHTML(R, cobrar, titulo) { return window.NPE_RESUMO && R ? window.NPE_RESUMO.html(R, cobrar, titulo) : ""; }
+  function resumoHTML(R, cobrar, titulo, ano) { return window.NPE_RESUMO && R ? window.NPE_RESUMO.html(R, cobrar, titulo, ano) : ""; }
   // 02/12/2026 (Celso/usuario): IC, IDR, IDC e IDMB com as formulas do PAINEL INDICADORES DE DESEMPENHO (versao _Medida),
   // no contexto do book: mes = realizado x FCST anterior; ano = realizado projetado x executivo do ano (o painel usa so o
   // acumulado x executivo). Custo = faturamento - resultado (sem encargos financeiros). Custo relativo = custo da base x
@@ -2697,7 +2697,7 @@
       (exA.desv != null ? " (" + (exA.desv > 0 ? "+" : "−") + fmt(Math.abs(exA.desv) * 100, 2) + "%)" : "") + (exA.motivo ? ". Segundo o gestor: " + esc(exA.motivo) : "") +
       ". Enquanto o executivo não for revisado, a comparação com ele fica distorcida. Prazo para revisar: até o fechamento de " + proxFech(b.mes, b.ano) + ".</div>" : "";
     var idxBox = idxTabelaRL(idxCalc(idxOS(b)), MESF[b.mes]);
-    if (S.resumo) h.push(resumoHTML(S.resumo, t.cobrar || ""));
+    if (S.resumo) h.push(resumoHTML(S.resumo, t.cobrar || "", "", b.ano));
     h.push('<section class="rl-cap"><h2><span>1</span>Onde o contrato está</h2>' + farol + nums + idxBox + par(t.situacao) + projBox + tendBox + "</section>");
     // 2. indicadores mes a mes
     h.push('<section class="rl-cap"><h2><span>2</span>Indicadores mês a mês</h2><div class="rl-tab"><table><thead><tr><th>Indicador</th><th>Situação em ' + MES[b.mes] + '</th><th>Jan → ' + MES[b.mes] + '</th><th>Valores do mês</th></tr></thead><tbody>' +
@@ -2849,7 +2849,7 @@
       "</tbody></table>"));
     h.push(cap(++nc, "Foco do próximo mês", '<ol class="rl-plano">' + (t.plano || []).map(function (p) { return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(xo(p.efeito)) + "</span>" : "") + (p.acompanhar || p.oss ? '<em>' + (p.acompanhar ? "Acompanhar: " + esc(xo(p.acompanhar)) : "") + (p.oss ? " · " + esc(xo(p.oss)) : "") + "</em>" : "") + "</li>"; }).join("") + "</ol>"));
     h.push('<div class="bk-fontes">' + NOTA_ENC + 'Dados de todas as OSs elegíveis do acompanhamento, direto do painel (RESULTADOS, RECEITA IDEAL e CTT), janeiro a ' + MESF[b.mes] + ". Textos escritos por IA. Gerado em " + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
-    if (b.resumo) h.splice(1, 0, resumoHTML(b.resumo, (b.txt || {}).cobrar || ""));
+    if (b.resumo) h.splice(1, 0, resumoHTML(b.resumo, (b.txt || {}).cobrar || "", "", b.ano));
     return '<article class="rl">' + h.join("") + "</article>";
   }
 
@@ -3367,7 +3367,7 @@
     h.push(cap(++nc, "Riscos para o ano", par(t.riscos)));
     h.push(cap(++nc, "Decisões", '<ol class="rl-plano">' + (t.decisoes || []).map(function (p) { return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(p.efeito) + "</span>" : "") + (p.negocio ? "<em>" + esc(p.negocio) + "</em>" : "") + "</li>"; }).join("") + "</ol>"));
     h.push('<div class="bk-fontes">' + NOTA_ENC + 'Resultado da empresa por negócio direto do painel RESULTADOS (realizado, Executivo e FCST do mês anterior). Textos escritos por IA. Gerado em ' + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
-    if (b.resumo) h.splice(1, 0, resumoHTML(b.resumo, (b.txt || {}).cobrar || ""));
+    if (b.resumo) h.splice(1, 0, resumoHTML(b.resumo, (b.txt || {}).cobrar || "", "", b.ano));
     return '<article class="rl">' + h.join("") + "</article>";
   }
   async function renderDir(box) {

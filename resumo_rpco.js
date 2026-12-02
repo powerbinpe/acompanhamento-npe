@@ -252,18 +252,20 @@
   function linhas(R) { var T = textos(R); return T ? T.l : []; }
   // 02/12/2026 (usuario/Celso): executivo desatualizado (leitura do comentario do gestor = REVISAO) entra no Cobrar,
   // com prazo ate o proximo fechamento. Acrescenta ao texto da IA, nao substitui.
-  function cobrarExec(R, cobrar) {
+  // R.m = mes do resumo (R.mes e R.ano sao os blocos do periodo); o ano vem de quem chama.
+  function cobrarExec(R, cobrar, ano) {
     var L = R ? exLista(R).filter(function (x) { return x.c === "REVISAO"; }) : [];
-    if (!L.length || !R.mes || !R.ano) return cobrar || "";
+    var mm = R ? (typeof R.mes === "number" ? R.mes : R.m) : 0, aa = +ano || (R && typeof R.ano === "number" ? R.ano : 0);
+    if (!L.length || !mm) return cobrar || "";
     var MX = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-    var m = R.mes >= 12 ? 1 : R.mes + 1, a = R.mes >= 12 ? R.ano + 1 : R.ano;
+    var m = mm >= 12 ? 1 : mm + 1, a = aa ? (mm >= 12 ? aa + 1 : aa) : 0;
     var oss = L.map(function (x) { return x.os; }).filter(Boolean);
-    var item = "Revisar o executivo" + (R.nivel === "os" || !oss.length ? "" : " de " + (oss.length > 6 ? oss.slice(0, 6).join(", ") + " e mais " + (oss.length - 6) : oss.join(", "))) + " até o fechamento de " + MX[m] + "/" + a;
+    var item = "Revisar o executivo" + (R.nivel === "os" || !oss.length ? "" : " de " + (oss.length > 6 ? oss.slice(0, 6).join(", ") + " e mais " + (oss.length - 6) : oss.join(", "))) + " até o fechamento de " + MX[m] + (a ? "/" + a : "");
     return item + (cobrar ? "; " + cobrar : "");
   }
-  function html(R, cobrar, titulo) {
+  function html(R, cobrar, titulo, ano) {
     var T = textos(R); if (!T) return "";
-    cobrar = cobrarExec(R, cobrar);
+    cobrar = cobrarExec(R, cobrar, ano);
     // leitura da projecao em texto simples (negrito), sem etiqueta colorida (26/11/2026)
     var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
     return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || (R.v === 4 ? "Resumo para a RPCO · margem contra o executivo" : "Resumo para a RPCO · custo por HHT")) + "</h2>" +
