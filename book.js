@@ -3448,6 +3448,15 @@
     box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + '</div><div id="bkConteudo"><p class="bk-vazio">Carregando…</p></div></div>';
     var gs = [], mapa = {};
     try { gs = gruposLiberados(nivel); mapa = await lerNivel(nivel); } catch (e) { var c0 = el("bkConteudo"); if (c0) c0.innerHTML = '<p class="bk-vazio">Não consegui ler os books: ' + esc(e.message || e) + "</p>"; return; }
+    // 03/12/2026 (usuario): a lista do grupo e a pauta so com as OSs elegiveis NO MES (dElegivelMes), igual ao relatorio.
+    // Antes vinham todas as OSs da hierarquia e apareciam OSs que sairam da elegibilidade (ex.: F09900 e M00200 em out).
+    var avisoEleg = "";
+    try {
+      var sEl = await elegMesSet(ano, mesAtivo() || mes), porCod = {};
+      elegiveis().forEach(function (o) { porCod[String(o.codigo).toUpperCase()] = o; });
+      gs = gs.map(function (g) { return { nome: g.nome, oss: g.oss.filter(function (c) { return ehElegMes(porCod[String(c).toUpperCase()] || { codigo: c }, sEl); }) }; })
+        .filter(function (g) { return g.oss.length || mapa[g.nome]; });
+    } catch (eE) { avisoEleg = '<div class="bk-prog">Não consegui ler a elegibilidade do mês; a lista mostra todas as OSs da hierarquia. ' + esc(eE.message || eE) + "</div>"; }
     // acesso pela hierarquia: Master ve todos; os demais, os grupos das suas OSs
     Object.keys(mapa).forEach(function (k) { if (!gs.some(function (g) { return g.nome === k; }) && (master() || false)) gs.push({ nome: k, oss: [] }); });
     var sel = st.sel[nivel] && gs.some(function (g) { return g.nome === st.sel[nivel]; }) ? st.sel[nivel] : (gs[0] ? gs[0].nome : "");
@@ -3472,7 +3481,7 @@
     if (busca) busca.oninput = function () { var q = String(busca.value || "").toUpperCase().trim(); Array.prototype.forEach.call(document.querySelectorAll("#bkDdLista .bk-dd-it"), function (b) { b.style.display = (!q || b.getAttribute("data-busca").indexOf(q) >= 0) ? "" : "none"; }); };
     if (_prog) progresso(_prog);
     var c = el("bkConteudo"); if (!c) return;
-    if (avisoHier) { var cxH = el("bkConteudo"); if (cxH) cxH.insertAdjacentHTML("beforebegin", avisoHier); }
+    if (avisoHier || avisoEleg) { var cxH = el("bkConteudo"); if (cxH) cxH.insertAdjacentHTML("beforebegin", avisoHier + avisoEleg); }
     var reg = sel ? mapa[sel] : null;
     if (sel && st.vista === "pauta") {
       // pauta: books das OSs do grupo, no mes do filtro
