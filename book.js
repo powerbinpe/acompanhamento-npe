@@ -3012,6 +3012,72 @@
     return '<figure class="pa-box pa-larga pa-fig"><h5>Evolução do resultado · jan–' + MES[m] + '</h5><figcaption>Barra = realizado (vermelho = negativo) · traço = FCST anterior · ponto = executivo' + (semAtiv.length ? " · “·” = sem atividade" : "") + '</figcaption><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img">' + s + "</svg></figure>";
   }
   var PA_EFP = { "SEM PLANO": "criar plano", "SEM EFEITO": "trocar o plano", "PIOROU": "trocar o plano", "PARCIAL": "ajustar o plano" };
+  // 03/12/2026 (usuario): o book e uma fotografia da Aba 1 no dia em que foi gerado. Se o Master remarca depois, o book
+  // fica diferente da Aba 1 (Hexion/CAF: book de 01/12, remarcado em 02/12). Le a marcacao atual da ATA pelo mesmo fluxo
+  // do historico da Aba 1 e aponta onde o book diverge. So entra mes com A/N/V no book (mes sem atividade fica fora).
+  var _marcAba1 = {};
+  async function lerMarcacoesAba1(d) {
+    var url = window.FLOW_HISTORICO_URL;
+    if (!url || !d || !d.os || !d.ano) return null;
+    var anc = String(d.os).toUpperCase(), cods = [anc];
+    String(d.rotulo || "").split("|").forEach(function (c) { c = c.trim().toUpperCase(); if (c && cods.indexOf(c) < 0) cods.push(c); });
+    var mapa = {};
+    for (var i = 0; i < cods.length; i++) {
+      var ck = cods[i] + "_" + d.ano, ca = _marcAba1[ck], rows = ca && Date.now() - ca.t < 120000 ? ca.rows : null;
+      for (var t = 0; t < 4 && rows === null; t++) {
+        if (t) await new Promise(function (r) { setTimeout(r, 1500 * Math.pow(2, t - 1)); });
+        try {
+          var resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ os: cods[i], ano: d.ano }) });
+          if (resp.ok) { var j = await resp.json(); rows = Array.isArray(j) ? j : (j == null ? [] : null); }
+        } catch (e) {}
+      }
+      if (rows === null) return null;
+      _marcAba1[ck] = { t: Date.now(), rows: rows };
+      rows.forEach(function (r) {
+        if (parseInt(r.ano, 10) !== d.ano) return;
+        var q = String(r.qual || "").toUpperCase().trim(), k = parseInt(r.topico, 10) + "_" + parseInt(r.mes, 10);
+        if ((q === "ADERENTE" || q === "NAO_ADERENTE") && !(k in mapa)) mapa[k] = q;   // a ancora do bloco vem primeiro
+      });
+    }
+    return mapa;
+  }
+  function divergenciasAba1(d, mapa) {
+    var out = [];
+    (d.inds || []).forEach(function (x) {
+      var st = String(x.strip || "");
+      for (var m = 1; m <= d.mes; m++) {
+        var q = mapa[x.id + "_" + m], ch = st.charAt(m - 1);
+        if (!q || "ANV".indexOf(ch) < 0 || !ch) continue;
+        var exp = q === "ADERENTE" ? "A" : "N";
+        if (ch !== exp) out.push({ id: x.id, nome: x.nome, mes: m, book: ch, aba1: q });
+      }
+    });
+    return out;
+  }
+  async function conferirAba1(d) { var mp = await lerMarcacoesAba1(d); return mp ? divergenciasAba1(d, mp) : null; }
+  // Pauta: a situacao do indicador passa a ser a da Aba 1 de hoje; o texto da IA continua sendo o do book (o aviso diz isso)
+  function aplicarAba1(d, divs) {
+    if (!divs || !divs.length) return d;
+    var inds = d.inds.map(function (x) {
+      var dx = divs.filter(function (v) { return v.id === x.id; });
+      if (!dx.length) return x;
+      var s = String(x.strip || "").split(""), vals = (x.vals || []).slice();
+      dx.forEach(function (v) {
+        s[v.mes - 1] = v.aba1 === "ADERENTE" ? "A" : "N";
+        if (vals[v.mes - 1] != null) vals[v.mes - 1] = String(vals[v.mes - 1]).replace(/\s*\(a marcação diverge do número\)/g, "").replace(/marcação do Máster na Aba 1: [^|]*/, "marcação do Máster na Aba 1: " + (v.aba1 === "ADERENTE" ? "Aderente" : "Não aderente"));
+      });
+      return Object.assign({}, x, { strip: s.join(""), vals: vals, val: vals[d.mes - 1] != null ? vals[d.mes - 1] : x.val });
+    });
+    return Object.assign({}, d, { inds: inds, _divAba1: divs });
+  }
+  function avisoAba1(d, divs, naPauta) {
+    if (!divs || !divs.length) return "";
+    var SIT = { A: "atendeu", N: "não atendeu", V: "não avaliado" }, em = d.em ? new Date(d.em) : null;
+    var quando = em && !isNaN(em) ? em.toLocaleDateString("pt-BR") + " às " + em.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "–";
+    return '<div class="pa-alerta bk-alerta-aba1"><b>A Aba 1 desta OS foi remarcada depois deste book</b> (gerado em ' + esc(quando) + "): " +
+      divs.map(function (v) { return "#" + v.id + " " + esc(v.nome) + " em " + MES[v.mes] + " — book: " + SIT[v.book] + ", Aba 1 hoje: " + (v.aba1 === "ADERENTE" ? "aderente" : "não aderente"); }).join("; ") + ". " +
+      (naPauta ? "A pauta já mostra a marcação de hoje; os textos e pareceres são do book. " : "") + "Refaça o book desta OS para alinhar tudo.</div>";
+  }
   function paCobranca(d, x) {
     var m = d.mes, i = m - 1, c = (x.strip || "").charAt(i), S = d.S, rh = S.rh, efet = rh.efet[i];
     if (c !== "N") return null;
@@ -3052,8 +3118,9 @@
         var strip = String(x.strip || "").split("").map(function (ch, k) { return semAtiv.indexOf(k + 1) >= 0 ? "-" : ch; }).join(""), st = strip.charAt(i), co = cob[x.id];
         var pill = st === "A" ? '<span class="pa-pill pa-ok">atendeu</span>' : st === "N" ? '<span class="pa-pill pa-bad">não atendeu</span>' : st === "-" ? '<span class="pa-pill pa-x">' + (semAtiv.indexOf(d.mes) >= 0 ? "sem atividade" : "sem apuração") + "</span>" : '<span class="pa-pill pa-na">não avaliado</span>';
         var val = st === "-" ? "–" : String((x.vals && x.vals[i]) || x.val || "");
+        var viroN = (d._divAba1 || []).some(function (v) { return v.id === x.id && v.mes === d.mes && v.aba1 === "NAO_ADERENTE"; });
         return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="pa-strip">' + strip.split("").map(function (ch, k) { return '<i class="' + (M[ch] || "") + '" title="' + MES[k + 1] + '"></i>'; }).join("") + "</span></td><td>" + pill + "</td><td>" + esc(val) + (d.parecerAcao
-          ? '</td><td class="' + (d.parecerAcao[x.id] ? "pa-cob" : "pa-sem") + '">' + (d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : "–") + "</td></tr>"
+          ? '</td><td class="' + (d.parecerAcao[x.id] && !viroN ? "pa-cob" : "pa-sem") + '">' + (viroN ? "Marcado como não aderente na Aba 1 depois do book: refaça o book para ter o parecer." : d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : "–") + "</td></tr>"
           : '</td><td class="' + (co ? "pa-cob" : "pa-sem") + '">' + (co ? esc(co.txt) : "–") + "</td></tr>");
       }).join("") + "</tbody></table>" + rod;
   }
@@ -3131,10 +3198,10 @@
     var outroMes = d.mes !== mesPauta ? '<div class="pa-alerta">Book de ' + MES[d.mes] + ", não de " + MES[mesPauta] + ": gere o book desta OS para o mês do filtro.</div>" : "";
     return '<section class="pa-os" id="pa-os-' + esc(d.os) + '"><header><span class="pa-n">' + (n + 1) + "</span><div><h2>" + esc(d.desc || d.os) + "</h2><p>Responsável <b>" + esc(d.gestor || "–") + "</b> · Estágio <b>" + esc(d.estagio || "–") + "</b>" +
       (semAtiv.length ? " · Sem atividade <b>" + semAtiv.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + (semTrat.length ? " · Sem tratativa <b>" + semTrat.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + "</p></div></header>" +
-      outroMes + ca.html + paPonte(d) +
+      avisoAba1(d, d._divAba1, true) + outroMes + ca.html + paPonte(d) +
       // 03/12/2026 (usuario): volta o quadro "Indicadores do mes" com a acao de cada indicador sem atender (o de 02/12
       // tirou o quadro errado). O "O que a OS precisa fazer" fica so com o que nao e indicador (executivo, tratativa).
-      "<h3>Indicadores do mês · " + MES[d.mes] + " · não atendidos</h3>" + paIndicadores(d, cob, semAtiv) +
+      '<div class="pa-box pa-larga pa-indbox"><h5>Indicadores do mês · ' + MES[d.mes] + " · não atendidos</h5>" + paIndicadores(d, cob, semAtiv) + "</div>" +
       '<div class="pa-box pa-larga"><h5>Pontos fortes a manter</h5>' + ((t.positivos || []).length ? paLista(t.positivos.map(function (p) { return [esc(p.titulo), esc(p.texto)]; })) : '<p class="pa-nota">Sem destaques no book desta OS.</p>') + "</div>" +
       '<div class="pa-duas"><div class="pa-box"><h5>BMSI · custos transferidos entre OSs</h5>' + paLista(bmsiLin) + '<p class="pa-nota">Conta ' + esc(b.contas.length ? b.contas.join(", ") : "BMSI - CUSTOS") + ": custo recebido de outra OS entra como despesa desta OS; custo repassado entra como crédito. Sem encargos financeiros.</p></div>" + paRedutores(d) + "</div>" +
       (function () { var outros = ac.filter(function (a) { return a[0].charAt(0) !== "#"; });
@@ -3188,6 +3255,15 @@
     ".pa-acoes em{color:var(--pa-navy);font-style:normal;font-weight:700;text-decoration:underline}.pa-cnt{background:var(--pa-badb);color:var(--pa-bad);border-radius:10px;padding:0 7px;font-size:18px}.pa-nota{font-size:17px;color:var(--pa-mut);margin:4px 0 0}.pa-ponte .pa-std col.pa-c3{width:auto}.pa-ponte .pa-std.pa-t4 col:nth-child(3){width:190px}.pa-ppv{font-size:23px;font-weight:700}.pa-ponte td small{color:var(--pa-mut)}" +
     ".bk-vista{display:inline-flex;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;margin-left:8px}.bk-vista button{border:0;background:#fff;padding:6px 12px;font-size:18.5px;cursor:pointer;color:#14204A}.bk-vista button.on{background:#14204A;color:#fff}" +
     ".pa-farol{display:inline-block;background:#B4232A;color:#fff;border-radius:10px;padding:0 9px;margin-right:8px;font-weight:700;font-size:17px}" +
+    // 03/12/2026 (usuario): caixas se perdiam no branco. Fundo azul-acinzentado na pauta, cada OS num cartao com faixa
+    // de titulo e cada caixa com borda e barra de titulo (mesma paleta navy), linhas alternadas nas tabelas.
+    ".pa{background:#E9EEF5;padding:14px 16px;border-radius:12px}.pa-os{border:1px solid #C3CEDD;border-top:6px solid var(--pa-navy);padding:0 20px 20px;margin-bottom:30px;box-shadow:0 3px 10px rgba(20,32,74,.12)}" +
+    ".pa-os>header{margin:0 -20px 16px;padding:14px 20px;background:#E3E9F4;border-bottom:1px solid #C3CEDD;border-radius:8px 8px 0 0}" +
+    ".pa-box,.pa-col{background:#fff;border:1px solid #C3CEDD;box-shadow:0 1px 4px rgba(20,32,74,.08);overflow:hidden;padding:0 14px 12px}" +
+    ".pa-box h5,.pa-col h4{margin:0 -14px 10px;padding:8px 14px;background:#EDF1F8;border-bottom:1px solid #C3CEDD}" +
+    ".pa-box.pa-larga{margin-top:18px}.pa-cartao,.pa-duas{gap:18px;margin-top:18px}.pa-idx a{border-color:#C3CEDD;box-shadow:0 1px 3px rgba(20,32,74,.08)}" +
+    ".pa-ind tbody tr:nth-child(even) td,.pa-std tbody tr:nth-child(even) td{background:#F5F7FB}.pa-indbox .pa-ind{margin-top:2px}" +
+    ".pa h3{padding-bottom:4px;border-bottom:2px solid var(--pa-navy)}" +
     "@media(max-width:1100px){.pa-cartao,.pa-duas{grid-template-columns:1fr}}";
   (function () { var s = document.createElement("style"); s.id = "paCss"; s.textContent = PA_CSS; document.head.appendChild(s); })();
 
@@ -3486,7 +3562,12 @@
     if (sel && st.vista === "pauta") {
       // pauta: books das OSs do grupo, no mes do filtro
       c.innerHTML = '<p class="bk-vazio">Montando a pauta…</p>';
-      try { var mapaOS = await lerNivel("os"), gr0 = gs.filter(function (g) { return g.nome === sel; })[0] || { oss: [] }; var c3 = el("bkConteudo"); if (c3) c3.innerHTML = renderPauta(nivel, sel, gr0.oss, mapaOS, mesAtivo() || mes); }
+      try { var mapaOS = await lerNivel("os"), gr0 = gs.filter(function (g) { return g.nome === sel; })[0] || { oss: [] };
+        // 03/12/2026: confere cada book com a marcacao de hoje da Aba 1 antes de montar a pauta
+        var mapaP = Object.assign({}, mapaOS), semConf = [];
+        await Promise.all(gr0.oss.map(async function (c) { var k = String(c).toUpperCase(), r = mapaOS[k]; if (!r || !r.d || !(r.d.v >= 2)) return;
+          var dv = await conferirAba1(r.d); if (dv === null) { semConf.push(k); return; } if (dv.length) mapaP[k] = Object.assign({}, r, { d: aplicarAba1(r.d, dv) }); }));
+        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); }
       catch (e) { var c4 = el("bkConteudo"); if (c4) c4.innerHTML = '<p class="bk-vazio">Não consegui montar a pauta: ' + esc(e.message || e) + "</p>"; }
       return;
     }
@@ -3529,6 +3610,8 @@
       c = el("bkConteudo"); if (!c) return;
       if (!reg) { c.innerHTML = '<p class="bk-vazio">Ainda não há book gravado para ' + esc(os) + "." + (master() ? " Para gerar, filtre esta OS no Power BI e use “Gerar / atualizar book desta OS”." : "") + "</p>"; return; }
       c.innerHTML = (reg.d && reg.d.v >= 2) ? renderRelatorioOS(reg.d) : renderBookOS(reg.d);
+      // 03/12/2026: aviso quando a Aba 1 foi remarcada depois do book (nao trava a tela)
+      if (reg.d && reg.d.v >= 2) conferirAba1(reg.d).then(function (dv) { var c5 = el("bkConteudo"); if (c5 && dv && dv.length && st.sel.os === os) c5.insertAdjacentHTML("afterbegin", avisoAba1(reg.d, dv, false)); }).catch(function () {});
     } catch (e) {
       var c2 = el("bkConteudo"); if (c2) c2.innerHTML = '<p class="bk-vazio">Não consegui ler os books: ' + esc(e.message || e) + "</p>";
     }
@@ -3605,5 +3688,5 @@
     }
   }
 
-  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS };
+  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();

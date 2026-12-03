@@ -391,6 +391,20 @@
     var base = (await listarOSs(cfg, ano, mesBase)).map(function (x) { return x.code; });
     var todas = filtro.length ? base.filter(function (c) { return filtro.indexOf(c.toUpperCase()) !== -1; }) : base;
     var plano = { etapa: et, tarefas: [], info: {}, log: [] };
+    // 03/12/2026 (usuario): antes do relatorio da gerencia/superintendencia o agente roda o aba6f com as OSs dos grupos
+    // pedidos (o filtro pode ser o nome do grupo ou o codigo de uma OS dele), igual ao que o aba6g/aba6s escolhe.
+    if (et === "aba6f" && (cfg.grupoNivel === "ger" || cfg.grupoNivel === "sup") && mesBook >= 1) {
+      var qgf = await abrirNoQuadro((await lerUrlOS(cfg, todas[0] || base[0], ano, mesBook)) + "&NPE_DRY=1"), gsF;
+      try {
+        if (qgf.win.NPE_APP && qgf.win.NPE_APP.garantirHierarquia) await qgf.win.NPE_APP.garantirHierarquia();
+        gsF = await qgf.win.BOOK.listarGruposMes(cfg.grupoNivel, ano, mesBook);
+      } finally { fecharQuadro(qgf); }
+      if (filtro.length) gsF = gsF.filter(function (g) { return filtro.indexOf(g.nome) !== -1 || g.oss.some(function (c) { return filtro.indexOf(c) !== -1; }); });
+      var uniaoF = [];
+      gsF.forEach(function (g) { g.oss.forEach(function (c) { c = String(c).toUpperCase(); if (uniaoF.indexOf(c) < 0) uniaoF.push(c); }); });
+      todas = base.filter(function (c) { return uniaoF.indexOf(String(c).toUpperCase()) !== -1; });
+      plano.log.push("Books de OS dos grupos (" + gsF.map(function (g) { return g.nome; }).join(", ") + "): " + todas.length + " OSs.");
+    }
     // 02/12/2026 (usuario): book (Aba 6) so de OS elegivel no mes pela dElegivelMes do painel
     // (filtro + marcacao manual ELEG_MANUAL + faturamento ou custo no mes). Gerencia/superintendencia usam o mesmo filtro.
     if ((et === "aba6" || et === "aba6f") && todas.length && mesBook >= 1) {
@@ -479,8 +493,24 @@
       var mapaF = {};
       try { mapaF = await qf.win.BOOK.lerNivel("os", true) || {}; } finally { fecharQuadro(qf); }
       var faltam = todas.filter(function (cod) { var r0 = mapaF[String(cod).toUpperCase()], d0 = r0 && r0.d; return !(d0 && d0.ano === ano && d0.mes === mesBook && d0.txt && d0.txt.situacao && d0.pauta && ("ponteMes" in d0.pauta) && d0.pauta.ponteAnoOk); });   // book no formato antigo (sem situacao) tambem e refeito
-      faltam.forEach(function (cod) { plano.tarefas.push({ etapa: "aba6", chave: "aba6_" + ano + "_" + mesBook, os: cod, ano: ano, mes: mesBook }); });
-      plano.log.push("Books de OS para " + (MESES[mesBook - 1] || mesBook) + ": " + faltam.length + " a gerar de " + todas.length + " OSs do grupo" + (faltam.length ? " (" + faltam.join(", ") + ")." : " (todas ja tem o book do mes)."));
+      // 03/12/2026 (usuario): book com marcacao diferente da Aba 1 de hoje (remarcada depois do book) tambem e refeito
+      var velhos = [], semConf = [];
+      var qv = await abrirNoQuadro((await lerUrlOS(cfg, todas[0], ano, mesBook)) + "&NPE_DRY=1");
+      try {
+        for (var iv = 0; iv < todas.length; iv++) {
+          var cv = String(todas[iv]).toUpperCase(), rv = mapaF[cv];
+          if (faltam.indexOf(todas[iv]) !== -1 || !rv || !rv.d) continue;
+          var dv = await qv.win.BOOK.conferirAba1(rv.d);
+          if (dv === null) { semConf.push(cv); continue; }
+          if (dv.length) velhos.push({ os: todas[iv], div: dv.map(function (v) { return "#" + v.id + " " + (MESES[v.mes - 1] || v.mes); }).join(", ") });
+        }
+      } finally { fecharQuadro(qv); }
+      velhos.forEach(function (v) { faltam.push(v.os); });
+      faltam.forEach(function (cod) { plano.tarefas.push({ etapa: "aba6", chave: "aba6_" + ano + "_" + mesBook, os: cod, ano: ano, mes: mesBook, forcar: true }); });
+      plano.info = { aGerar: faltam.length, aba1Remarcada: velhos, semConferir: semConf };
+      plano.log.push("Books de OS para " + (MESES[mesBook - 1] || mesBook) + ": " + faltam.length + " a gerar de " + todas.length + " OSs do grupo" + (faltam.length ? " (" + faltam.join(", ") + ")." : " (todas ja tem o book do mes).") +
+        (velhos.length ? " Aba 1 remarcada depois do book: " + velhos.map(function (v) { return v.os + " [" + v.div + "]"; }).join("; ") + "." : "") +
+        (semConf.length ? " Nao consegui conferir com a Aba 1: " + semConf.join(", ") + "." : ""));
     } else if (et === "aba6d") {
       // Relatorio da Diretoria: uma tarefa (empresa por negocio), aberta pela primeira OS elegivel.
       if (mesBook < 1) { plano.aviso = "Nenhum mes informado nem fechado em " + ano + "."; return plano; }
