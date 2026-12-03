@@ -36,7 +36,7 @@
   CSS += "\n.rl-sub{font-size:22.5px;font-weight:700;color:#14204A;margin:26px 0 10px;padding-top:16px;border-top:1px solid #E3E8F2}.rl-cap>.rl-sub:first-of-type{border-top:0;padding-top:0;margin-top:8px}.rl-pos .bk-orci h4{color:#0B6E4F}";
   CSS += ".rl-nota-enc{font-size:16.5px;color:#24324D;margin:6px 2px 0;line-height:1.5}";
   CSS += ".rl-tab small.rl-v{display:block;font-size:15px;color:#24324D;font-weight:600;line-height:1.2}.rl-coer td{vertical-align:top}.rl-coer td .bk-pill{margin-left:0}.rl-coer td:last-child{white-space:normal;min-width:180px;text-align:left}.rl-coer th,.rl-coer td{padding-left:6px;padding-right:6px}.rl-coer small.rl-vn{display:block;font-size:15.5px;color:#334155;line-height:1.35;margin-top:3px}";
-  CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:16.5px}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}";
+  CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:19px;line-height:1.5;table-layout:fixed}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){font-variant-numeric:tabular-nums}.bk-orct th{font-size:16.5px}.bk-orct td .bk-pill{white-space:nowrap}";
   CSS += "/* 18/11/2026: leitura em tela compartilhada (Teams) */\n#tabBook{color:#0F172A}.bk-wrap{line-height:1.6}\n.bk-eyebrow,.bk-ficha dt,.rl-capa-top{opacity:1!important;color:rgba(255,255,255,.95)!important}.rl-capa-top .rl-tag{color:#fff}\n.bk-kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bk-kpi{padding:14px 16px}.bk-kpi .v,.rl-num .v,.bk-acum b,.bk-ferias b{white-space:nowrap}\n.rl-capa .rl-nota,.rl-capa p{color:#fff!important}.rl-capa .rl-nota b{color:#FFE7A3}.bk-capa,.bk-capa *{color:#fff}.rl-num{padding:12px 14px}\n.rl-tab table{font-size:16.5px}.rl-tab th{padding:12px 10px}.rl-tab td{padding:11px 10px}.rl p{line-height:1.7}.rl-plano li{line-height:1.6}\n.bk-ind{padding:16px 18px}.bk-strip span{width:26px;height:11px}.bk-pill{padding:3px 12px}\n.rl-cap{padding:0 30px 24px}.rl-cap h2{margin:0 -30px 18px;padding:14px 30px}.rl-cap h2 span{width:36px;height:36px}\n.rl-fig svg,.bk-chart svg{max-height:560px}.rl-duas .rl-fig svg{max-height:560px}";
   CSS += "\n.rl-farol{background:#FDECEC;border-color:#F3B4B4;border-left-color:#B42318;color:#5F1610}.rl-farol b{color:#B42318}";   // 02/12: farol do executivo desatualizado
   (function () { var s = document.createElement("style"); s.id = "bkCss"; s.textContent = CSS; document.head.appendChild(s); })();
@@ -832,6 +832,8 @@
         else if (per === "E") red.bp = { per: "E", meta: bm, ev: A.bpEventoAte(contract, mes) };
       }
     } catch (eB) { console.warn("BP do redutor", eB); }
+    // 03/12/2026 (usuario): indicadores em ordem de numero (#1, #2, #3...), nao por categoria
+    inds.sort(function (a, b) { return a.id - b.id; });
     return { contract: contract, H: H, p0: p0, mesesVal: mesesVal, semTrat: semTrat, semAtiv: semAtiv, S: S, kpi: kpi, inds: inds, red: red };
   }
 
@@ -1202,7 +1204,7 @@
     L.push("- Custos são sempre escritos positivos (Hospedagem R$ 308.361; custou R$ 582.396 a mais que a proporção). Parênteses só para resultado ou margem negativos.");
     L.push("");
     L.push("SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, sem ```:");
-    L.push('{"situacao":"(2 parágrafos, até 900 caracteres: onde o contrato está, só o retrato geral; sem causas)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que está dando certo, com o número, e o que manter)"}] (2 a 5 itens; se nada vai bem, 1 item dizendo isso),"cobrar":"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)","diagnostico":"(3 ou 4 parágrafos, até 2400 caracteres: a história única de efetivo, faturamento e custo pelo bloco DIAGNÓSTICO INTEGRADO; ano contra o executivo com as três parcelas e a movimentação contra o executivo; depois o mês contra o FCST anterior; gestão ou orçamento)","receita":"(até 1000 caracteres: SÓ perdas por motivo e a evolução mês a mês, SLA, não faturáveis, % do faturamento e resultado potencial; diluídos só como informação; não repita o diagnóstico)","custos":"(2 parágrafos, até 1500 caracteres: as CONTAS que explicam o custo por pessoa do diagnóstico (ponte da margem, contas, rescisões e encargos rescisórios, multa de 40%), os meses fora da proporção, acima E abaixo do efetivo, e se o responsável justificou cada um; não reconte o diagnóstico)","pessoas":"(2 ou 3 parágrafos, até 1500 caracteres: efetivo e movimentação, HHT, HE, absenteísmo, turnover, acúmulo de férias em pessoas (30 e 45 dias ou mais) e o efeito dele no dissídio e na reoneração ' + (ano + 1) + ', e a coerência da projeção dos próximos meses)","ssma":"(até 700 caracteres: segurança, satisfação do cliente, boas práticas e renovação)","coerencia":[{"mes":"(jan, fev, ...)","avaliacao":"(COERENTE, INCOERENTE ou SEM JUSTIFICATIVA)","nota":"(até 140 caracteres: o que o responsável escreveu sobre o mês e por que explica ou não o número)"}] (um item para CADA mês listado em O QUE O RESPONSÁVEL ESCREVEU NOS MESES FORA DA PROPORÇÃO; texto genérico, repetido de outro mês ou que não fala do desvio daquele mês é SEM JUSTIFICATIVA ou INCOERENTE, nunca COERENTE; [] se não houver mês fora),"planos":[{"indicador":"(#número e nome)","acao":"(o que o gestor informou que está fazendo, resumido, até 160 caracteres; nenhuma ação informada, se for o caso)","desde":"(mês em que a ação atual aparece pela primeira vez)","efeito":"(FUNCIONANDO, PARCIAL, SEM EFEITO, PIOROU, AGUARDANDO, SEM PLANO ou NÃO SE APLICA)","texto":"(até 300 caracteres: a evidência mês a mês pelos números do indicador (percentuais, pessoas, ocorrências) e o parecer do Setor de Performance; valores em R$ já citados acima não se repetem)","recomendacao":"(até 220 caracteres: começa com MANTER, AJUSTAR, TROCAR ou CRIAR e diz o que fazer)"}] (todos os indicadores que não atenderam em algum mês do ano, do mais grave para o menos grave, até 10 itens; [] se todos atenderam o ano todo),"plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores já citados)","acompanhar":"(até 90 caracteres)"}] (3 a 5 itens: o foco do próximo mês),"parecerOrcamento":"(até 450 caracteres: o veredito para a renovação: o que considerar no preço, ou corrigir a gestão antes; cite os assuntos pelo nome)","orcamento":[{"titulo":"(até 40 caracteres)","valor":"(até 30 caracteres: a recorrência ou o %, sem repetir valores em R$ já citados)","texto":"(até 300 caracteres)"}] (4 a 8 itens: absenteísmo, turnover, custos acima do executivo de forma recorrente, acúmulo de férias e o que mais os DADOS sustentarem; dissídio e reoneração não entram como item)}');
+    L.push('{"situacao":"(2 parágrafos, até 900 caracteres: onde o contrato está, só o retrato geral; sem causas)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que está dando certo, com o número, e o que manter)"}] (2 a 5 itens; se nada vai bem, 1 item dizendo isso),"cobrar":"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)","diagnostico":"(3 ou 4 parágrafos, até 2400 caracteres: a história única de efetivo, faturamento e custo pelo bloco DIAGNÓSTICO INTEGRADO; ano contra o executivo com as três parcelas e a movimentação contra o executivo; depois o mês contra o FCST anterior; gestão ou orçamento)","receita":"(até 1000 caracteres: SÓ perdas por motivo e a evolução mês a mês, SLA, não faturáveis, % do faturamento e resultado potencial; diluídos só como informação; não repita o diagnóstico)","custos":"(2 parágrafos, até 1500 caracteres: as CONTAS que explicam o custo por pessoa do diagnóstico (ponte da margem, contas, rescisões e encargos rescisórios, multa de 40%), os meses fora da proporção, acima E abaixo do efetivo, e se o responsável justificou cada um; não reconte o diagnóstico)","pessoas":"(2 ou 3 parágrafos, até 1500 caracteres: efetivo e movimentação, HHT, HE, absenteísmo, turnover, acúmulo de férias em pessoas (30 e 45 dias ou mais) e o efeito dele no dissídio e na reoneração ' + (ano + 1) + ', e a coerência da projeção dos próximos meses)","ssma":"(até 700 caracteres: segurança, satisfação do cliente e boas práticas)","coerencia":[{"mes":"(jan, fev, ...)","avaliacao":"(COERENTE, INCOERENTE ou SEM JUSTIFICATIVA)","nota":"(até 140 caracteres: o que o responsável escreveu sobre o mês e por que explica ou não o número)"}] (um item para CADA mês listado em O QUE O RESPONSÁVEL ESCREVEU NOS MESES FORA DA PROPORÇÃO; texto genérico, repetido de outro mês ou que não fala do desvio daquele mês é SEM JUSTIFICATIVA ou INCOERENTE, nunca COERENTE; [] se não houver mês fora),"planos":[{"indicador":"(#número e nome)","acao":"(o que o gestor informou que está fazendo, resumido, até 160 caracteres; nenhuma ação informada, se for o caso)","desde":"(mês em que a ação atual aparece pela primeira vez)","efeito":"(FUNCIONANDO, PARCIAL, SEM EFEITO, PIOROU, AGUARDANDO, SEM PLANO ou NÃO SE APLICA)","texto":"(até 300 caracteres: a evidência mês a mês pelos números do indicador (percentuais, pessoas, ocorrências) e o parecer do Setor de Performance; valores em R$ já citados acima não se repetem)","recomendacao":"(até 220 caracteres: começa com MANTER, AJUSTAR, TROCAR ou CRIAR e diz o que fazer)"}] (todos os indicadores que não atenderam em algum mês do ano, do mais grave para o menos grave, até 10 itens; [] se todos atenderam o ano todo),"plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores já citados)","acompanhar":"(até 90 caracteres)"}] (3 a 5 itens: o foco do próximo mês),"parecerOrcamento":"(até 450 caracteres: o veredito para o orçamento: o que considerar no preço, ou corrigir a gestão antes; cite os assuntos pelo nome)","orcamento":[{"titulo":"(até 40 caracteres)","valor":"(até 30 caracteres: a recorrência ou o %, sem repetir valores em R$ já citados)","texto":"(até 300 caracteres)","natureza":"(GESTÃO = o contrato controla e deve corrigir antes; ORÇAMENTO = premissa a levar para o preço)"}] (0 a 5 itens, SÓ temas que NÃO estão em FATOS PARA O ORÇAMENTO, porque esses já aparecem na tabela do book: por exemplo um encargo acima do executivo, locações ou apoio de pessoal recorrentes, acúmulo de férias, se os DADOS sustentarem; dissídio e reoneração não entram como item)}');
     L.push("");
     L.push("DADOS");
     var hOS = C.H.hist || {};
@@ -1311,7 +1313,7 @@
     if (S.regua) {
       S.regua.linhas.forEach(function (l) { L.push(l); });
       if (S.resumo) { L.push("RESUMO PARA A RPCO (calculado; é o bloco que vai para a página RPCO; você escreve só o campo cobrar):"); resumoLinhas(S.resumo).forEach(function (l) { L.push("  " + l); }); }
-      if (S.orc && S.orc.length) { L.push("FATOS PARA O ORÇAMENTO (calculados, sempre contra a referência: executivo corrigido pelo faturamento; absenteísmo e turnover contra a meta). Eles já aparecem numa tabela fixa no book; use-os no parecerOrcamento e nos itens de orcamento, dizendo o que o Orçamento deve levar para a atualização no reajuste e o que é gestão a corrigir antes:"); S.orc.forEach(function (f) { L.push("  - " + f.tema + " [" + f.valor + "; " + (f.tipo === "gestao" ? "gestão" : "orçamento") + "]: " + f.texto); }); }
+      if (S.orc && S.orc.length) { L.push("FATOS PARA O ORÇAMENTO (calculados, sempre contra a referência: executivo corrigido pelo faturamento; absenteísmo e turnover contra a meta). Eles já aparecem numa tabela fixa no book; use-os no parecerOrcamento, dizendo o que o Orçamento deve levar para a atualização no reajuste e o que é gestão a corrigir antes, e NÃO os repita nos itens de orcamento:"); S.orc.forEach(function (f) { L.push("  - " + f.tema + " [" + f.valor + "; " + (f.tipo === "gestao" ? "gestão" : "orçamento") + "]: " + f.texto); }); }
       L.push("COMO USAR A RÉGUA DE TENDÊNCIA (campo cobrar e diagnóstico): a referência é a margem prometida no executivo, não o faturamento nem o custo isolados; faturamento e custo variam com o efetivo e a margem deve se manter. Diga se a projeção é OTIMISTA, CONSERVADORA ou COERENTE com o que o contrato vem entregando, com os números da régua. Para cada ALERTA DA PROJEÇÃO, cobre a correção da projeção (efetivo PR, HHT PR, custo ou faturamento projetado) citando o evento ou a incoerência. Diga o destino do desvio: se a projeção recupera o que ficou para trás ou se ele passa para o ano seguinte. Confira com o comentário do responsável e o parecer de performance se o desvio e a projeção estão justificados; se não estiverem, diga que falta a justificativa. Eventos previsíveis (dissídio na data-base, reajuste do contrato com o cliente, reoneração, férias vencidas) têm que aparecer na projeção do mês em que acontecem; sem variação de efetivo, um pico de custo por pessoa costuma ser um desses eventos.");
     }
     L.push("ACÚMULO DE FÉRIAS (posição de hoje, em pessoas): " + feriasTxt(S.rh.ferTot, S.rh.fer30, S.rh.fer45) + ".");
@@ -1614,6 +1616,9 @@
     if (!acima && yMax != null && p + 17 > yMax) acima = true;
     return acima ? p - 9 : p + 17;
   }
+  // 03/12/2026: valor curto em mil (318 mil; 1,46 mi) e fonte que cabe numa largura (largura media do caractere ~0,58 da fonte)
+  function milC(v) { var a = Math.abs(v || 0); return a >= 999500 ? fmt(a / 1e6, 2) + " mi" : fmt(Math.round(a / 1000)) + " mil"; }
+  function cabe(t, w, fMax) { return Math.max(8, Math.min(fMax, Math.floor(w / (String(t).length * 0.58) * 2) / 2)); }
   function fr(W, H, m) { return { W: W, H: H, m: m, iw: W - m.l - m.r, ih: H - m.t - m.b }; }
   function grade(f, max, step, fv, y0, hh) { var s = ""; for (var v = 0; v <= max + 1e-9; v += step) { var y = y0 + hh - (v / max) * hh; s += '<line x1="' + f.m.l + '" x2="' + (f.W - f.m.r) + '" y1="' + y + '" y2="' + y + '" stroke="' + COR.line + '"/><text x="' + (f.m.l - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="14" fill="' + COR.muted + '">' + fv(v) + "</text>"; } return s; }
   function eixoX(f, rot) { var bw = f.iw / rot.length; return rot.map(function (r, i) { return '<text x="' + (f.m.l + bw * i + bw / 2) + '" y="' + (f.H - 6) + '" text-anchor="middle" font-size="14.5" fill="' + COR.muted + '">' + r + "</text>"; }).join(""); }
@@ -1658,8 +1663,9 @@
     for (var i = 0; i < n; i++) {
       var y = base, x = f.m.l + bw * i + bw * 0.2, w = bw * 0.6;
       var ser = ri.top.map(function (t, k) { return [t[1][i], CORES_MOTIVO[k], "#fff"]; }).concat([[ri.demais[i], "#CBD3E0", "#334155"]]);
-      ser.forEach(function (z) { var h = sc(Math.max(0, z[0])); y -= h; if (h <= 0) return; s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + z[1] + '"/>'; if (z[0] >= max * 1000 * 0.05 && h >= 13) s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 4) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="' + z[2] + '">' + moeda(z[0]) + "</text>"; });
-      s += lbl(x + w / 2, y - 6, moeda(ri.perda[i]), { s: 11 });
+      // 03/12/2026 (usuario): rotulo em mil e com a fonte ajustada a largura da barra (antes passava da coluna)
+      ser.forEach(function (z) { var h = sc(Math.max(0, z[0])); y -= h; if (h <= 0) return; s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + z[1] + '"/>'; var tz = milC(z[0]), fz = cabe(tz, w * 0.94, 12.5); if (z[0] >= max * 1000 * 0.05 && h >= fz + 3) s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + fz * 0.35) + '" text-anchor="middle" font-size="' + fz + '" font-weight="600" fill="' + z[2] + '">' + tz + "</text>"; });
+      var tt = "R$ " + milC(ri.perda[i]); s += lbl(x + w / 2, y - 6, tt, { s: cabe(tt, bw * 0.96, 14.5) / 1.3 });
     }
     return svg(f, s + eixoX(f, meses.map(function (m) { return MES[m]; })), "Perda por motivo");
   }
@@ -1742,16 +1748,30 @@
   }
 
   // ------------------------------------------------------------------ desenho do book da OS
+  // 03/12/2026: book gravado antes da ordem por numero continua aparecendo na ordem certa
+  function indsOrd(xs) { return (xs || []).slice().sort(function (a, b) { return a.id - b.id; }); }
   function stripHtml(s) {
     var M = { A: "ok", N: "bad", V: "na" };
     return '<div class="bk-strip">' + String(s || "").split("").map(function (c, i) { return '<span class="' + (M[c] || "") + '" title="' + MES[i + 1] + '"></span>'; }).join("") + "<em>jan → " + MES[String(s || "").length] + "</em></div>";
   }
   // tabela fixa dos fatos para o Orcamento (calculados; referencia = executivo / meta)
-  function orcTabela(fs) {
-    if (!fs || !fs.length) return "";
-    return '<table class="bk-orct"><thead><tr><th>Tema</th><th>Real × referência</th><th>O que o Orçamento precisa saber</th><th>Natureza</th></tr></thead><tbody>' +
-      fs.map(function (f) { return "<tr><td><b>" + esc(f.tema) + "</b></td><td>" + esc(f.valor) + "</td><td>" + esc(f.texto) + '</td><td><span class="bk-pill ' + (f.tipo === "gestao" ? "bad" : "na") + '">' + (f.tipo === "gestao" ? "GESTÃO" : "ORÇAMENTO") + "</span></td></tr>"; }).join("") +
-      '</tbody></table><p class="rl-nota">Calculado: executivo corrigido pelo faturamento real (custos), metas do contrato (absenteísmo e turnover). "Gestão" = o contrato controla e deve corrigir antes; "Orçamento" = premissa a levar para o preço.</p>';
+  // 03/12/2026 (usuario): uma tabela so. Os itens da IA cujo tema ja esta na tabela calculada saem (repetiam a mesma
+  // informacao embaixo); os de tema novo entram como linha. Natureza do item da IA: o campo "natureza" (book novo);
+  // book antigo sem o campo fica sem a etiqueta, nada e deduzido do texto.
+  function semAc(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  var ORC_GEN = { acima: 1, abaixo: 1, custos: 1, custo: 1, executivo: 1, contra: 1, meta: 1, mais: 1, caros: 1, fora: 1, pessoal: 1, apoio: 1, recorrente: 1 };
+  function orcRepete(o, fs) {
+    var tit = semAc(o.titulo), pal = tit.split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 5 && !ORC_GEN[w]; });
+    return fs.some(function (f) { var te = semAc(f.tema), tx = semAc(f.texto); return pal.some(function (w) { return te.indexOf(w) >= 0; }) || (tit.length >= 8 && tx.indexOf(tit) >= 0); });
+  }
+  function orcTabela(fs, itens) {
+    fs = fs || []; itens = (itens || []).filter(function (o) { return o && o.titulo && !orcRepete(o, fs); });
+    if (!fs.length && !itens.length) return "";
+    function nat(tp) { tp = semAc(tp); return tp.indexOf("gest") === 0 ? '<span class="bk-pill bad">GESTÃO</span>' : tp.indexOf("orc") === 0 ? '<span class="bk-pill na">ORÇAMENTO</span>' : "–"; }
+    return '<table class="bk-orct"><colgroup><col style="width:20%"><col style="width:19%"><col><col style="width:12%"></colgroup><thead><tr><th>Tema</th><th>Real × referência</th><th>O que o Orçamento precisa saber</th><th>Natureza</th></tr></thead><tbody>' +
+      fs.map(function (f) { return "<tr><td><b>" + esc(f.tema) + "</b></td><td>" + esc(f.valor) + "</td><td>" + esc(f.texto) + "</td><td>" + nat(f.tipo === "gestao" ? "gestao" : "orcamento") + "</td></tr>"; }).join("") +
+      itens.map(function (o) { return "<tr><td><b>" + esc(o.titulo) + "</b></td><td>" + esc(o.valor || "") + "</td><td>" + rico(o.texto || "") + "</td><td>" + nat(o.natureza) + "</td></tr>"; }).join("") +
+      '</tbody></table><p class="rl-nota">Real × referência: custos contra o executivo corrigido pelo faturamento real; absenteísmo e turnover contra a meta do contrato. "Gestão" = o contrato controla e deve corrigir antes; "Orçamento" = premissa a levar para o preço.</p>';
   }
   function renderBookOS(b) {
     var S = b.S, k = b.kpi, t = b.txt, h = [];
@@ -1804,8 +1824,7 @@
       }).join("") + "</div></div>";
     }).join("");
     h.push('<section class="bk-card bk-sec"><h2>Indicador por indicador <span class="sub">situação em ' + MESF[b.mes] + " · faixa = jan a " + MES[b.mes] + " · leitura e caminho</span></h2>" + cards + "</section>");
-    h.push('<section class="bk-orc bk-sec"><span class="tag">Para o Orçamento · renovação</span><h2>O que considerar na revisão do orçamento</h2>' + orcTabela(S.orc) + '<div class="bk-orcgrid">' +
-      (t.orcamento || []).map(function (o) { return '<div class="bk-orci"><h4>' + esc(o.titulo || "") + "<span>" + esc(o.valor || "") + "</span></h4><p>" + rico(o.texto || "") + "</p></div>"; }).join("") + "</div></section>");
+    h.push('<section class="bk-orc bk-sec"><span class="tag">Para o Orçamento</span><h2>O que considerar na revisão do orçamento</h2>' + orcTabela(S.orc, t.orcamento) + "</section>");
     h.push('<div class="bk-fontes">' + NOTA_ENC + 'Fontes: ATA_COMENTARIO (pareceres e sínteses), modelo RESULTADOS (folha, ponto, FCST, perdas, satisfação, cadastro, rescisões, transferências, férias) e RECEITA IDEAL. Os números dos indicadores são os das caixas do app; os textos foram escritos por IA a partir deles.</div>');
     return h.join("");
   }
@@ -2021,11 +2040,12 @@
     var fora = [], caro = [];
     Object.keys(NOME).forEach(function (g) {
       var c = G[g]; if (!c) return; var dv = c[1] * k - c[0]; if (dv > -20000) return;
-      if (c[1] * k < c[0] * 0.2) fora.push(NOME[g] + " " + rk(c[0]) + (c[1] ? " (executivo " + rk(c[1]) + ")" : ""));
-      else if (A.E && A.Ex) { var pp = (c[0] / A.E) / (c[1] / A.Ex) - 1; if (pp >= 0.15) caro.push(NOME[g] + " R$ " + fmt(Math.round(c[0] / A.E)) + " por colaborador-mês contra R$ " + fmt(Math.round(c[1] / A.Ex)) + " (+" + fmt(pp * 100, 0) + "%)"); }
+      // 03/12/2026 (usuario): uma linha por grupo de custo na tabela do orcamento (antes "2 grupo(s)" e os grupos no texto)
+      var nmG = NOME[g].charAt(0).toUpperCase() + NOME[g].slice(1);
+      if (c[1] * k < c[0] * 0.2) fora.push({ tema: nmG + " fora do executivo", valor: rk(c[0]) + (c[1] ? " × " + rk(c[1]) : " · sem previsão"), texto: "custo de " + rk(c[0]) + " de janeiro a " + MES[mes] + (c[1] ? " contra " + rk(c[1]) + " no executivo" : ", sem previsão no executivo") + ": não estava no preço e se repete no ano.", tipo: "orcamento" });
+      else if (A.E && A.Ex) { var pp = (c[0] / A.E) / (c[1] / A.Ex) - 1; if (pp >= 0.15) caro.push({ tema: nmG + " acima do executivo", valor: "R$ " + fmt(Math.round(c[0] / A.E)) + " × R$ " + fmt(Math.round(c[1] / A.Ex)) + " (+" + fmt(pp * 100, 0) + "%)", texto: "custo por colaborador-mês de R$ " + fmt(Math.round(c[0] / A.E)) + " contra R$ " + fmt(Math.round(c[1] / A.Ex)) + " do executivo, de janeiro a " + MES[mes] + "; premissa a rever no preço.", tipo: "orcamento" }); }
     });
-    if (fora.length) out.push({ tema: "Custos fora do executivo", valor: fora.length + " grupo(s)", texto: fora.join("; ") + ": não estavam no preço e se repetem no ano.", tipo: "orcamento" });
-    if (caro.length) out.push({ tema: "Custos mais caros que o executivo", valor: caro.length + " grupo(s)", texto: caro.join("; ") + ".", tipo: "orcamento" });
+    fora.concat(caro).forEach(function (x) { out.push(x); });
     // 7) perda de receita contra a provisao do executivo
     var pv = X.perda || [0, 0], prov = pv[1] ? pv[1] : 0;   // perda prevista no executivo (custo positivo)
     if (A.pr && A.pr > Math.max(prov * k * 1.2, 20000)) out.push({ tema: "Perda de receita", valor: rk(A.pr), texto: "perda de receita de " + rk(A.pr) + " até " + MES[mes] + (prov ? " contra " + rk(prov) + " previstos no executivo para o ano" : ", sem previsão no executivo") + ".", tipo: "gestao" });
@@ -2114,11 +2134,13 @@
       s += '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + h + '" rx="2" fill="' + cor + '"/>';
       if (i < n - 1) s += '<line x1="' + (x + w) + '" x2="' + (x + bw) + '" y1="' + y(c.b) + '" y2="' + y(c.b) + '" stroke="' + COR.muted + '" stroke-dasharray="3 2"/>';
       var txt = c.tipo === "base" ? o.fBase(c.v) : (c.v > 0 ? "+" : "−") + o.fPasso(Math.abs(c.v));
-      s += lbl(x + w / 2, top - 5, txt, { s: n > 11 ? 9.5 : 11, c: c.tipo === "base" ? COR.navy : (c.v < 0 ? COR.badfg : COR.okfg) });
-      var linhas = [], atual = "";
-      String(c.nome).split(" ").forEach(function (p) { if ((atual + " " + p).trim().length > 11 && atual) { linhas.push(atual); atual = p; } else atual = (atual + " " + p).trim(); });
+      s += lbl(x + w / 2, top - 5, txt, { s: Math.min(11, cabe(txt, bw * 0.98, 14.3) / 1.3), c: c.tipo === "base" ? COR.navy : (c.v < 0 ? COR.badfg : COR.okfg) });
+      // 03/12/2026 (usuario): o nome da coluna quebra pela largura da coluna, com entrelinha da propria fonte (antes as linhas se sobrepunham)
+      var fN = n > 12 ? 12.5 : 13.5, porLinha = Math.max(6, Math.floor(bw * 0.96 / (fN * 0.56))), linhas = [], atual = "";
+      String(c.nome).split(" ").forEach(function (p) { if ((atual + " " + p).trim().length > porLinha && atual) { linhas.push(atual); atual = p; } else atual = (atual + " " + p).trim(); });
       if (atual) linhas.push(atual);
-      linhas.slice(0, 3).forEach(function (ln, li) { s += '<text x="' + (x + w / 2) + '" y="' + (f.H - 48 + li * 13) + '" text-anchor="middle" font-size="14.5" font-weight="' + (c.tipo === "base" ? 700 : 500) + '" fill="' + COR.ink + '">' + esc(ln) + "</text>"; });
+      if (linhas.length > 3) { linhas = linhas.slice(0, 3); linhas[2] = linhas[2].slice(0, porLinha - 1) + "…"; }
+      linhas.forEach(function (ln, li) { s += '<text x="' + (x + w / 2) + '" y="' + (f.H - 50 + li * fN * 1.2) + '" text-anchor="middle" font-size="' + fN + '" font-weight="' + (c.tipo === "base" ? 700 : 500) + '" fill="' + COR.ink + '">' + esc(ln) + "</text>"; });
     });
     return svg(f, s, o.titulo || "Cascata");
   }
@@ -2250,12 +2272,12 @@
           return "<tr><td>" + esc(String(x.conta).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x.real)) + "</td><td>" + (!x.exec ? "não orçado" : moeda(Math.abs(x.exec))) + "</td><td>" + moeda(Math.abs(x.prop)) +
             '</td><td class="' + (x.desvio < 0 ? "neg" : "pos") + '">' + moeda(x.desvio) + "</td></tr>";
         }).join("") + "</tbody></table><p class=\"rl-nota\">Orçado na proporção = executivo × (faturamento real ÷ faturamento executivo): o que a conta poderia ter custado com o volume que de fato foi faturado. Desvio negativo = custou mais que a proporção.</p></div>";
-      var pr = c.promessa, pendTxt = "";
+      var pr = c.promessa, pendTxt = "", fContas = figura("As contas que mais descolaram do faturamento", "", tab);
       var fPonte = figura("Ponte da margem: do orçado ao realizado", "pontos de margem que cada grupo de custo tirou (vermelho) ou devolveu (verde), jan a " + MES[b.mes] + pendTxt, chPonte(an));
       var fProm = pr && pr.meses && pr.meses.length ? figura("O que os FCSTs prometeram e o que foi entregue no ano", "soma, de " + MES[pr.meses[0]] + " a " + MES[pr.meses[pr.meses.length - 1]] + ", do resultado previsto no FCST do mês anterior x o realizado, por grupo", chPromessa(pr)) : "";
       h.push('<section class="rl-cap"><h2><span>3</span>Custos e margem: o custo acompanhou o faturamento?</h2>' +
-        '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div>" + figura("As contas que mais descolaram do faturamento", "", tab) + "</div>" +
-        (fProm ? '<div class="rl-duas">' + fPonte + fProm + "</div>" : fPonte) + tabelaCoerencia(S, b, figura) + "</section>");
+        '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div>" + fContas + "</div>" +
+        fPonte + fProm + tabelaCoerencia(S, b, figura) + "</section>");
     }
     // 4. pessoas e eventos de folha
     var fo = c.folha;
@@ -2284,11 +2306,10 @@
       return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(p.efeito) + "</span>" : "") + (p.acompanhar ? '<em>Acompanhar: ' + esc(p.acompanhar) + "</em>" : "") + "</li>";
     }).join("") + "</ol></section>");
     // 8. orcamento
-    h.push('<section class="rl-cap rl-orc"><h2><span>9</span>Parecer para o Orçamento · renovação</h2>' + (t.parecerOrcamento ? '<p class="rl-veredito">' + rico(t.parecerOrcamento) + "</p>" : "") + orcTabela(S.orc) +
-      '<div class="bk-orcgrid">' + (t.orcamento || []).map(function (o) { return '<div class="bk-orci"><h4>' + esc(o.titulo || "") + "<span>" + esc(o.valor || "") + "</span></h4><p>" + rico(o.texto || "") + "</p></div>"; }).join("") + "</div></section>");
+    h.push('<section class="rl-cap rl-orc"><h2><span>9</span>Parecer para o Orçamento</h2>' + (t.parecerOrcamento ? '<p class="rl-veredito">' + rico(t.parecerOrcamento) + "</p>" : "") + orcTabela(S.orc, t.orcamento) + "</section>");
     // anexo
     h.push('<section class="rl-cap rl-anexo"><h2><span>A</span>Anexo · situação dos indicadores</h2><div class="rl-tab"><table><thead><tr><th>Indicador</th><th>Situação em ' + MES[b.mes] + '</th><th>Jan → ' + MES[b.mes] + '</th><th>Valores da caixa</th></tr></thead><tbody>' +
-      b.inds.map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") + "</tbody></table></div></section>");
+      indsOrd(b.inds).map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") + "</tbody></table></div></section>");
     h.push('<div class="bk-fontes">' + NOTA_ENC + 'Fontes: RESULTADOS (contábil real, executivo e FCST por conta; lançamentos da folha no contábil; folha, ponto, cadastro, rescisões, transferências, férias, perdas e satisfação), RECEITA IDEAL (perdas por motivo, não faturáveis, diluídos e SLA) e ATA_COMENTARIO. Números calculados a partir dessas fontes; textos escritos por IA. Gerado em ' +
       esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
     return '<article class="rl">' + h.join("") + "</article>";
@@ -2703,7 +2724,7 @@
     h.push('<section class="rl-cap"><h2><span>1</span>Onde o contrato está</h2>' + farol + nums + idxBox + par(t.situacao) + projBox + tendBox + "</section>");
     // 2. indicadores mes a mes
     h.push('<section class="rl-cap"><h2><span>2</span>Indicadores mês a mês</h2><div class="rl-tab"><table><thead><tr><th>Indicador</th><th>Situação em ' + MES[b.mes] + '</th><th>Jan → ' + MES[b.mes] + '</th><th>Valores do mês</th></tr></thead><tbody>' +
-      b.inds.map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") +
+      indsOrd(b.inds).map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") +
       '</tbody></table><p class="rl-nota">Todos os meses avaliados pelos números do sistema, com ou sem comentário.</p></div></section>');
     // 3. destaques positivos
     h.push('<section class="rl-cap"><h2><span>3</span>Destaques positivos: o que manter</h2>' + cardsPositivos(t.positivos) + "</section>");
@@ -2737,13 +2758,13 @@
           return "<tr><td>" + esc(String(x.conta).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x.real)) + "</td><td>" + (!x.exec ? "não orçado" : moeda(Math.abs(x.exec))) + "</td><td>" + moeda(Math.abs(x.prop)) +
             '</td><td class="' + (x.desvio < 0 ? "neg" : "pos") + '">' + moeda(x.desvio) + "</td></tr>";
         }).join("") + "</tbody></table><p class=\"rl-nota\">Orçado na proporção = executivo × (faturamento real ÷ faturamento executivo): o que a conta poderia ter custado com o volume que de fato foi faturado. Desvio negativo = custou mais que a proporção.</p></div>";
-      var pr = c.promessa;
+      var pr = c.promessa, fContas = figura("As contas que mais descolaram do faturamento", "", tab);
       var fPonte = figura("Ponte da margem: do orçado ao realizado", "pontos de margem que cada grupo de custo tirou (vermelho) ou devolveu (verde), jan a " + MES[b.mes], chPonte(an));
       var fProm = pr && pr.meses && pr.meses.length ? figura("O que os FCSTs prometeram e o que foi entregue no ano", "soma, de " + MES[pr.meses[0]] + " a " + MES[pr.meses[pr.meses.length - 1]] + ", do resultado previsto no FCST do mês anterior x o realizado, por grupo", chPromessa(pr)) : "";
       var fo0 = c.folha;
       p4 += sub("Custos e margem: o custo acompanhou o faturamento e o efetivo?") +
-        '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div>" + figura("As contas que mais descolaram do faturamento", "", tab) + "</div>" +
-        (fProm ? '<div class="rl-duas">' + fPonte + fProm + "</div>" : fPonte) +
+        '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div>" + fContas + "</div>" +
+        fPonte + fProm +
         (fo0 ? figura("Custo provocado por demissão", "por mês · azul = conta de rescisões (aviso indenizado, 13º e férias de rescisão) · laranja = encargos rescisórios (multa de 40% e FGTS de rescisão) · acima, as demissões do mês", chResc(S.meses, fo0, S.rh)) : "") +
         tabelaCoerencia(S, b, figura);
     }
@@ -2765,8 +2786,7 @@
       return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(p.efeito) + "</span>" : "") + (p.acompanhar ? '<em>Acompanhar: ' + esc(p.acompanhar) + "</em>" : "") + "</li>";
     }).join("") + "</ol></section>");
     // 7. orcamento
-    h.push('<section class="rl-cap rl-orc"><h2><span>7</span>Para o orçamento · renovação</h2>' + (t.parecerOrcamento ? '<p class="rl-veredito">' + rico(t.parecerOrcamento) + "</p>" : "") + orcTabela(S.orc) +
-      '<div class="bk-orcgrid">' + (t.orcamento || []).map(function (o) { return '<div class="bk-orci"><h4>' + esc(o.titulo || "") + "<span>" + esc(o.valor || "") + "</span></h4><p>" + rico(o.texto || "") + "</p></div>"; }).join("") + "</div></section>");
+    h.push('<section class="rl-cap rl-orc"><h2><span>7</span>Para o orçamento</h2>' + (t.parecerOrcamento ? '<p class="rl-veredito">' + rico(t.parecerOrcamento) + "</p>" : "") + orcTabela(S.orc, t.orcamento) + "</section>");
     h.push('<div class="bk-fontes">' + NOTA_ENC + 'Fontes: RESULTADOS (contábil real, executivo e FCST por conta; lançamentos da folha no contábil; folha, ponto, cadastro, rescisões, transferências, férias, perdas e satisfação), RECEITA IDEAL (perdas por motivo, não faturáveis, diluídos e SLA) e ATA_COMENTARIO. Números calculados a partir dessas fontes; textos escritos por IA. Gerado em ' +
       esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
     return '<article class="rl">' + h.join("") + "</article>";
@@ -3095,7 +3115,7 @@
     }
     // 01/12/2026 (usuario): "O que fazer" = resumo do parecer do setor de Performance (igual ao quadro de indicadores)
     // 01/12/2026 (usuario): sem o complemento "trocar/ajustar o plano" e sem o item "Justificativa do mes" (fora de contexto)
-    d.inds.forEach(function (x) { var c = cob[x.id]; if (!c) return;
+    indsOrd(d.inds).forEach(function (x) { var c = cob[x.id]; if (!c) return;
       var oq = d.parecerAcao && d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : esc(c.acao);
       ac.push(["#" + x.id + " " + esc(x.nome), esc(c.dado || c.txt), oq]); });
     if (semTrat.indexOf(d.mes) >= 0) ac.push(["Tratativa", "nenhum comentário nem parecer em " + MES[d.mes], "registrar comentários e planos do mês"]);
