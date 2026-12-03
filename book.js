@@ -3132,13 +3132,13 @@
     return '<section class="pa-os" id="pa-os-' + esc(d.os) + '"><header><span class="pa-n">' + (n + 1) + "</span><div><h2>" + esc(d.desc || d.os) + "</h2><p>Responsável <b>" + esc(d.gestor || "–") + "</b> · Estágio <b>" + esc(d.estagio || "–") + "</b>" +
       (semAtiv.length ? " · Sem atividade <b>" + semAtiv.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + (semTrat.length ? " · Sem tratativa <b>" + semTrat.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + "</p></div></header>" +
       outroMes + ca.html + paPonte(d) +
-      // 02/12/2026 (usuario): sai o quadro "Indicadores do mes · nao atendidos e nao avaliados" -- repetia o "O que a OS
-      // precisa fazer". Os nao avaliados (sem cobranca) ficam numa linha embaixo desse quadro.
+      // 03/12/2026 (usuario): volta o quadro "Indicadores do mes" com a acao de cada indicador sem atender (o de 02/12
+      // tirou o quadro errado). O "O que a OS precisa fazer" fica so com o que nao e indicador (executivo, tratativa).
+      "<h3>Indicadores do mês · " + MES[d.mes] + " · não atendidos e não avaliados</h3>" + paIndicadores(d, cob, semAtiv) +
       '<div class="pa-box pa-larga"><h5>Pontos fortes a manter</h5>' + ((t.positivos || []).length ? paLista(t.positivos.map(function (p) { return [esc(p.titulo), esc(p.texto)]; })) : '<p class="pa-nota">Sem destaques no book desta OS.</p>') + "</div>" +
       '<div class="pa-duas"><div class="pa-box"><h5>BMSI · custos transferidos entre OSs</h5>' + paLista(bmsiLin) + '<p class="pa-nota">Conta ' + esc(b.contas.length ? b.contas.join(", ") : "BMSI - CUSTOS") + ": custo recebido de outra OS entra como despesa desta OS; custo repassado entra como crédito. Sem encargos financeiros.</p></div>" + paRedutores(d) + "</div>" +
-      '<div class="pa-box pa-larga pa-acoes"><h5>O que a OS precisa fazer <span class="pa-cnt">' + ac.length + "</span></h5>" + (ac.length ? paLista(ac, ["Item", "Situação em " + MES[d.mes], "O que fazer"]) : '<p class="pa-nota">Nada a cobrar em ' + MES[d.mes] + ".</p>") +
-      (function () { var naoAv = d.inds.filter(function (x) { return semAtiv.indexOf(d.mes) < 0 && String(x.strip || "").charAt(d.mes - 1) === "V" && !cob[x.id]; });
-        return naoAv.length ? '<p class="pa-nota">Ainda não avaliados em ' + MES[d.mes] + " (" + naoAv.length + "): " + naoAv.map(function (x) { return "#" + x.id + " " + esc(x.nome); }).join(", ") + ".</p>" : ""; })() + "</div></section>";
+      (function () { var outros = ac.filter(function (a) { return a[0].charAt(0) !== "#"; });
+        return outros.length ? '<div class="pa-box pa-larga pa-acoes"><h5>O que a OS precisa fazer além dos indicadores <span class="pa-cnt">' + outros.length + "</span></h5>" + paLista(outros, ["Item", "Situação em " + MES[d.mes], "O que fazer"]) + "</div>" : ""; })() + "</section>";
   }
   function renderPauta(nivel, nome, oss, mapaOS, mesPauta) {
     var books = oss.map(function (c) { var r = mapaOS[String(c).toUpperCase()]; return r && r.d && r.d.v >= 2 ? r.d : null; });
