@@ -59,8 +59,6 @@
   }
 
   function textos(R) {
-    // 03/12/2026: resumo de OS gravado com a base -> recalcula pela base (textos novos usam campos que o registro antigo nao tem)
-    if (R && R.v === 4 && R.nivel === "os" && R.base && R.base.fx && !R._rc) { try { var R2 = deBasesFx([R.base], "os", R.rotulo); if (R2) { R2.base = R.base; R2._rc = 1; if (!R2.exAv.length && R.exAv) R2.exAv = R.exAv; R = R2; } } catch (eR) {} }
     if (R && R.v === 4) return textosFx(R);
     if (!R || !R.acum) return null;
     var mb = fmt(R.margBase * 100, 1) + "%", T = {};

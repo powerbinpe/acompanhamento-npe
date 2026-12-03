@@ -59,7 +59,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 /* 03/12 (usuario): Mes a Mes e Ano a Ano na mesma fonte e altura de linha dos Detalhes (td 16 / descricao 14,5 / linha 24);
    mes como JAN/26 para sobrar largura. O Ano a Ano tinha fonte 18 em linha de 20 (linha encostando na letra). */
 #tMes td,#tMes th,#tAno td,#tAno th{padding:1px 5px}
-#tMes td{height:22px;line-height:20px}   /* 14 linhas na altura da caixa sem encolher a fonte */
+#tMes td,#tAno td{height:22px;line-height:20px}   /* 14 linhas na altura da caixa sem encolher a fonte; Ano a Ano igual ao Mes a Mes (usuario 03/12) */
 /* 01/12: Estagio e Negocio sem barra para os lados: colunas fixas na largura da caixa, QUANT. estreita */
 .sm{overflow-x:hidden!important;overflow-y:auto}
 .sm table{table-layout:fixed;width:100%}
@@ -96,7 +96,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-12-03_2330"></script>
+<script src="resumo_rpco.js?v=2026-12-04_0030"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -260,9 +260,12 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
     if (!R0) { msg("Resumo indisponível (script não carregou)."); return; }
     if (!SEL.length) { msg("Nenhuma OS elegível no filtro."); return; }
     function nomeBate(a, b){ a = String(a || "").toUpperCase().trim(); b = String(b || "").toUpperCase().trim(); return !!a && !!b && (a === b || a.indexOf(b + " ") === 0 || b.indexOf(a + " ") === 0 || a.indexOf(b) === 0 || b.indexOf(a) === 0); }
-    function mostra(rotulo, R, cobrar, mes){
-      var T = R0.textos(R); if (!T) { msg("Sem dados para o resumo."); return; }
-      if (R0.cobrarExec) cobrar = R0.cobrarExec(R, cobrar, +ANO);   // 02/12: executivo desatualizado com prazo
+    // 03/12/2026 (usuario): o resumo vem pronto do book (Aba 6); a pagina so mostra o texto gravado (linhas/cobrarTxt).
+    // Registro antigo sem as linhas: monta pelo calculo gravado. Selecao que nao e um nivel: soma os books das OSs.
+    function mostra(rotulo, R, cobrar, mes, pronto){
+      var T = pronto && pronto.linhas && pronto.linhas.length ? { l: pronto.linhas } : R0.textos(R); if (!T) { msg("Sem dados para o resumo."); return; }
+      if (pronto && pronto.linhas && pronto.linhas.length) cobrar = pronto.cobrarTxt != null ? pronto.cobrarTxt : cobrar;
+      else if (R0.cobrarExec) cobrar = R0.cobrarExec(R, cobrar, +ANO);   // 02/12: executivo desatualizado com prazo
       var cls = /OTIMISTA/.test(R.leitura) ? "bad" : (/CONSERVADORA/.test(R.leitura) ? "na" : "ok");
       var li = T.l.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("").replace("(" + esc(R.leitura) + ")", '<span class="pill ' + cls + '">' + esc(R.leitura) + "</span>");
       el.innerHTML = '<div class="rsi"><div class="lv">' + rotulo + (mes ? " · fechamento de " + MESES[mes - 1].toLowerCase() + "/" + ANO : "") + "</div><ul>" + li + (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></div>";
@@ -298,11 +301,11 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         if (!achou && S && !G) achou = grupos.filter(function(d){ return d.nivel === "sup" && nomeBate(d.nome || d.chave, S); })[0] || null;
         if (!achou) achou = grupos.filter(function(d){ return mesmoConjunto(d); }).sort(function(a, b){ return b.R.oss.length - a.R.oss.length; })[0] || null;   // o maior nivel que cabe inteiro no filtro
         // 30/11: registro gravado antes do orcamento flexivel (v3) e base nova guardada -> recalcula pela base
-        if (achou && achou.R) {   // 03/12: recalcula sempre pela base (os textos usam campos novos do calculo)
+        if (achou && achou.R && achou.R.v !== 4 && !achou.linhas) {
           var bsA = achou.nivel === "os" ? (achou.R.base ? [achou.R.base] : []) : (achou.bases || []);
           if (bsA.some(function(b){ return b && b.fx; })) { var R4 = R0.deBases(bsA, achou.nivel, achou.nome || achou.chave); if (R4) achou = Object.assign({}, achou, { R: R4 }); }
         }
-        if (achou) { mostra(achou.nivel === "dir" ? "<b>Empresa</b>" : nivelTxt(achou.nivel) + " <b>" + esc(achou.nome || achou.chave) + "</b>" + (achou.nivel !== "os" ? " · " + achou.R.nOS + " OSs" : ""), achou.R, achou.cobrar || "", mesRef); return; }
+        if (achou) { mostra(achou.nivel === "dir" ? "<b>Empresa</b>" : nivelTxt(achou.nivel) + " <b>" + esc(achou.nome || achou.chave) + "</b>" + (achou.nivel !== "os" ? " · " + achou.R.nOS + " OSs" : ""), achou.R, achou.cobrar || "", mesRef, achou); return; }
         if (!cob.length) { msg("As OSs do filtro ainda não têm resumo gravado. Ele é gerado no fechamento do mês (Aba 6)."); return; }
         var R = R0.deBases(cob.map(function(o){ return base[o]; }), "sel", cob.length + " OSs");
         var cobr = cob.length <= 3 ? cob.filter(function(o){ return porOS[o] && porOS[o].cobrar; }).map(function(o){ return o + ": " + porOS[o].cobrar; }).join(" | ") : "";
