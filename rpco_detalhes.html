@@ -7,7 +7,7 @@
 <style>
 /* Visual HTML da tabela DETALHES da pagina RPCO (RESULTADOS). Os numeros vem da medida
    _mHTML_RPCO_DETALHES pela URL; a perda da Receita Ideal vem do fluxo NPE-Ler-Perda-RI. */
-:root{--navy:#132B50;--ink:#1b2430;--muted:#6b7686;--line:#c3cbd5;--pos:#1F4E9A;--neg:#C62828;--new:#0E7C66;--newbg:#e6f4f0;--warn:#B45309;--warnbg:#FDF1DC;--ok:#1E7B3A;--okbg:#E8F5EC}
+:root{--navy:#132B50;--ink:#1b2430;--muted:#6b7686;--line:#c3cbd5;--pos:#0B3A8F;--neg:#C62828;--new:#0E7C66;--newbg:#e6f4f0;--warn:#B45309;--warnbg:#FDF1DC;--ok:#1E7B3A;--okbg:#E8F5EC}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;}
 body{position:relative;background:#B3BCC8;color:var(--ink);font:13px/1.3 "Segoe UI",system-ui,Arial,sans-serif}
@@ -17,7 +17,7 @@ body{position:relative;background:#B3BCC8;color:var(--ink);font:13px/1.3 "Segoe 
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th{background:#d9dde3;color:var(--ink);font-weight:700;font-size:14.5px;padding:3px 5px;text-align:center;white-space:nowrap;position:sticky;top:0;z-index:2}
 th:first-child{text-align:center;position:sticky;left:0;z-index:3}
-td{padding:1px 5px;height:24px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:16px;color:var(--pos)}
+td{padding:1px 5px;height:24px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:16px;color:var(--pos);font-weight:600}   /* 03/12: azul mais escuro e em 600 (usuario: mais visivel) */
 td:first-child{text-align:left;color:var(--ink);font-weight:600;font-size:14.5px;position:sticky;left:0;background:#fff;z-index:1;width:315px;max-width:315px;overflow:hidden;text-overflow:ellipsis}
 td.pc{text-align:right}   /* 26/11: % a direita como os demais numeros */
 td.n{color:var(--neg)}
@@ -27,6 +27,11 @@ td,th{border-right:1px solid var(--line)}
 td:last-child,th:last-child{border-right:none}
 th{border-bottom:1px solid var(--line)}
 td.red{}   /* acima da meta: sem fundo nem cor propria; vermelho so o negativo (td.n) */
+/* 03/12 (usuario): perda e sempre negativa -> linhas de perda em vermelho mesmo com valor positivo;
+   % de perda acima da referencia (4%) em vermelho e negrito, ate 4% vermelho sem negrito */
+tr.perda td:not(:first-child),tr.g1 td:not(:first-child),tr.g2 td:not(:first-child){color:var(--neg)}
+tr.perda td.z{color:#9aa4b2}
+td.fora{font-weight:800}
 tr.nwr td{background:#fff}
 /* 01/12: DIFERENCA PR - RECEITA IDEAL no mesmo peso das demais linhas (usuario) */
 td.ok{color:var(--ok);font-weight:700}
@@ -40,7 +45,7 @@ small.meta{color:var(--muted);font-weight:500;margin-left:4px}
 .chev{display:inline-block;width:16px;height:16px;border-radius:3px;background:var(--new);color:#fff;font-size:11px;line-height:16px;text-align:center;transition:transform 180ms cubic-bezier(.2,.8,.2,1)}
 .open .chev{transform:rotate(90deg)}
 tr.g1 td:first-child{padding-left:22px}
-tr.g2 td{font-size:14px;color:#3d5a8a}
+tr.g2 td{font-size:14px;color:#3d5a8a;font-weight:500}
 tr.g2 td:first-child{padding-left:40px;font-weight:500;color:#3d4756}
 tr.show{animation:rowIn 200ms cubic-bezier(.2,.8,.2,1) both}
 @keyframes rowIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
@@ -128,12 +133,12 @@ tr.show{animation:rowIn 200ms cubic-bezier(.2,.8,.2,1) both}
     h += linha("% ABSENTEÍSMO" + (MA !== null ? '<small class="meta">meta ' + pf.format(MA * 100) + "%</small>" : ""), "abs", "", MA);
     h += linha("% TURNOVER" + (MT !== null ? '<small class="meta">meta ' + pf.format(MT * 100) + "%</small>" : ""), "turn", "", MT);
     h += linha("% HORA EXTRA", "he");
-    h += linha("PERDAS DE RECEITA (PR)", "perda");
+    h += linha("PERDAS DE RECEITA (PR)", "perda", "perda");
     // Receita Ideal: perda do mes vinda do painel Receita Ideal
     var ri = [], soma = null;
     for (var m = 1; m <= 12; m++) { var v = RI && RI[m] !== undefined ? RI[m] : null; ri.push(v); if (v !== null) soma = (soma || 0) + v; }
     var temMot = RIM && Object.keys(RIM).length;
-    h += '<tr class="nwr"><td>' + (temMot ? '<button class="tog' + (ABERTO.__ri ? " open" : "") + '" data-g="__ri" aria-expanded="' + (ABERTO.__ri ? "true" : "false") + '"><span class="chev">▸</span>PERDA DE RECEITA (RECEITA IDEAL)</button>' : "PERDA DE RECEITA (RECEITA IDEAL)") + '</td>' + ri.map(function(v){ return cel(v, false); }).join("") + cel(soma, false, "ano") + "</tr>";
+    h += '<tr class="nwr perda"><td>' + (temMot ? '<button class="tog' + (ABERTO.__ri ? " open" : "") + '" data-g="__ri" aria-expanded="' + (ABERTO.__ri ? "true" : "false") + '"><span class="chev">▸</span>PERDA DE RECEITA (RECEITA IDEAL)</button>' : "PERDA DE RECEITA (RECEITA IDEAL)") + '</td>' + ri.map(function(v){ return cel(v, false); }).join("") + cel(soma, false, "ano") + "</tr>";
     if (temMot && ABERTO.__ri) h += linhasGrupos();
     var pr = serie("perda");
     var dif = '<tr class="nwr dif"><td>DIFERENÇA PR − RECEITA IDEAL</td>', sd = null;
@@ -147,15 +152,15 @@ tr.show{animation:rowIn 200ms cubic-bezier(.2,.8,.2,1) both}
     h += dif + "</tr>";
     // % de perda (usuario, 24/11/2026): perda da RECEITA IDEAL sobre o faturamento bruto, no lugar da perda da PR.
     // Referencia da empresa: 4%; acima disso fica em vermelho. No ano, o faturamento entra so dos meses com Receita Ideal.
-    var fat = serie("fat"), pl = '<tr><td>% PERDA S/ FATURAMENTO (RECEITA IDEAL)<small class="meta">ref. ' + pf.format(REF_PERDA * 100) + '%</small></td>', sp = 0, sf = 0, tem = false;
+    var fat = serie("fat"), pl = '<tr class="perda"><td>% PERDA S/ FATURAMENTO (RECEITA IDEAL)<small class="meta">ref. ' + pf.format(REF_PERDA * 100) + '%</small></td>', sp = 0, sf = 0, tem = false;
     for (var q = 0; q < 12; q++) {
       var pv = ri[q], fv = fat[q];
       if (pv === null || !fv) { pl += '<td class="z pc"></td>'; continue; }
       var pc = pv / fv; sp += pv; sf += fv; tem = true;
-      pl += cel(pc, true, pc > REF_PERDA ? "red" : "");
+      pl += cel(pc, true, pc > REF_PERDA ? "fora" : "");
     }
     var pa = tem && sf ? sp / sf : null;
-    pl += cel(pa, true, "ano " + (pa !== null && pa > REF_PERDA ? "red" : ""));
+    pl += cel(pa, true, "ano " + (pa !== null && pa > REF_PERDA ? "fora" : ""));
     h += pl + "</tr>";
     h += linha("HHT REAL", "hht") + linha("HHT REAL - MOD", "hhtmod") + linha("HHT PR", "hhpr") + linha("HHT PR - MOD", "hhprmod");
     document.getElementById("t").innerHTML = h + "</tbody>";

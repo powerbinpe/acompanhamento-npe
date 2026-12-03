@@ -59,6 +59,8 @@
   }
 
   function textos(R) {
+    // 03/12/2026: resumo de OS gravado com a base -> recalcula pela base (textos novos usam campos que o registro antigo nao tem)
+    if (R && R.v === 4 && R.nivel === "os" && R.base && R.base.fx && !R._rc) { try { var R2 = deBasesFx([R.base], "os", R.rotulo); if (R2) { R2.base = R.base; R2._rc = 1; if (!R2.exAv.length && R.exAv) R2.exAv = R.exAv; R = R2; } } catch (eR) {} }
     if (R && R.v === 4) return textosFx(R);
     if (!R || !R.acum) return null;
     var mb = fmt(R.margBase * 100, 1) + "%", T = {};
@@ -102,6 +104,7 @@
     var a = Math.abs(v);
     return a >= 999500 ? "R$ " + fmt(a / 1e6, 2) + " mi" : a >= 1000 ? "R$ " + fmt(Math.round(a / 1000)) + " mil" : "R$ " + fmt(Math.round(a));
   }
+  function rsks(v) { return v == null || !isFinite(v) ? "–" : (v < 0 ? "−" : "") + rsk(v); }
   function pc(v, d) { return v == null || !isFinite(v) ? "–" : fmt(v * 100, d == null ? 1 : d) + "%"; }
   function vr(v) { return v == null || !isFinite(v) ? "–" : (v >= 0 ? "+" : "−") + fmt(Math.abs(v) * 100, 0) + "%"; }
   function somaP(ps) {
@@ -127,11 +130,12 @@
     // acompanha a folha vai junto da conta que a gerou (hora extra com encargos, salario com encargos); o que passa
     // da proporcao da folha e encargo rescisorio (aviso e multa de 40% do FGTS) e entra na movimentacao de pessoal.
     var gi = {}; G.forEach(function (x) { gi[x.g] = x; });
-    var encResc = null;
+    var encResc = null, encR = null, encX = null;
     if (gi.ENP && (gi.SAL || gi.HE)) {
       var sal = gi.SAL || { c: 0, cx: 0, dv: 0 }, he = gi.HE || { c: 0, cx: 0, dv: 0 }, fx0 = sal.cx + he.cx;
       if (fx0 > 0) {
         var rE = gi.ENP.cx / fx0, perm = rE * (sal.c + he.c);
+        encX = rE; encR = sal.c + he.c > 0 ? gi.ENP.c / (sal.c + he.c) : null;
         if (gi.HE) gi.HE.dv += rE * he.dv; if (gi.SAL) gi.SAL.dv += rE * sal.dv;
         encResc = perm - gi.ENP.c;
         if (!gi.MOV) { gi.MOV = { g: "MOV", c: 0, cx: 0, dv: 0, semExec: false, pp: null }; G.push(gi.MOV); }
@@ -146,7 +150,7 @@
     if (quemDe) contra.concat(favor).forEach(function (x) { x.quem = quemDe(x.g, x.dv); });
     var gH = P.G.HE || [0, 0], gS = P.G.SAL || [0, 0];
     return { F: P.F, Fx: P.Fx, R: P.R, Rx: P.Rx, marg: P.R / P.F, mx: mx, k: k, gap: gap, E: P.E, Ex: P.Ex, fpp: fpp, fppx: fppx, cpp: cpp, cppx: cppx, efF: efF, efC: efC,
-      adm: P.adm, dem: P.dem, dEv: P.dEv || 0, pr: P.pr, heS: gS[0] ? gH[0] / gS[0] : null, heSx: gS[1] ? gH[1] / gS[1] : null, contra: contra, favor: favor };
+      encR: encR, encX: encX, adm: P.adm, dem: P.dem, dEv: P.dEv || 0, pr: P.pr, heS: gS[0] ? gH[0] / gS[0] : null, heSx: gS[1] ? gH[1] / gS[1] : null, contra: contra, favor: favor };
   }
   function deBasesFx(bases, nivel, rotulo) {
     var B = (bases || []).filter(function (b) { return b && b.fx && (b.fx.mes || b.fx.ano); }); if (!B.length) return null;
@@ -174,16 +178,23 @@
     var nome = (curto ? FX_CURTO : FX_NOME)[x.g] || x.g, why = "";
     if (nivel === "os" || !curto) {
       if (x.semExec) why = "fora do executivo";
-      else if (x.g === "HE" && P.heS != null && P.heSx != null) why = pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo" +
-        (P.exExtras ? "; o gestor informa HE e spots faturados como extras do contrato: o faturamento cresceu, mas o custo da HE passou da proporção; conferir se o preço faturado cobre o adicional e os encargos" : "");
+      else if (x.g === "HE" && P.heS != null && P.heSx != null) {
+        // 03/12/2026 (usuario): nada de "passou da proporcao" -- dizer contra o que: valores reais x executivo ajustado
+        why = "HE de " + rsk(x.c) + " contra " + rsk(x.cx * P.k) + " do executivo ajustado, mais encargos; " + pc(P.heS) + " do salário contra " + pc(P.heSx) + " no executivo";
+        if (P.exExtras) {
+          var dFh = P.fpp && P.fppx ? P.fpp / P.fppx - 1 : null;
+          why += "; o gestor informa HE e spots faturados como extras do contrato" + (dFh != null && x.pp != null ? ": por colaborador, o faturamento ficou " + vr(dFh) + " e a HE " + vr(x.pp) + " sobre o executivo (HE de " + rs(x.c / P.E) + " contra " + rs(x.cx / P.Ex) + ")" : "") + "; conferir se o preço faturado cobre o adicional e os encargos";
+        }
+      }
       else if (x.g === "MOV") {
         why = P.adm || P.dem ? fmt(P.adm) + " admissões e " + fmt(P.dem) + " demissões" + (P.dEv ? ", " + fmt(P.dEv) + " delas evitáveis (no mesmo mês o contrato admitiu igual ou mais)" : "") : "";
-        if (x.encResc != null && x.encResc <= -1000) why += (why ? "; " : "") + (P.dem ? "inclui " + rsk(x.encResc) + " de aviso e multa de 40% do FGTS acima da folha" : "encargos " + rsk(x.encResc) + " acima da proporção da folha sem demissões");
+        var encTx = P.encR != null && P.encX != null ? ", com encargos de " + pc(P.encR) + " da folha contra " + pc(P.encX) + " no executivo" : "";
+        if (x.encResc != null && x.encResc <= -1000) why += (why ? "; " : "") + (P.dem ? "inclui " + rsk(x.encResc) + " de aviso e multa de 40% do FGTS" + encTx : "encargos " + rsk(x.encResc) + " acima do executivo sem demissões" + encTx);
       }
       else if (x.g === "IMP" && P.F && P.Fx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
-      else if (x.pp != null && x.pp > 2) why = "o executivo previa só " + rsk(x.cx);
+      else if (x.pp != null && x.pp > 2) why = "custou " + rsk(x.c) + "; o executivo previa só " + rsk(x.cx);
       // contas de pessoas: por colaborador; as demais: peso sobre o faturamento (a mesma base da correcao)
-      else if ((x.g === "BEN" || x.g === "ALO") && x.pp != null && x.pp > 0) why = "custo por colaborador " + vr(x.pp) + " sobre o executivo";
+      else if ((x.g === "BEN" || x.g === "ALO") && x.pp != null && x.pp > 0) why = rs(x.c / P.E) + " por colaborador contra " + rs(x.cx / P.Ex) + " no executivo (" + vr(x.pp) + ")";
       else if (P.F && P.Fx && x.cx) why = pc(x.c / P.F) + " do faturamento contra " + pc(x.cx / P.Fx) + " no executivo";
       if (x.g === "ALO" && (P.adm || 0) >= 10 && nivel === "os") why += (why ? ", " : "") + fmt(P.adm) + " admissões";
     }
@@ -194,21 +205,22 @@
   function linhasPeriodo(P, nivel, rot, curto) {
     if (!P) return [];
     var L = [];
+    // 03/12/2026 (usuario): toda comparacao diz a referencia e os dois valores. A meta e a margem do executivo sobre o
+    // faturamento real; por colaborador, o custo que essa margem permite; por conta, o executivo ajustado ao faturamento.
+    var ehAno = rot.indexOf("Ano") === 0, porC = ehAno ? "por colaborador/mês" : "por colaborador";
     var abaixo = P.gap < -1000 ? rsk(P.gap) + " abaixo da meta" : P.gap > 1000 ? rsk(P.gap) + " acima da meta" : "na meta";
-    L.push(rot + ": margem " + pc(P.marg) + " contra " + pc(P.mx) + " do executivo, " + abaixo + ".");
+    L.push(rot + ": margem " + pc(P.marg) + " contra " + pc(P.mx) + " do executivo. Meta = " + pc(P.mx) + " sobre o faturamento real de " + rsk(P.F) + " = " + rsks(P.F * P.mx) + "; resultado " + rsks(P.R) + ", " + abaixo + ".");
     if (P.exLinha) L.push(P.exLinha);
-    var ind = [];
-    if (P.E && P.Ex) {
-      var dE = P.E / P.Ex - 1, dF = P.fpp && P.fppx ? P.fpp / P.fppx - 1 : null, dC = P.cpp && P.cppx ? P.cpp / P.cppx - 1 : null;
-      var efetTxt = Math.abs(dE) >= 0.05 ? "efetivo " + vr(dE) + " sobre o executivo" : "efetivo no executivo";
-      if (dF != null && dE >= 0.05) efetTxt += dF >= -0.02 ? ", coberto pelo faturamento (faturamento por colaborador " + vr(dF) + ")" : ", acima do que o faturamento paga (faturamento por colaborador " + vr(dF) + ")";
-      else if (dF != null) efetTxt += "; faturamento por colaborador " + vr(dF);
-      ind.push(efetTxt);
-      if (dC != null) ind.push("custo por colaborador " + vr(dC));
+    if (P.E && P.Ex && P.fpp && P.fppx && P.cpp != null && P.cppx != null) {
+      var dE = P.E / P.Ex - 1, cMeta = P.fpp * (1 - P.mx), dM = P.cpp - cMeta;
+      L.push((ehAno ? "Efetivo " + vr(dE) + " sobre o executivo. " : "Efetivo " + fmt(P.E) + " contra " + fmt(P.Ex) + " do executivo (" + vr(dE) + "). ") +
+        "Faturamento " + porC + " " + rs(P.fpp) + " contra " + rs(P.fppx) + " do executivo (" + vr(P.fpp / P.fppx - 1) + "); custo " + porC + " " + rs(P.cpp) + " contra " + rs(P.cppx) + " (" + vr(P.cpp / P.cppx - 1) + "). " +
+        "Para a margem do executivo, o custo " + porC + " pode ser até " + rs(cMeta) + " (" + pc(1 - P.mx) + " do faturamento " + porC + "): " +
+        (Math.abs(dM) < 1 ? "ficou na meta." : "ficou " + rs(Math.abs(dM)) + (dM > 0 ? " acima." : " abaixo.")));
     }
-    if (ind.length) L.push(ind.join("; ").replace(/^./, function (c) { return c.toUpperCase(); }) + ".");
-    if (P.gap < -1000 && P.contra.length) L.push("Causas: " + P.contra.map(function (x) { return causaTxt(x, P, nivel, curto); }).join("; ") + "." + (P.favor.length ? " A favor: " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv) + (x.quem && x.quem.length && nivel !== "os" ? " (" + x.quem.map(function (z) { return z[0]; }).join(", ") + ")" : ""); }).join("; ") + "." : ""));
-    else if (P.favor.length) L.push("Contas abaixo do executivo corrigido: " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") + (P.contra.length ? "; acima: " + P.contra.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") : "") + ".");
+    var ajuste = P.k ? " (executivo ajustado = conta do executivo × " + fmt(P.k, 2) + ", o faturamento real ÷ o do executivo)" : "";
+    if (P.gap < -1000 && P.contra.length) L.push("Causas" + ajuste + ": " + P.contra.map(function (x) { return causaTxt(x, P, nivel, curto); }).join("; ") + "." + (P.favor.length ? " A favor: " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv) + (x.quem && x.quem.length && nivel !== "os" ? " (" + x.quem.map(function (z) { return z[0]; }).join(", ") + ")" : ""); }).join("; ") + "." : ""));
+    else if (P.favor.length) L.push("Contas abaixo do executivo ajustado" + ajuste + ": " + P.favor.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") + (P.contra.length ? "; acima: " + P.contra.map(function (x) { return (FX_CURTO[x.g] || x.g) + " " + rsk(x.dv); }).join("; ") : "") + ".");
     if (P.pr >= 1000) L.push("Perda de receita " + rsk(P.pr) + (rot.indexOf("Ano") === 0 ? " no ano." : " no mês."));
     return L;
   }

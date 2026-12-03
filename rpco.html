@@ -11,7 +11,7 @@
    Medidas em unidades da pagina do Power BI (2560 x 1440): o visual mostra a pagina nesse tamanho. */
 :root{
   --navy:#132B50; --bar:#d9dde3; --ink:#1b2430; --muted:#6b7686; --line:#c3cbd5;
-  --pos:#1F4E9A; --neg:#C62828; --frame:#c9d1db;
+  --pos:#0B3A8F; --neg:#C62828; --frame:#c9d1db;
   --pg:#B3BCC8; --ref:#0E7C66; --con:#1F4E9A; --rec:#B45309; --cri:#C62828; --sem:#9aa4b2;
 }
 *{box-sizing:border-box}
@@ -44,7 +44,7 @@ body{position:relative;background:var(--pg);color:var(--ink);font:14px/1.35 "Seg
 /* tabelas */
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th{background:var(--bar);color:var(--ink);font-weight:700;font-size:14.5px;padding:3px 6px;text-align:center;white-space:nowrap;position:sticky;top:0;z-index:1}
-td{padding:1px 6px;height:24px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:16px;color:var(--pos)}
+td{padding:1px 6px;height:24px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:16px;color:var(--pos);font-weight:600}   /* 03/12: azul mais escuro e em 600 (usuario: mais visivel) */
 td:first-child{text-align:left;color:var(--ink);font-weight:600;font-size:14.5px}
 td.pc{text-align:right}   /* 26/11: % a direita como os demais numeros (cabecalho segue centralizado) */
 td.z{color:#9aa4b2}
@@ -56,14 +56,10 @@ th{border-bottom:1px solid var(--line)}
 .np .k div+div{border-left:1px solid var(--line)}
 td.k{color:var(--ink)}
 tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;position:sticky;bottom:0;background:#fff}
-#tMes td,#tMes th{padding:1px 5px;font-size:15px}
-#tMes td:first-child{font-size:14.5px}
-#tMes td{height:23px}
-#tAno td{height:22px}
-/* 01/12: Ano a Ano com fonte maior (as colunas tinham sobra) */
-#tAno th{font-size:15px;line-height:20px;padding:1px 6px}
-#tAno td{font-size:18px;line-height:19px;height:20px;padding:0 6px}   /* a altura (11 linhas) e o limite: linha justa para a fonte crescer sem o caber() encolher */
-#tAno td:first-child{font-size:17px}
+/* 03/12 (usuario): Mes a Mes e Ano a Ano na mesma fonte e altura de linha dos Detalhes (td 16 / descricao 14,5 / linha 24);
+   mes como JAN/26 para sobrar largura. O Ano a Ano tinha fonte 18 em linha de 20 (linha encostando na letra). */
+#tMes td,#tMes th,#tAno td,#tAno th{padding:1px 5px}
+#tMes td{height:22px;line-height:20px}   /* 14 linhas na altura da caixa sem encolher a fonte */
 /* 01/12: Estagio e Negocio sem barra para os lados: colunas fixas na largura da caixa, QUANT. estreita */
 .sm{overflow-x:hidden!important;overflow-y:auto}
 .sm table{table-layout:fixed;width:100%}
@@ -100,7 +96,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-12-02_1730"></script>
+<script src="resumo_rpco.js?v=2026-12-03_2330"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -188,7 +184,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
     for (var i = 0; i < 12; i++) {
       var tem = cols.some(function(c){ return (D[c[0]] || [])[i] !== null && (D[c[0]] || [])[i] !== undefined; });
       if (!tem) continue;
-      h += "<tr><td>" + MESES[i] + "/" + ANO + "</td>" + cols.map(function(c){ return cel((D[c[0]] || [])[i], !!PCT[c[0]]); }).join("") + "</tr>";
+      h += "<tr><td>" + MESES[i] + "/" + String(ANO).slice(2) + "</td>" + cols.map(function(c){ return cel((D[c[0]] || [])[i], !!PCT[c[0]]); }).join("") + "</tr>";
     }
     h += '<tr class="tot"><td>Total</td>' + cols.map(function(c){ return cel((D[c[0]] || [])[12], !!PCT[c[0]]); }).join("") + "</tr></tbody></table>";
     app.innerHTML = '<div class="bar" style="top:0">MÊS A MÊS</div><div class="box" style="left:0;right:0;top:29px;bottom:0">' + h + "</div>";
@@ -302,7 +298,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         if (!achou && S && !G) achou = grupos.filter(function(d){ return d.nivel === "sup" && nomeBate(d.nome || d.chave, S); })[0] || null;
         if (!achou) achou = grupos.filter(function(d){ return mesmoConjunto(d); }).sort(function(a, b){ return b.R.oss.length - a.R.oss.length; })[0] || null;   // o maior nivel que cabe inteiro no filtro
         // 30/11: registro gravado antes do orcamento flexivel (v3) e base nova guardada -> recalcula pela base
-        if (achou && achou.R && achou.R.v !== 4) {
+        if (achou && achou.R) {   // 03/12: recalcula sempre pela base (os textos usam campos novos do calculo)
           var bsA = achou.nivel === "os" ? (achou.R.base ? [achou.R.base] : []) : (achou.bases || []);
           if (bsA.some(function(b){ return b && b.fx; })) { var R4 = R0.deBases(bsA, achou.nivel, achou.nome || achou.chave); if (R4) achou = Object.assign({}, achou, { R: R4 }); }
         }
