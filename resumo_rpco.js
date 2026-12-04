@@ -410,7 +410,7 @@
     // contrato: so quando ha valores fora do ano (CD na CTT ou PARADA); o ano sozinho pode acusar um resultado falso
     var contrato = function (o) {
       var c = o.ct; if (!c || !(c.tp === "CD" || o.neg === "PARADA")) return null;
-      if (Math.abs(c.fAnt) + Math.abs(c.rAnt) + Math.abs(c.fDep) + Math.abs(c.rDep) < 10000) return null;
+      if (Math.abs(c.fAnt) + Math.abs(c.fDep) < 100000 && Math.abs(c.rAnt) + Math.abs(c.rDep) < 100000) return null;   // fora do ano irrisorio: o ano ja e o contrato
       return { tp: c.tp, fAnt: c.fAnt, rAnt: c.rAnt, fDep: c.fDep, rDep: c.rDep, fT: c.fAnt + o.fa + c.fDep, rT: c.rAnt + o.ra + c.rDep };
     };
     var L = Object.keys(OS).map(function (k) { return OS[k]; }).filter(function (o) { return NEG_EMP.indexOf(o.neg) >= 0; });
