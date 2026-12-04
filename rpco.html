@@ -296,7 +296,9 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         function nivelTxt(n){ return n === "ger" ? "Gerência" : n === "sup" ? "Superintendência" : n === "dir" ? "Empresa" : "OS"; }
         var grupos = doMes.filter(function(d){ return d.nivel !== "os" && d.R; });
         var achou = null;
-        if (SEL.length === 1 || cob.length === 1) { var o1 = cob[0] || SEL[0]; achou = porOS[o1] || null; if (!achou && base[o1]) { mostra("OS <b>" + esc(base[o1].nome || o1) + "</b>", R0.deBases([base[o1]], "os", base[o1].nome), "", mesRef); return; } }
+        // 03/12/2026 (usuario): a RPCO segue sempre o texto da Aba 6, do nivel que o filtro escolhe (OS, Gerencia,
+        // Superintendencia ou Empresa). Nada de somar books na pagina: filtro que nao e um nivel mostra o aviso.
+        if (SEL.length === 1 || cob.length === 1) { var o1 = cob[0] || SEL[0]; achou = porOS[o1] || null; if (!achou) { msg("A OS " + o1 + " não tem resumo gravado na Aba 6 para " + MESES[mesRef - 1].toLowerCase() + "/" + ANO + ". Ele é gravado quando o book da OS é gerado."); return; } }
         if (!achou && G) achou = grupos.filter(function(d){ return d.nivel === "ger" && nomeBate(d.nome || d.chave, G); })[0] || null;
         if (!achou && S && !G) achou = grupos.filter(function(d){ return d.nivel === "sup" && nomeBate(d.nome || d.chave, S); })[0] || null;
         if (!achou) achou = grupos.filter(function(d){ return mesmoConjunto(d); }).sort(function(a, b){ return b.R.oss.length - a.R.oss.length; })[0] || null;   // o maior nivel que cabe inteiro no filtro
@@ -306,10 +308,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
           if (bsA.some(function(b){ return b && b.fx; })) { var R4 = R0.deBases(bsA, achou.nivel, achou.nome || achou.chave); if (R4) achou = Object.assign({}, achou, { R: R4 }); }
         }
         if (achou) { mostra(achou.nivel === "dir" ? "<b>Empresa</b>" : nivelTxt(achou.nivel) + " <b>" + esc(achou.nome || achou.chave) + "</b>" + (achou.nivel !== "os" ? " · " + achou.R.nOS + " OSs" : ""), achou.R, achou.cobrar || "", mesRef, achou); return; }
-        if (!cob.length) { msg("As OSs do filtro ainda não têm resumo gravado. Ele é gerado no fechamento do mês (Aba 6)."); return; }
-        var R = R0.deBases(cob.map(function(o){ return base[o]; }), "sel", cob.length + " OSs");
-        var cobr = cob.length <= 3 ? cob.filter(function(o){ return porOS[o] && porOS[o].cobrar; }).map(function(o){ return o + ": " + porOS[o].cobrar; }).join(" | ") : "";
-        mostra("Seleção de <b>" + cob.length + " OSs</b>" + (cob.length < SEL.length ? " (" + (SEL.length - cob.length) + " sem resumo gravado)" : ""), R, cobr, mesRef);
+        msg("O filtro não corresponde a uma OS, gerência, superintendência ou à empresa inteira. Selecione um desses níveis para ver o resumo da Aba 6.");
       })
       .catch(function(e){ msg("Não consegui ler o resumo (" + e.message + ")."); });
   }

@@ -3579,7 +3579,9 @@
         var mapaP = Object.assign({}, mapaOS), semConf = [];
         await Promise.all(gr0.oss.map(async function (c) { var k = String(c).toUpperCase(), r = mapaOS[k]; if (!r || !r.d || !(r.d.v >= 2)) return;
           var dv = await conferirAba1(r.d); if (dv === null) { semConf.push(k); return; } if (dv.length) mapaP[k] = Object.assign({}, r, { d: aplicarAba1(r.d, dv) }); }));
-        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); }
+        // 03/12/2026 (usuario): o resumo para a RPCO do grupo (o mesmo texto que vai para a pagina RPCO) no topo da pauta
+        var rsG = reg && reg.d && reg.d.resumo ? resumoHTML(reg.d.resumo, (reg.d.txt || {}).cobrar || "", "", reg.d.ano) : "";
+        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + (rsG ? '<article class="rl" style="margin-bottom:18px">' + rsG + "</article>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); }
       catch (e) { var c4 = el("bkConteudo"); if (c4) c4.innerHTML = '<p class="bk-vazio">Não consegui montar a pauta: ' + esc(e.message || e) + "</p>"; }
       return;
     }
