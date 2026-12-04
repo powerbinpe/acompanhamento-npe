@@ -427,11 +427,17 @@
       if (z.meta) {
         var cods = {}; oss.forEach(function (o) { cods[o.os] = o; });
         Object.keys(mOS).forEach(function (c) { if (!cods[c] && (mOS[c].neg === n) && !OS[c]) cods[c] = { os: c, neg: n, fa: 0, ra: 0, dA: 0, dM: 0, dR: 0, semFc: true, rp: 0, fp: 0 }; });
+        // 04/12/2026 (usuario): na apuracao de metas so entram OSs NOVAS, ATIVAS e ATUAIS (Status ATIVO/ATUAL na CTT).
+        // Encerrada (ex.: P01100, faturou em 2025 e em 2026 so entrou custo) fica fora dos motivos; o resultado dela
+        // continua no total do negocio, numa linha propria.
+        var apurada = function (c) { var i = INFO[c]; return !i || !i.completo || /^(ATIVO|ATUAL)$/.test(i.st); };
         var its = Object.keys(cods).map(function (c) { return itemOS(cods[c], mOS[c] && (cods[c].neg === n) ? mOS[c] : null); });
+        var encs = its.filter(function (i) { return !apurada(i.os); }), encR = 0, encM = 0; encs.forEach(function (i) { encR += i.ra; encM += i.metaR || 0; });
+        its = its.filter(function (i) { return apurada(i.os); });
         var com = its.filter(function (i) { return i.metaR != null; }), sem = its.filter(function (i) { return i.metaR == null; });
         var cm = { ra: 0, r: 0, fa: 0, f: 0 }; com.forEach(function (i) { cm.ra += i.ra; cm.r += i.metaR; cm.fa += i.fa; cm.f += i.metaF; });
         var sm = 0; sem.forEach(function (i) { sm += i.ra; });
-        z.vm = { gap: A.ra - z.meta.r, gapF: A.fa - z.meta.f, com: com.length ? cm : null, semMeta: sm, prosp: com.length ? z.meta.r - cm.r : null,
+        z.vm = { gap: A.ra - z.meta.r, gapF: A.fa - z.meta.f, com: com.length ? cm : null, semMeta: sm, prosp: com.length ? z.meta.r - cm.r - encM : null, enc: encs.length ? { ra: encR, meta: encM, n: encs.length } : null,
           pesaram: com.length ? its.filter(function (i) { return i.d <= -300000; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3) : [],
           ajudaram: com.length ? its.filter(function (i) { return i.d >= 300000; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3) : [] };
       }

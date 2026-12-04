@@ -3426,7 +3426,7 @@
       L.push("NEGÓCIO " + z.neg + ": ano faturamento " + rs(A.fa) + " x FCST anterior " + rs(A.fp) + (z.meta ? " x meta " + rs(z.meta.f) : " (sem meta do negócio)") + " | resultado " + rs(A.ra) + " x FCST anterior " + rs(A.rp) + (z.meta ? " x meta " + rs(z.meta.r) : "") + " | margem " + mg(A.ra, A.fa) + (z.meta ? " x meta " + mg(z.meta.r, z.meta.f) : "") + ". " + MESF[mes] + ": resultado " + rs(A.rm) + " x FCST " + rs(A.rmp) + ".");
       if (z.vm) {
         var vm = z.vm;
-        if (vm.com) L.push("  contra a meta: OSs com meta " + rs(vm.com.ra) + " x " + rs(vm.com.r) + "; OSs sem meta " + rs(vm.semMeta) + "; parte da meta que não está em OS (prospecção que não virou OS) " + rs(vm.prosp) + ".");
+        if (vm.com) L.push("  contra a meta (só OSs novas, ativas e atuais entram na apuração): OSs com meta " + rs(vm.com.ra) + " x " + rs(vm.com.r) + "; OSs sem meta " + rs(vm.semMeta) + (vm.enc ? "; OSs encerradas, fora da apuração de metas e que não são motivo, resultado " + rs(vm.enc.ra) + (vm.enc.meta ? " x meta " + rs(vm.enc.meta) : "") : "") + "; parte da meta que não está em OS (prospecção que não virou OS) " + rs(vm.prosp) + ".");
         else L.push("  meta só no negócio (sem meta por OS).");
         if (vm.pesaram.length) L.push("  pesaram contra a meta: " + vm.pesaram.map(function (i) { return i.nome + " resultado " + rs(i.ra) + (i.metaR != null ? " x meta " + rs(i.metaR) + ", faturamento " + rs(i.fa) + " x " + rs(i.metaF) : " sem meta, faturamento " + rs(i.fa)); }).join("; ") + ".");
         if (vm.ajudaram.length) L.push("  ajudaram: " + vm.ajudaram.map(function (i) { return i.nome + " " + rs(i.ra) + (i.metaR != null ? " x meta " + rs(i.metaR) : " sem meta"); }).join("; ") + ".");
@@ -3495,7 +3495,7 @@
     E.N.forEach(function (z) {
       var corpo = par(t.negocios && t.negocios[z.neg]), vm = z.vm;
       if (vm && (vm.pesaram.length || vm.ajudaram.length)) {
-        var dec = vm.com ? "OSs com meta " + moeda(vm.com.ra) + " contra " + moeda(vm.com.r) + " · OSs sem meta " + moeda(vm.semMeta) + " · meta que não está em OS (prospecção que não virou OS) " + moeda(vm.prosp) : "";
+        var dec = vm.com ? "Só OSs novas, ativas e atuais entram na apuração. OSs com meta " + moeda(vm.com.ra) + " contra " + moeda(vm.com.r) + " · OSs sem meta " + moeda(vm.semMeta) + (vm.enc ? " · OSs encerradas, fora da apuração de metas, " + moeda(vm.enc.ra) + (vm.enc.meta ? " contra " + moeda(vm.enc.meta) : "") : "") + " · meta que não está em OS (prospecção que não virou OS) " + moeda(vm.prosp) : "";
         corpo += figura("Contra a meta: as OSs que mais pesaram e mais ajudaram · " + z.neg, "resultado do ano " + moeda(z.A.ra) + " contra a meta de " + moeda(z.meta.r),
           tab(["OS", "Resultado do ano", "Meta", "Faturamento do ano", "Faturamento da meta", "Diferença"], vm.pesaram.concat(vm.ajudaram).map(function (i) {
             return "<tr><td>" + esc(i.nome) + "</td><td>" + moeda(i.ra) + "</td><td>" + (i.metaR != null ? moeda(i.metaR) : "sem meta") + "</td><td>" + moeda(i.fa) + "</td><td>" + (i.metaR != null ? moeda(i.metaF) : "–") + "</td>" + dif(i.d) + "</tr>";
