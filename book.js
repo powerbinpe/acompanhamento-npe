@@ -713,7 +713,9 @@
     // 03/12/2026 (usuario): a RPCO mostra o texto que a Aba 6 gerou, sem recalcular nada na pagina -> grava as linhas prontas
     var linhasTxt = resumoLinhas(R), cobrarTxt = cobrar || "";
     try { if (window.NPE_RESUMO && window.NPE_RESUMO.cobrarExec) cobrarTxt = window.NPE_RESUMO.cobrarExec(R, cobrar || "", (meta && meta.ano) || 0); } catch (eC) {}
-    var dados = Object.assign({ nivel: nivel, chave: k, R: R, cobrar: cobrar || "", linhas: linhasTxt, cobrarTxt: cobrarTxt, em: new Date().toISOString() }, meta || {});
+    // 04/12/2026 (usuario): grava tambem o resumo simples (blocos), que e o que a RPCO mostra
+    var blocos = null; try { blocos = window.NPE_RESUMO && window.NPE_RESUMO.simples ? window.NPE_RESUMO.simples(R, cobrarTxt) : null; } catch (eB) {}
+    var dados = Object.assign({ nivel: nivel, chave: k, R: R, cobrar: cobrar || "", linhas: linhasTxt, cobrarTxt: cobrarTxt, blocos: blocos, em: new Date().toISOString() }, meta || {});
     var corpo = JSON.stringify(dados);
     if (corpo.length > 60000 && dados.bases) { delete dados.bases; corpo = JSON.stringify(dados); }
     var r = await fetch(window.FLOW_GRAVAR_SNAPSHOT_URL, { method: "POST", headers: { "Content-Type": "application/json" },

@@ -91,12 +91,13 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 .rs ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
 .rs li{font-size:16px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}   /* 01/12: mesmo tamanho da fonte dos Detalhes, sem encolher */
 .rs li b{color:var(--navy)}
-.rs .pill{font-weight:700;color:var(--ink)}   /* leitura da projecao em texto simples: sem fundo nem cor */
+.rs .pill{font-weight:700;color:var(--ink)}
+.rs .rsb{font-size:16px;line-height:1.35;color:var(--ink)}.rs .rsb ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}.rs .rsb div{color:var(--navy);font-size:16px}.rs .rsb p{font-size:14px;color:var(--muted)}   /* 04/12: resumo simples (titulos Mes/Ano, itens numerados no Cobrar, rodape) */   /* leitura da projecao em texto simples: sem fundo nem cor */
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-12-04_0030"></script>
+<script src="resumo_rpco.js?v=2026-12-04_1200"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -263,6 +264,8 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
     // 03/12/2026 (usuario): o resumo vem pronto do book (Aba 6); a pagina so mostra o texto gravado (linhas/cobrarTxt).
     // Registro antigo sem as linhas: monta pelo calculo gravado. Selecao que nao e um nivel: soma os books das OSs.
     function mostra(rotulo, R, cobrar, mes, pronto){
+      // 04/12/2026 (usuario): resumo simples gravado pelo book (blocos); registro antigo cai no texto detalhado
+      if (pronto && pronto.blocos && pronto.blocos.length && R0.blocosHTML) { el.innerHTML = '<div class="rsi"><div class="lv">' + rotulo + (mes ? " · fechamento de " + MESES[mes - 1].toLowerCase() + "/" + ANO : "") + '</div><div class="rsb">' + R0.blocosHTML(pronto.blocos) + "</div></div>"; return; }
       var T = pronto && pronto.linhas && pronto.linhas.length ? { l: pronto.linhas } : R0.textos(R); if (!T) { msg("Sem dados para o resumo."); return; }
       if (pronto && pronto.linhas && pronto.linhas.length) cobrar = pronto.cobrarTxt != null ? pronto.cobrarTxt : cobrar;
       else if (R0.cobrarExec) cobrar = R0.cobrarExec(R, cobrar, +ANO);   // 02/12: executivo desatualizado com prazo

@@ -259,6 +259,87 @@
     return T;
   }
 
+  // 04/12/2026 (usuario aprovou o modelo da gerencia do Anderson): resumo SIMPLES para a RPCO e o book -- conclusao
+  // primeiro, sem contas nem fatores, "esperado" = executivo corrigido pelo faturamento real. O bloco detalhado
+  // (linhas) continua so no pedido da IA. Blocos: h = titulo, li = item, sub = subitem do item anterior,
+  // ol = item numerado, nota = rodape. **texto** = negrito.
+  var FX_SIMPLES = Object.assign({}, FX_CURTO, { ALO: "hospedagem, refeições e transporte", HE: "horas extras", MOV: "demissões e rescisões", SAL: "salário base" });
+  function eLista(a) { return a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1]; }
+  function quemS(x) { return x.quem && x.quem.length ? eLista(x.quem.map(function (z) { return z[0]; })) : ""; }
+  function exSimples(R) {
+    var L = exLista(R); if (!L.length) return "";
+    if (R.nivel === "os" && L.length === 1) {
+      var x = L[0], seg = x.m ? " Segundo o gestor: " + x.m.replace(/\.$/, "") + "." : "";
+      if (x.c === "EXTRAS") return "**Executivo:** a diferença vem de extras previstos no contrato (ponto positivo)." + seg;
+      if (x.c === "REVISAO") return (/reajust|reonera/i.test(x.m) ? "**Executivo:** o executivo não previu reajuste/reoneração; parte da distância até a meta vem do executivo, não da gestão." : "**Executivo:** precisa de revisão; não reflete o escopo atual.") + seg;
+      return "**Executivo:** o gestor não explicou a diferença para o executivo.";
+    }
+    var g = { EXTRAS: [], REVISAO: [], SEM_EXPLICACAO: [] };
+    L.forEach(function (x) { (g[x.c] = g[x.c] || []).push(x.os); });
+    var lst = function (a) { return a.length > 6 ? a.slice(0, 6).join(", ") + " e mais " + (a.length - 6) : eLista(a); };
+    var p = [];
+    if (g.REVISAO.length) p.push("precisa de revisão em " + lst(g.REVISAO) + ".");
+    if (g.EXTRAS.length) p.push((g.EXTRAS.length === 1 ? "Na " : "Em ") + lst(g.EXTRAS) + ", a diferença vem de extras previstos no contrato.");
+    if (g.SEM_EXPLICACAO.length) p.push("Sem explicação do gestor: " + lst(g.SEM_EXPLICACAO) + ".");
+    if (!p.length) return "";
+    return "**Executivo:** " + p.join(" ");
+  }
+  function simplesPeriodo(P, R, rot, ehAno) {
+    if (!P) return [];
+    var B = [{ t: "h", x: rot }], nv = R.nivel;
+    var rel = pc(P.marg) === pc(P.mx) ? "igual à margem do executivo" : (P.marg < P.mx ? "abaixo dos " : "acima dos ") + pc(P.mx) + " do executivo";
+    var cmp = " (resultado de " + rsks(P.R) + " contra a meta de " + rsks(P.F * P.mx) + ").";
+    var gapT = P.gap < -1000 ? "Faltaram **" + rsk(P.gap) + "** para a meta" + cmp : P.gap > 1000 ? "**" + rsk(P.gap) + " acima** da meta" + cmp : "Ficou na meta" + cmp;
+    B.push({ t: "li", x: "**Resultado:** margem de " + pc(P.marg) + ", " + rel + ". " + gapT });
+    if (!ehAno && P.E && P.Ex) {
+      var dF = P.fpp && P.fppx ? P.fpp / P.fppx - 1 : null, dC = P.cpp != null && P.cppx ? P.cpp / P.cppx - 1 : null;
+      var pp = dF == null || dC == null ? "" : (Math.abs(dF) <= 0.05 && Math.abs(dC) <= 0.05 ? " O faturamento e o custo por pessoa ficaram próximos do executivo." : " Por pessoa, o faturamento ficou " + vr(dF) + " e o custo " + vr(dC) + " em relação ao executivo.");
+      B.push({ t: "li", x: "**Efetivo:** " + fmt(P.E) + " pessoas contra " + fmt(P.Ex) + " do executivo (" + vr(P.E / P.Ex - 1) + ")." + pp });
+    }
+    var nome = function (x) { return FX_SIMPLES[x.g] || x.g; };
+    if (ehAno) {
+      if (P.contra.length) B.push({ t: "li", x: "**Acima do esperado:** " + eLista(P.contra.map(function (x) { return nome(x) + " " + rsk(x.dv); })) + "." });
+      if (P.favor.length) B.push({ t: "li", x: "**Abaixo do esperado:** " + eLista(P.favor.map(function (x) { return nome(x) + " " + rsk(x.dv); })) + "." });
+    } else {
+      if (P.contra.length) {
+        B.push({ t: "li", x: "**O que pesou** (acima do esperado):" });
+        P.contra.forEach(function (x) {
+          var q = nv === "os" ? "" : quemS(x), ex = "";
+          if (x.g === "MOV" && P.dem) ex = " Foram " + fmt(P.dem) + " demissões" + (P.dEv ? "; " + fmt(P.dEv) + (nv === "os" ? " com a OS admitindo no mesmo mês" : " em OSs que também admitiram no mesmo mês") : "") + ".";
+          B.push({ t: "sub", x: nome(x) + " **" + rsk(x.dv) + "**" + (x.semExec ? " (não estava no executivo)" : "") + (q ? ": " + q : "") + "." + ex });
+        });
+      }
+      if (P.favor.length) B.push({ t: "li", x: "**O que ajudou** (abaixo do esperado): " + eLista(P.favor.map(function (x) { return nome(x) + " **" + rsk(x.dv) + "**"; })) + "." });
+    }
+    if (P.pr >= 1000) B.push({ t: "li", x: "**Perda de receita:** " + rsk(P.pr) + "." });
+    if (ehAno) { var e = exSimples(R); if (e) B.push({ t: "li", x: e }); }
+    return B;
+  }
+  function simples(R, cobrarTxt) {
+    if (!R || R.v !== 4) return null;
+    var MESX = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+    var B = simplesPeriodo(R.mes, R, MESX[R.m] || "Mês", false).concat(simplesPeriodo(R.ano, R, "Ano (realizado + projetado até dezembro)", true));
+    var itens = String(cobrarTxt || "").split(/;\s*/).map(function (s) { return s.trim().replace(/\.$/, "").replace(/executivo ajustado/g, "esperado"); }).filter(Boolean);
+    if (itens.length) { B.push({ t: "h", x: "O que cobrar" }); itens.forEach(function (s) { B.push({ t: "ol", x: s.charAt(0).toUpperCase() + s.slice(1) + "." }); }); }
+    B.push({ t: "nota", x: "Esperado = o custo do executivo corrigido pelo faturamento que de fato aconteceu. Se faturou mais que o executivo, o custo esperado sobe na mesma medida." });
+    return B;
+  }
+  function blocosHTML(B) {
+    var neg = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }, h = "", aberto = "", liAberto = false, subAberto = false;
+    function fechaSub() { if (subAberto) { h += "</ul>"; subAberto = false; } }
+    function fechaLi() { fechaSub(); if (liAberto) { h += "</li>"; liAberto = false; } }
+    function fechaLista() { fechaLi(); if (aberto) { h += "</" + aberto + ">"; aberto = ""; } }
+    function abre(tag) { if (aberto !== tag) { fechaLista(); h += "<" + tag + ' style="margin:0 0 2px;padding-left:22px">'; aberto = tag; } }
+    (B || []).forEach(function (b) {
+      if (b.t === "h") { fechaLista(); h += '<div style="font-weight:700;margin:8px 0 2px">' + neg(b.x) + "</div>"; }
+      else if (b.t === "li" || b.t === "ol") { abre(b.t === "ol" ? "ol" : "ul"); fechaLi(); h += "<li>" + neg(b.x); liAberto = true; }
+      else if (b.t === "sub") { if (!liAberto) { abre("ul"); h += "<li>"; liAberto = true; } if (!subAberto) { h += '<ul style="margin:2px 0;padding-left:20px">'; subAberto = true; } h += "<li>" + neg(b.x) + "</li>"; }
+      else if (b.t === "nota") { fechaLista(); h += '<p style="margin:8px 0 0;font-style:italic;opacity:.85">' + neg(b.x) + "</p>"; }
+    });
+    fechaLista();
+    return h;
+  }
+
   function linhas(R) { var T = textos(R); return T ? T.l : []; }
   // 02/12/2026 (usuario/Celso): executivo desatualizado (leitura do comentario do gestor = REVISAO) entra no Cobrar,
   // com prazo ate o proximo fechamento. Acrescenta ao texto da IA, nao substitui.
@@ -270,17 +351,20 @@
     var MX = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     var m = mm >= 12 ? 1 : mm + 1, a = aa ? (mm >= 12 ? aa + 1 : aa) : 0;
     var oss = L.map(function (x) { return x.os; }).filter(Boolean);
-    var item = "Revisar o executivo" + (R.nivel === "os" || !oss.length ? "" : " de " + (oss.length > 6 ? oss.slice(0, 6).join(", ") + " e mais " + (oss.length - 6) : oss.join(", "))) + " até o fechamento de " + MX[m] + (a ? "/" + a : "");
+    var item = "Revisar o executivo" + (R.nivel === "os" || !oss.length ? "" : " de " + (oss.length > 6 ? oss.slice(0, 6).join(", ") + " e mais " + (oss.length - 6) : eLista(oss))) + " até o fechamento de " + MX[m] + (a ? "/" + a : "");
     return item + (cobrar ? "; " + cobrar : "");
   }
   function html(R, cobrar, titulo, ano) {
-    var T = textos(R); if (!T) return "";
+    if (!R) return "";
     cobrar = cobrarExec(R, cobrar, ano);
-    // leitura da projecao em texto simples (negrito), sem etiqueta colorida (26/11/2026)
-    var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
-    return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || (R.v === 4 ? "Resumo para a RPCO · margem contra o executivo" : "Resumo para a RPCO · custo por HHT")) + "</h2>" +
+    var B = simples(R, cobrar);
+    if (B) return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || "Resumo para a RPCO · margem contra o executivo") + "</h2>" +
+      '<div style="font-size:18px;line-height:1.55">' + blocosHTML(B) + "</div></section>";
+    var T = textos(R); if (!T) return "";
+    var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
+    return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || "Resumo para a RPCO · custo por HHT") + "</h2>" +
       '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:18px;line-height:1.55">' + li +
       (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></section>";
   }
-  window.NPE_RESUMO = { cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  window.NPE_RESUMO = { simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();
