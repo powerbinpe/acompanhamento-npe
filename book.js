@@ -277,7 +277,7 @@
       else if (x.tipo === "K") { var cc0 = String(x.c || "").split("|"); pr.k.push({ nivel: String(x.a || ""), conta: String(x.b || ""), sub: cc0[0], desc: cc0.slice(1).join("|"), r: +x.r || 0, e: +x.e || 0 }); }
       else if (x.tipo === "H") { var cc = String(x.b || "").toUpperCase(); ctt[cc] = ctt[cc] || {}; if (ctt[cc][x.a] == null) ctt[cc][x.a] = x.c == null ? "" : String(x.c); }
     });
-    return { rh: norm(j.rh), ri: norm(j.ri), hist: norm(j.hist), custos: custos, evt: evt, mesx: mesx, proj: proj, projx: projx, fer: fer, ctt: ctt, resp: resp, ri2: norm(j.ri2), dir: norm(j.dir), hex: hex, ferRH: ferRH, pautaRaw: pr };
+    return { rh: norm(j.rh), ri: norm(j.ri), hist: norm(j.hist), custos: custos, evt: evt, mesx: mesx, proj: proj, projx: projx, fer: fer, ctt: ctt, resp: resp, ri2: norm(j.ri2), dir: norm(j.dir), meta: j.meta || [], hex: hex, ferRH: ferRH, pautaRaw: pr };
   }
   function configurarFluxo() {
     var f = document.createElement("div");
@@ -3388,6 +3388,143 @@
     if (!Array.isArray(j.decisoes) || j.decisoes.length < 2) falta.push("decisoes");
     return falta;
   }
+  // ------------------------------------------------------------------ EMPRESA contra o FCST anterior e a meta (04/12/2026)
+  // Usuario aprovou o modelo: mes e ano sempre contra o FCST anterior; o ano tambem contra a meta do painel
+  // Acompanhamento Operacional; executivo so referencia. Destaques por negocio no resumo; OSs (ate 3 por negocio),
+  // OSs novas e superintendencias na parte de baixo. O calculo fica no resumo_rpco.js (NPE_RESUMO.empresaFcst).
+  var NEG_EMP = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"];
+  var NOME_GRUPO_E = { ALO: "hospedagem, refeições e transporte", HE: "horas extras", ENP: "encargos e provisões", MOV: "demissões e rescisões", SAL: "salário base", BEN: "benefícios",
+    MAT: "materiais e EPI", SRV: "serviços de terceiros", LOC: "locações", CAN: "canteiro e veículos", DG: "despesas gerais", BMS: "BMSI", PRE: "prêmios", OUT: "outras contas" };
+  function promptEmpresa(ano, mes, E) {
+    var T = E.T, MT = E.metaT, L = [], mg = function (r, f) { return pct(f ? r / f : null); };
+    var resto = mes >= 12 ? "" : mes === 11 ? "dezembro" : mes === 10 ? "novembro e dezembro" : MESF[mes + 1] + " a dezembro";
+    L.push("Você é o controller sênior do Setor de Performance da NPE. Escreva o RELATÓRIO DA EMPRESA de " + MESF[mes] + "/" + ano + " (ROTINA, PARADA, LOCACOES e OFICINA, como no painel). Compare SEMPRE com o FCST anterior: o mês de " + MESF[mes] + " e o ano (realizado até " + MESF[mes] + " + projetado até dezembro). O ano também contra a META do painel Acompanhamento Operacional. O executivo é só referência: não compare nada com ele.");
+    L.push("Estratégico e curto: onde a empresa ganha e perde resultado, quais negócios e OSs explicam (código e descrição como estão nos DADOS) e o que a diretoria precisa decidir. Não repita o mesmo número em dois textos.");
+    L.push("");
+    L.push("REGRAS");
+    L.push("- Use SOMENTE os números dos DADOS, como estão: R$ 1.500.000 (sem centavos a partir de R$ 1.000), R$ 850,00 abaixo disso, negativos entre parênteses, R$ (647.973); percentuais com duas casas. Nunca abrevie (nada de 'mi' ou 'mil'). Custos sempre positivos.");
+    L.push("- Toda comparação traz o valor de referência junto: real × FCST anterior ou real × meta, e a diferença. Nunca só a diferença.");
+    L.push("- OS nova (não estava no FCST anterior) em mobilização: o custo entra antes do faturamento; não trate como desvio de gestão. Se a projeção continua negativa depois de começar a faturar, peça ao gestor quando ela vira positiva.");
+    L.push("- Ao falar de negócios ou OSs, um por linha: cada linha começa com o nome do negócio ou com o código e a descrição da OS; quebre a linha (\\n) a cada um.");
+    L.push("- Pessoas são citadas só pelo nome; nunca presuma gênero. Não invente nada; sem registro, diga que não há registro. Todo valor em R$ que você escrever tem que estar nos DADOS ou ser a soma ou a diferença de valores que você cita no mesmo trecho, com as parcelas escritas. Nunca escreva um total sem as parcelas nem um número que não venha dos DADOS.");
+    L.push("- Português do Brasil, tom executivo, frases curtas. **Negrito** só para 1 ou 2 números por texto. Não use a palavra proporção.");
+    L.push("");
+    L.push("SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, sem ```:");
+    L.push('{"sumario":"(2 parágrafos, até 900 caracteres: o ano contra a meta e contra o FCST anterior; o mês contra o FCST anterior)","negocios":{' + NEG_EMP.map(function (k) { return '"' + k + '":"(até 700 caracteres: o negócio contra a meta e contra o FCST anterior, com as OSs que explicam)"'; }).join(",") + '},"riscos":"(até 600 caracteres: o que ameaça o resultado do ano)","decisoes":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres)","negocio":"(negócio e OSs)"}] (3 a 5 itens),"cobrar":"(até 240 caracteres: 2 ou 3 ações curtas, separadas por ponto e vírgula, citando o negócio, o superintendente ou a OS e o que corrigir; sem repetir os valores)"}');
+    L.push("");
+    L.push("DADOS (sem encargos financeiros)");
+    L.push("EMPRESA, ANO " + ano + " (realizado até " + MESF[mes] + " + projetado até dezembro): faturamento " + rs(T.fa) + " x FCST anterior " + rs(T.fp) + (MT ? " x meta " + rs(MT.f) : "") + " | resultado " + rs(T.ra) + " x FCST anterior " + rs(T.rp) + (MT ? " x meta " + rs(MT.r) : "") + " | margem " + mg(T.ra, T.fa) + " x " + mg(T.rp, T.fp) + (MT ? " x " + mg(MT.r, MT.f) : "") + ". Executivo do ano, só referência: faturamento " + rs(T.fe) + ", resultado " + rs(T.re) + ".");
+    L.push("ANO x FCST ANTERIOR: resultado " + rs(T.dA) + " = " + MESF[mes] + " " + rs(T.dM) + " + projeção de " + resto + " " + rs(T.dR) + ". Faturamento do ano " + rs(T.fa - T.fp) + ".");
+    L.push("EMPRESA, " + MESF[mes].toUpperCase() + ": faturamento " + rs(T.fm) + " x FCST " + rs(T.fmp) + " | resultado " + rs(T.rm) + " x FCST " + rs(T.rmp) + " (" + rs(T.dM) + ") | margem " + mg(T.rm, T.fm) + " x " + mg(T.rmp, T.fmp) + ". Impostos no mês " + (E.fat.imp >= 0 ? "menores" : "maiores") + " que o FCST em " + rs(Math.abs(E.fat.imp)) + "." + (E.fat.queda ? " Maior queda de faturamento: " + E.fat.queda.nome + " " + rs(E.fat.queda.d) + "." : ""));
+    if (E.novas.length) {
+      L.push("OSs NOVAS (não estavam no FCST anterior): somam resultado " + rs(E.nv.ra) + " e faturamento " + rs(E.nv.fa) + " no ano; as OSs que já existiam variaram " + rs(T.dA - E.nv.ra) + ".");
+      E.novas.forEach(function (x) { L.push("  " + x.nome + " (estágio " + (x.est || "–") + (x.ini ? ", início " + x.ini.split("-").reverse().join("/") : "") + "): " + MESF[mes] + " faturamento " + rs(x.fm) + ", resultado " + rs(x.rm) + "; restante do ano faturamento " + rs(x.fRes) + ", resultado " + rs(x.rRes) + "; ano " + rs(x.ra) + (x.re ? " (executivo, só referência: " + rs(x.re) + ")" : "") + (x.mobiliz ? " — em mobilização: custo antes do faturamento" : "") + (x.negDepois ? " — projeção negativa mesmo faturando" : "") + "."); });
+    }
+    E.N.forEach(function (z) {
+      var A = z.A;
+      L.push("");
+      L.push("NEGÓCIO " + z.neg + ": ano faturamento " + rs(A.fa) + " x FCST anterior " + rs(A.fp) + (z.meta ? " x meta " + rs(z.meta.f) : " (sem meta do negócio)") + " | resultado " + rs(A.ra) + " x FCST anterior " + rs(A.rp) + (z.meta ? " x meta " + rs(z.meta.r) : "") + " | margem " + mg(A.ra, A.fa) + (z.meta ? " x meta " + mg(z.meta.r, z.meta.f) : "") + ". " + MESF[mes] + ": resultado " + rs(A.rm) + " x FCST " + rs(A.rmp) + ".");
+      if (z.vm) {
+        var vm = z.vm;
+        if (vm.com) L.push("  contra a meta: OSs com meta " + rs(vm.com.ra) + " x " + rs(vm.com.r) + "; OSs sem meta " + rs(vm.semMeta) + "; parte da meta que não está em OS (prospecção que não virou OS) " + rs(vm.prosp) + ".");
+        else L.push("  meta só no negócio (sem meta por OS).");
+        if (vm.pesaram.length) L.push("  pesaram contra a meta: " + vm.pesaram.map(function (i) { return i.nome + " resultado " + rs(i.ra) + (i.metaR != null ? " x meta " + rs(i.metaR) + ", faturamento " + rs(i.fa) + " x " + rs(i.metaF) : " sem meta, faturamento " + rs(i.fa)); }).join("; ") + ".");
+        if (vm.ajudaram.length) L.push("  ajudaram: " + vm.ajudaram.map(function (i) { return i.nome + " " + rs(i.ra) + (i.metaR != null ? " x meta " + rs(i.metaR) : " sem meta"); }).join("; ") + ".");
+      }
+      if (z.vf.top.length) L.push("  contra o FCST anterior (ano " + rs(A.dA) + "): " + z.vf.top.map(function (i) { return i.nome + " " + rs(i.ra) + " x " + rs(i.ra - i.dA) + " (" + MESF[mes] + " " + rs(i.dM) + ", projeção " + rs(i.dR) + (i.semFc ? ", OS nova" : "") + ")"; }).join("; ") + ".");
+      if (z.vf.confirmar.length) L.push("  a confirmar (o mês e a projeção andaram em sentidos opostos): " + z.vf.confirmar.map(function (i) { return i.nome + " " + MESF[mes] + " " + rs(i.dM) + ", projeção " + rs(i.dR); }).join("; ") + ".");
+    });
+    L.push("");
+    L.push("GRUPOS DE CONTAS EM " + MESF[mes].toUpperCase() + " (custo positivo; real x FCST; a soma de todos fecha a diferença do resultado):");
+    E.custos.filter(function (x) { return Math.abs(x.d) >= 100000; }).sort(function (a, b) { return a.d - b.d; }).forEach(function (x) {
+      L.push("  " + (NOME_GRUPO_E[x.g] || x.g) + ": " + rs(-x.r) + " x " + rs(-x.e) + " (efeito no resultado " + rs(x.d) + ")" + (x.oss.length ? "; OSs: " + x.oss.map(function (o) { return o.nome + " " + rs(o.d) + (o.semFc ? " sem FCST" : ""); }).join(", ") : x.neg ? "; principalmente " + x.neg.n : "") + ".");
+    });
+    if (E.sup && E.sup.length) {
+      L.push("");
+      L.push("SUPERINTENDÊNCIAS (atribuição do painel; LOCACOES = o negócio inteiro):");
+      E.sup.forEach(function (s) { var A = s.A; L.push("  " + s.nome + ": " + MESF[mes] + " " + rs(A.rm) + " x FCST " + rs(A.rmp) + " | ano " + rs(A.ra) + " x FCST anterior " + rs(A.rp) + (s.meta ? " x meta " + rs(s.meta.r) : " (sem meta)") + (s.topMes.length ? " | no mês: " + s.topMes.map(function (o) { return o.nome + " " + rs(o.dM); }).join("; ") : "") + "."); });
+    }
+    return L.join("\n");
+  }
+  function conferirEmpresa(j) {
+    var falta = [];
+    if (!j || typeof j !== "object") return ["tudo"];
+    if (!j.sumario || String(j.sumario).length < 200) falta.push("sumario");
+    if (!j.negocios || NEG_EMP.some(function (k) { return !j.negocios[k]; })) falta.push("negocios");
+    if (!j.riscos) falta.push("riscos");
+    if (!Array.isArray(j.decisoes) || j.decisoes.length < 2) falta.push("decisoes");
+    if (!j.cobrar || String(j.cobrar).length < 40) falta.push("cobrar");
+    return falta;
+  }
+  async function gerarEmpresaFcst(opts, ano, mes, D, E) {
+    try { E.oss = Object.keys(await elegMesSet(ano, mes)).sort(); } catch (eS) { E.oss = []; }   // a RPCO reconhece a empresa pelas OSs elegiveis
+    progresso("A IA está escrevendo o relatório da empresa…");
+    var gc = await gerarConferido(promptEmpresa(ano, mes, E), conferirEmpresa), j = gc.j, falta = gc.falta;
+    if (falta.length) throw new Error("A IA não completou o relatório (faltou: " + falta.join(", ") + ").");
+    var cobrar = String(j.cobrar || "").trim(), blocos = window.NPE_RESUMO.blocosEmpresa(E, cobrar);
+    var s2 = A.sessaoAcesso ? A.sessaoAcesso() : null;
+    var book = { v: 3, nivel: "dir", nome: "EMPRESA", ano: ano, mes: mes, em: new Date().toISOString(), por: s2 ? s2.login : "", D: D, E: E, blocos: blocos,
+      txt: { sumario: j.sumario, negocios: j.negocios, riscos: j.riscos, decisoes: j.decisoes.slice(0, 5), cobrar: cobrar } };
+    if (opts.gravar === false) return book;
+    progresso("Gravando no SharePoint…");
+    await gravar("dir", "EMPRESA", book);
+    try { await gravarRpco("dir", "EMPRESA", { v: 5, nivel: "dir", rotulo: "EMPRESA", m: mes, oss: E.oss, nOS: E.oss.length }, cobrar, { nome: "EMPRESA", ano: ano, mes: mes, blocos: blocos, titulo: "RESUMO PARA A RPCO · CONTRA O FCST ANTERIOR E A META" }); } catch (eR) { console.warn("resumo RPCO da empresa", eR); }
+    return book;
+  }
+  function renderEmpresaFcst(b) {
+    var E = b.E, T = E.T, MT = E.metaT, t = b.txt || {}, h = [], nc = 0, m = b.mes, mesN = MESF[m], fig = 0;
+    var mg = function (r, f) { return pct(f ? r / f : null); }, dif = function (v) { return '<td class="' + (v < 0 ? "neg" : "pos") + '">' + (v > 0 ? "+" : "") + moeda(v) + "</td>"; };
+    function par(txt) { return String(txt || "").split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) { return "<p>" + rico(p) + "</p>"; }).join(""); }
+    function cap(n, tit, corpo) { return '<section class="rl-cap"><h2><span>' + n + "</span>" + tit + "</h2>" + corpo + "</section>"; }
+    function figura(titulo, sub, corpo) { fig++; return '<figure class="rl-fig"><figcaption><b>Figura ' + fig + ".</b> " + esc(titulo) + (sub ? "<span>" + esc(sub) + "</span>" : "") + "</figcaption>" + corpo + "</figure>"; }
+    function cel(l, v, s2, cls) { return '<div class="rl-num ' + (cls || "") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s2 + "</span></div>"; }
+    function tab(cab, linhas, nota) { return '<div class="rl-tab"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table>" + (nota ? '<p class="rl-nota">' + nota + "</p>" : "") + "</div>"; }
+    h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Relatório da Diretoria</span><span class="rl-per">' + mesN + " de " + b.ano + '</span></div><h1>Resultado da empresa contra o FCST anterior e a meta</h1><div class="rl-ficha"><span>ROTINA · PARADA · LOCACOES · OFICINA · valores sem encargos financeiros</span></div></header>');
+    if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior e a meta</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
+    h.push('<section class="rl-nums"><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez</h3>' +
+      cel("Faturamento", moeda(T.fa), "FCST anterior " + moeda(T.fp) + (MT ? " · meta " + moeda(MT.f) : ""), MT ? (T.fa >= MT.f ? "ok" : "bad") : (T.fa >= T.fp ? "ok" : "bad")) +
+      cel("Resultado", moeda(T.ra), "FCST anterior " + moeda(T.rp) + (MT ? " · meta " + moeda(MT.r) : ""), MT ? (T.ra >= MT.r ? "ok" : "bad") : (T.ra >= T.rp ? "ok" : "bad")) +
+      cel("Margem", mg(T.ra, T.fa), "FCST anterior " + mg(T.rp, T.fp) + (MT ? " · meta " + mg(MT.r, MT.f) : ""), "") +
+      '</div><div class="rl-nums-g"><h3>' + esc(mesN.charAt(0).toUpperCase() + mesN.slice(1)) + " · realizado x FCST anterior</h3>" +
+      cel("Faturamento", moeda(T.fm), "FCST " + moeda(T.fmp), T.fm >= T.fmp ? "ok" : "bad") + cel("Resultado", moeda(T.rm), "FCST " + moeda(T.rmp), T.rm >= T.rmp ? "ok" : "bad") + cel("Margem", mg(T.rm, T.fm), "FCST " + mg(T.rmp, T.fmp), "") + "</div></section>");
+    if (b.D) h.push(secIdxDir(b.D, b));
+    var tabN = tab(["Negócio", "Resultado do ano", "FCST anterior", "Meta", "Resultado de " + MES[m], "FCST de " + MES[m]], E.N.map(function (z) {
+      return "<tr><td>" + esc(z.neg) + '</td><td class="' + (z.meta && z.A.ra < z.meta.r ? "neg" : "pos") + '">' + moeda(z.A.ra) + "</td><td>" + moeda(z.A.rp) + "</td><td>" + (z.meta ? moeda(z.meta.r) : "sem meta") + '</td><td class="' + (z.A.rm < z.A.rmp ? "neg" : "pos") + '">' + moeda(z.A.rm) + "</td><td>" + moeda(z.A.rmp) + "</td></tr>";
+    }), "Meta = painel do Acompanhamento Operacional (lista de metas). Executivo do ano, só referência: resultado " + moeda(T.re) + ".");
+    h.push(cap(++nc, "Sumário executivo", '<div class="rl-txt">' + par(t.sumario) + "</div>" + figura("Os negócios", "ano e " + mesN, tabN)));
+    E.N.forEach(function (z) {
+      var corpo = par(t.negocios && t.negocios[z.neg]), vm = z.vm;
+      if (vm && (vm.pesaram.length || vm.ajudaram.length)) {
+        var dec = vm.com ? "OSs com meta " + moeda(vm.com.ra) + " contra " + moeda(vm.com.r) + " · OSs sem meta " + moeda(vm.semMeta) + " · meta que não está em OS (prospecção que não virou OS) " + moeda(vm.prosp) : "";
+        corpo += figura("Contra a meta: as OSs que mais pesaram e mais ajudaram · " + z.neg, "resultado do ano " + moeda(z.A.ra) + " contra a meta de " + moeda(z.meta.r),
+          tab(["OS", "Resultado do ano", "Meta", "Faturamento do ano", "Faturamento da meta", "Diferença"], vm.pesaram.concat(vm.ajudaram).map(function (i) {
+            return "<tr><td>" + esc(i.nome) + "</td><td>" + moeda(i.ra) + "</td><td>" + (i.metaR != null ? moeda(i.metaR) : "sem meta") + "</td><td>" + moeda(i.fa) + "</td><td>" + (i.metaR != null ? moeda(i.metaF) : "–") + "</td>" + dif(i.d) + "</tr>";
+          }), dec));
+      }
+      var vf = z.vf, lf = vf.top.concat(vf.confirmar.filter(function (c) { return !vf.top.some(function (x) { return x.os === c.os; }); }));
+      if (lf.length) corpo += figura("Contra o FCST anterior · " + z.neg, "ano " + moeda(z.A.ra) + " contra " + moeda(z.A.rp) + " (" + (z.A.dA > 0 ? "+" : "") + moeda(z.A.dA) + ")",
+        tab(["OS", "Resultado do ano", "FCST anterior", "Diferença", MES[m] + " x FCST", "Projeção x FCST"], lf.map(function (i) {
+          var nota = vf.confirmar.some(function (c) { return c.os === i.os; }) ? (i.dM < 0 ? " · confirmar a recuperação" : " · confirmar o corte da projeção") : (i.semFc ? " · OS nova" : "");
+          return "<tr><td>" + esc(i.nome) + esc(nota) + "</td><td>" + moeda(i.ra) + "</td><td>" + moeda(i.ra - i.dA) + "</td>" + dif(i.dA) + dif(i.dM) + dif(i.dR) + "</tr>";
+        })));
+      h.push(cap(++nc, z.neg, corpo));
+    });
+    if (E.novas.length) h.push(cap(++nc, "OSs novas (não estavam no FCST anterior)", figura("Quanto cada OS nova mudou o ano", "somam " + moeda(E.nv.ra) + " de resultado e " + moeda(E.nv.fa) + " de faturamento",
+      tab(["OS", "Estágio · início", "Faturamento de " + MES[m], "Resultado de " + MES[m], "Faturamento do restante", "Resultado do restante", "Resultado do ano", "Executivo (ref.)"], E.novas.map(function (x) {
+        return "<tr><td>" + esc(x.nome) + (x.mobiliz ? "<br><small>em mobilização: o custo entra antes do faturamento</small>" : "") + (x.negDepois ? "<br><small>projeção negativa mesmo faturando: cobrar quando vira positiva</small>" : "") + "</td><td>" + esc((x.est || "–") + (x.ini ? " · " + x.ini.split("-").reverse().join("/") : "")) + "</td><td>" + moeda(x.fm) + "</td><td>" + moeda(x.rm) + "</td><td>" + moeda(x.fRes) + "</td><td>" + moeda(x.rRes) + '</td><td class="' + (x.ra < 0 ? "neg" : "pos") + '">' + moeda(x.ra) + "</td><td>" + (x.re ? moeda(x.re) : "–") + "</td></tr>";
+      })))));
+    if (E.sup && E.sup.length) {
+      var ns = E.sup.filter(function (s) { return s.topMes.length; }).map(function (s) { return "<p>" + esc(s.nome) + ": em " + esc(mesN) + ", quase toda a diferença está em " + esc(s.topMes.map(function (o) { return o.nome + " (" + (o.dM > 0 ? "+" : "") + moeda(o.dM) + ")"; }).join(" e ")) + ".</p>"; }).join("");
+      h.push(cap(++nc, "Superintendências", figura("Superintendências contra o FCST anterior e a meta", "mesma atribuição do painel Acompanhamento Operacional; LOCACOES = o negócio inteiro",
+        tab(["Superintendente", MES[m] + " real", MES[m] + " FCST", "Ano", "FCST anterior", "Ano x FCST", "Meta", "Ano x meta"], E.sup.map(function (s) {
+          var A = s.A; return "<tr><td>" + esc(s.nome) + "</td><td>" + moeda(A.rm) + "</td><td>" + moeda(A.rmp) + "</td><td>" + moeda(A.ra) + "</td><td>" + moeda(A.rp) + "</td>" + dif(A.dA) + "<td>" + (s.meta ? moeda(s.meta.r) : "sem meta") + "</td>" + (s.meta ? dif(A.ra - s.meta.r) : "<td>–</td>") + "</tr>";
+        }))) + ns));
+    }
+    h.push(cap(++nc, "Riscos para o ano", par(t.riscos)));
+    h.push(cap(++nc, "Decisões", '<ol class="rl-plano">' + (t.decisoes || []).map(function (p) { return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(p.efeito) + "</span>" : "") + (p.negocio ? "<em>" + esc(p.negocio) + "</em>" : "") + "</li>"; }).join("") + "</ol>"));
+    h.push('<div class="bk-fontes">Resultado da empresa direto do painel RESULTADOS (realizado, FCST anterior e projeção), sem encargos financeiros; meta da lista do painel Acompanhamento Operacional. Textos escritos por IA. Gerado em ' + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
+    return '<article class="rl">' + h.join("") + "</article>";
+  }
   async function gerarDiretoria(opts) {
     opts = opts || {};
     var ano = opts.ano || anoAtivo(), mes = opts.mes || mesAtivo() || (A.ultimoMesFechado ? A.ultimoMesFechado(ano) : 0);
@@ -3403,6 +3540,10 @@
     var dados = await lerDadosFluxo("-", ano, mes, tk, opts.urlFluxo, { diretoria: "1" });
     if (!dados.dir || !dados.dir.length) throw new Error("O painel não devolveu os dados por negócio (perfil sem acesso ou fluxo sem a Consulta Dir).");
     var D = montarDiretoria(dados.dir, mes);
+    // 04/12/2026 (usuario aprovou): empresa contra o FCST anterior e a meta; fluxo antigo (sem as linhas EO) segue o caminho anterior
+    var E = null;
+    try { E = window.NPE_RESUMO && window.NPE_RESUMO.empresaFcst ? window.NPE_RESUMO.empresaFcst(dados.dir, dados.meta, ano, mes, grupoFx) : null; } catch (eE) { E = null; console.warn("empresa x FCST", eE); }
+    if (E) return gerarEmpresaFcst(opts, ano, mes, D, E);
     // 23/11/2026: diagnostico por negocio = soma das OSs com book do mesmo mes (a consulta por negocio no modelo
     // estoura o limite de memoria da capacidade; o book de cada OS ja traz o efetivo do executivo e do PR)
     try {
@@ -3467,7 +3608,20 @@
     return '<p class="rl-nota-enc">Os totais incluem as OSs encerradas, cada uma no seu negócio (jan a ' + MES[mes] + "): " +
       xs.map(function (z) { return esc(z.neg) + (z.enc.fr ? " faturamento " + moeda(z.enc.fr) + "," : "") + " resultado " + moeda(z.enc.rr) + (z.enc.n ? " (" + z.enc.n + (z.enc.n === 1 ? " centro de custo)" : " centros de custo)") : ""); }).join("; ") + ".</p>";
   }
+  // 02/12/2026 (Celso/usuario): indices da empresa (soma dos negocios) e por negocio
+  function secIdxDir(D, b) {
+    var idxNeg = D.map(function (z) {
+      var e = (z.mm || []).filter(function (x) { return x[0] === b.mes; })[0];
+      return { mes: e && e.length > 6 && e[5] != null && e[6] != null ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: { fr: z.fatAno, rr: z.resAno, fp: z.fatMeta, rp: z.resMeta } };
+    });
+    var semMesD = !D.some(function (z) { return (z.mm || []).some(function (x) { return x.length > 6; }); });
+    var tabIdxNeg = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>IC ' + MES[b.mes] + '</th><th>IC ano</th><th>IDC ano</th><th>IDMB ano</th><th>Custo real × relativo · ano</th></tr></thead><tbody>' +
+      D.map(function (z, i) { var I = idxCalc(idxNeg[i]); function p(q, x) { return x ? idxVal(q, x) : "–"; }
+        return "<tr><td>" + esc(z.neg) + "</td><td>" + p("ic", I.M) + "</td><td>" + p("ic", I.Y) + "</td><td>" + p("idc", I.Y) + "</td><td>" + p("idmb", I.Y) + '</td><td class="' + (I.Y && I.Y.dif > 0 ? "neg" : "pos") + '">' + idxDist(I.Y) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    return '<section class="rl-cap"><h2><span>★</span>Índices de desempenho da empresa</h2>' + idxTabelaRL(idxCalc(idxSoma(idxNeg)), MESF[b.mes], semMesD ? "o índice do mês aparece quando o book da empresa for gerado de novo" : "sem FCST anterior para comparar") + tabIdxNeg + "</section>";
+  }
   function renderRelatorioDir(b) {
+    if (b.E && b.E.v === 5) return renderEmpresaFcst(b);   // 04/12/2026: empresa contra o FCST anterior e a meta
     var D = b.D, t = b.txt || {}, h = [], fig = 0, nc = 0, T = { FR: 0, FE: 0, RR: 0, RE: 0, fatAno: 0, fatMeta: 0, resAno: 0, resMeta: 0 };
     D.forEach(function (z) { Object.keys(T).forEach(function (q) { T[q] += z[q] || 0; }); });
     function figura(titulo, cap, corpo) { fig++; return '<figure class="rl-fig"><figcaption><b>Figura ' + fig + ".</b> " + esc(titulo) + (cap ? '<span>' + esc(cap) + "</span>" : "") + "</figcaption>" + corpo + "</figure>"; }
@@ -3481,16 +3635,7 @@
       cel("Faturamento", moeda(T.fatAno), "executivo " + moeda(T.fatMeta), T.fatAno >= T.fatMeta ? "ok" : "bad") + cel("Resultado", moeda(T.resAno), "executivo " + moeda(T.resMeta), T.resAno >= T.resMeta ? "ok" : "bad") + cel("Margem", pct(T.fatAno ? T.resAno / T.fatAno : null), "executivo " + pct(T.fatMeta ? T.resMeta / T.fatMeta : null), "") + "</div></section>");
     var tab = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>Faturamento</th><th>Executivo</th><th>Resultado</th><th>Executivo</th><th>FCST anterior</th><th>Margem</th><th>Resultado do ano</th><th>Executivo do ano</th></tr></thead><tbody>' +
       D.map(function (z) { return "<tr><td>" + esc(z.neg) + "</td><td>" + moeda(z.FR) + "</td><td>" + (z.FE ? moeda(z.FE) : "sem Executivo") + '</td><td class="' + (z.RR < z.RE ? "neg" : "pos") + '">' + moeda(z.RR) + "</td><td>" + (z.FE || z.RE ? moeda(z.RE) : "sem Executivo") + "</td><td>" + (z.nFc ? moeda(z.fcRes) + " → " + moeda(z.fcReal) : "–") + "</td><td>" + pct(z.FR ? z.RR / z.FR : null) + "</td><td>" + moeda(z.resAno) + "</td><td>" + (z.resMeta ? moeda(z.resMeta) : "sem Executivo") + "</td></tr>"; }).join("") + "</tbody></table><p class=\"rl-nota\">FCST anterior: soma do resultado previsto no FCST do mês anterior → realizado nos mesmos meses.</p></div>";
-    // 02/12/2026 (Celso/usuario): indices da empresa (soma dos negocios) e por negocio
-    var idxNeg = D.map(function (z) {
-      var e = (z.mm || []).filter(function (x) { return x[0] === b.mes; })[0];
-      return { mes: e && e.length > 6 && e[5] != null && e[6] != null ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: { fr: z.fatAno, rr: z.resAno, fp: z.fatMeta, rp: z.resMeta } };
-    });
-    var semMesD = !D.some(function (z) { return (z.mm || []).some(function (x) { return x.length > 6; }); });
-    var tabIdxNeg = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>IC ' + MES[b.mes] + '</th><th>IC ano</th><th>IDC ano</th><th>IDMB ano</th><th>Custo real × relativo · ano</th></tr></thead><tbody>' +
-      D.map(function (z, i) { var I = idxCalc(idxNeg[i]); function p(q, x) { return x ? idxVal(q, x) : "–"; }
-        return "<tr><td>" + esc(z.neg) + "</td><td>" + p("ic", I.M) + "</td><td>" + p("ic", I.Y) + "</td><td>" + p("idc", I.Y) + "</td><td>" + p("idmb", I.Y) + '</td><td class="' + (I.Y && I.Y.dif > 0 ? "neg" : "pos") + '">' + idxDist(I.Y) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-    h.push('<section class="rl-cap"><h2><span>★</span>Índices de desempenho da empresa</h2>' + idxTabelaRL(idxCalc(idxSoma(idxNeg)), MESF[b.mes], semMesD ? "o índice do mês aparece quando o book da empresa for gerado de novo" : "sem FCST anterior para comparar") + tabIdxNeg + "</section>");
+    h.push(secIdxDir(D, b));
     h.push(cap(++nc, "Sumário executivo", '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.sumario) + "</div>" + figura("Resultado contra o executivo, por negócio", "jan a " + MES[b.mes] + " · vermelho = abaixo do executivo", chNegocios(D)) + "</div>" + figura("Os negócios", "", tab) + notaEncerradas(D, b.mes)));
     D.forEach(function (z) {
       var tabO = (z.piores.length || z.melhores.length) ? '<div class="rl-tab"><table><thead><tr><th>OS / centro de custo</th><th>Faturamento</th><th>Resultado</th><th>Executivo</th></tr></thead><tbody>' +
@@ -3724,5 +3869,5 @@
     }
   }
 
-  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();

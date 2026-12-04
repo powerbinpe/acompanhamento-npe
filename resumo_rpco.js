@@ -335,6 +335,13 @@
       else if (b.t === "li" || b.t === "ol") { abre(b.t === "ol" ? "ol" : "ul"); fechaLi(); h += "<li>" + neg(b.x); liAberto = true; }
       else if (b.t === "sub") { if (!liAberto) { abre("ul"); h += "<li>"; liAberto = true; } if (!subAberto) { h += '<ul style="margin:2px 0;padding-left:20px">'; subAberto = true; } h += "<li>" + neg(b.x) + "</li>"; }
       else if (b.t === "nota") { fechaLista(); h += '<p style="margin:8px 0 0;font-style:italic;opacity:.85">' + neg(b.x) + "</p>"; }
+      // 04/12/2026: quadro de valores (empresa) -- dentro do item anterior quando houver um aberto
+      else if (b.t === "tab") {
+        fechaSub();
+        var al = String(b.al || ""), td = function (v, i, th) { var a2 = al.charAt(i) === "r" ? "right" : "left"; return "<" + th + ' style="text-align:' + a2 + ';padding:3px 10px;border-bottom:1px solid rgba(127,127,127,.25);white-space:nowrap' + (th === "th" ? ";font-weight:700" : "") + '">' + neg(v) + "</" + th + ">"; };
+        h += '<div style="overflow-x:auto;margin:4px 0 6px"><table style="border-collapse:collapse;font-variant-numeric:tabular-nums">' + (b.cab ? "<thead><tr>" + b.cab.map(function (v, i) { return td(v, i, "th"); }).join("") + "</tr></thead>" : "") +
+          "<tbody>" + (b.l || []).map(function (l) { return "<tr>" + l.map(function (v, i) { return td(v, i, "td"); }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+      }
     });
     fechaLista();
     return h;
@@ -366,5 +373,199 @@
       '<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:18px;line-height:1.55">' + li +
       (cobrar ? "<li><b>Cobrar:</b> " + esc(cobrar) + "</li>" : "") + "</ul></section>";
   }
-  window.NPE_RESUMO = { simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  // ------------------------------------------------------------------ EMPRESA contra o FCST anterior e a meta
+  // 04/12/2026 (usuario aprovou o modelo): mes e ano sempre contra o FCST anterior, de forma direta (sem o "esperado");
+  // o ano tambem contra a META do painel Acompanhamento Operacional (lista META_FINANCEIRA); executivo so como referencia.
+  // Destaques por negocio no resumo; OSs (ate 3 por negocio) e superintendencias na parte de baixo do book.
+  // Linhas do fluxo NPE-Ler-Dados-Book (diretoria): EO = OS no ano (fa, fp, ra, rp), EM = OS no mes (fm, fmp, rm, rmp),
+  // EE = executivo do ano da OS, EA = cadastro da OS na CTT, EK = negocio x conta no mes e no ano, EX = OS x conta no mes.
+  var NEG_EMP = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"];
+  function sg(v) { return v == null || !isFinite(v) ? "–" : (v >= 0 ? "+" : "−") + rsk(v); }
+  function nz(v) { v = v == null || v === "" ? 0 : +v; return isFinite(v) ? v : 0; }
+  function empresaFcst(dir, metas, ano, mes, grupoFx) {
+    var OS = {}, INFO = {}, K = [], X = [], temOS = false;
+    function os(c) { c = String(c || "").toUpperCase(); return OS[c] = OS[c] || { os: c, neg: "", fa: 0, fp: 0, ra: 0, rp: 0, fm: 0, fmp: 0, rm: 0, rmp: 0, fe: 0, re: 0 }; }
+    (dir || []).forEach(function (r0) {
+      var x = {}; Object.keys(r0).forEach(function (k) { x[String(k).replace(/^.*\[|\]$/g, "")] = r0[k]; });
+      var t = x.tipo, o;
+      if (t === "EO") { temOS = true; o = os(x.b); o.neg = String(x.a || "").toUpperCase(); o.fa = nz(x.r); o.fp = nz(x.e); o.ra = nz(x.f); o.rp = nz(x.g); }
+      else if (t === "EM") { o = os(x.b); o.fm = nz(x.r); o.fmp = nz(x.e); o.rm = nz(x.f); o.rmp = nz(x.g); }
+      else if (t === "EE") { o = os(x.b); o.fe = nz(x.r); o.re = nz(x.e); }
+      else if (t === "EA") {
+        var p = String(x.c || "").split("|"), novo = p.length >= 10;
+        INFO[String(x.b || "").toUpperCase()] = { neg: String(x.a || "").toUpperCase(), est: p[0] || "", spr: p[1] || "", ini: p[2] || "", sup: p[3] || "", ger: p[4] || "", cls: p[5] || "",
+          st: novo ? p[6] : "", setor: novo ? p[7] : "", codSup: novo ? p[8] : "", desc: (novo ? p.slice(9) : p.slice(6)).join("|"), completo: novo };
+      }
+      else if (t === "EK") K.push({ neg: String(x.a || "").toUpperCase(), g: grupoFx(x.b, x.c), r: nz(x.r), e: nz(x.e), f: nz(x.f), gg: nz(x.g) });
+      else if (t === "EX") X.push({ os: String(x.a || "").toUpperCase(), g: grupoFx(x.b, x.c), r: nz(x.r), e: nz(x.e) });
+    });
+    if (!temOS) return null;
+    var nome = function (c) { var i = INFO[c]; return i && i.desc ? i.desc : c; };
+    var L = Object.keys(OS).map(function (k) { return OS[k]; }).filter(function (o) { return NEG_EMP.indexOf(o.neg) >= 0; });
+    L.forEach(function (o) { o.dA = o.ra - o.rp; o.dM = o.rm - o.rmp; o.dR = o.dA - o.dM; o.semFc = Math.abs(o.fp) < 1 && Math.abs(o.rp) < 1; });
+    // metas (mesma soma do painel: linha ativa = Ativo diferente de "Nao")
+    var M = (metas || []).filter(function (m) { return m && String(m.Ativo || "") !== "Nao" && (!m.Ano || +m.Ano === +ano); });
+    var mNeg = {}, mOS = {}, mSup = {}, mSupNome = {}, supLoc = {};
+    M.forEach(function (m) {
+      var nv = String(m.Nivel || "").toUpperCase(), f = nz(m.FatMeta), r = nz(m.ResMeta), ng = String(m.Negocio || "").toUpperCase();
+      if (nv === "EMPRESA" && ng) { var a = mNeg[ng] = mNeg[ng] || { f: 0, r: 0 }; a.f += f; a.r += r; }
+      else if (nv === "OS" && m.CodOS) { var c = String(m.CodOS).toUpperCase(), b = mOS[c] = mOS[c] || { f: 0, r: 0, neg: ng }; b.f += f; b.r += r; }
+      else if (nv === "SUPERINTENDENTE" && m.CodSuperintendente) {
+        var s = String(m.CodSuperintendente), d = mSup[s] = mSup[s] || { f: 0, r: 0 }; d.f += f; d.r += r;
+        if (m.Superintendente) mSupNome[s] = m.Superintendente; if (ng === "LOCACOES") supLoc[s] = 1;
+      }
+    });
+    var temMeta = Object.keys(mNeg).length > 0;
+    function somaL(xs) { var a = { fa: 0, fp: 0, ra: 0, rp: 0, fm: 0, fmp: 0, rm: 0, rmp: 0, fe: 0, re: 0 }; xs.forEach(function (o) { Object.keys(a).forEach(function (k) { a[k] += o[k]; }); }); a.dA = a.ra - a.rp; a.dM = a.rm - a.rmp; a.dR = a.dA - a.dM; return a; }
+    function itemOS(o, mo) {
+      if (mo && !mo.f && !mo.r) mo = null;   // linha de meta zerada = OS sem meta
+      return { os: o.os, nome: nome(o.os), ra: o.ra, fa: o.fa, metaR: mo ? mo.r : null, metaF: mo ? mo.f : null, d: o.ra - (mo ? mo.r : 0), dA: o.dA, dM: o.dM, dR: o.dR, semFc: o.semFc };
+    }
+    var N = NEG_EMP.map(function (n) {
+      var oss = L.filter(function (o) { return o.neg === n; }), A = somaL(oss), z = { neg: n, A: A, meta: mNeg[n] || null, nOS: oss.length };
+      // contra a meta: OSs com meta + OSs sem meta - prospeccao que nao virou OS = diferenca do negocio
+      if (z.meta) {
+        var cods = {}; oss.forEach(function (o) { cods[o.os] = o; });
+        Object.keys(mOS).forEach(function (c) { if (!cods[c] && (mOS[c].neg === n) && !OS[c]) cods[c] = { os: c, neg: n, fa: 0, ra: 0, dA: 0, dM: 0, dR: 0, semFc: true, rp: 0, fp: 0 }; });
+        var its = Object.keys(cods).map(function (c) { return itemOS(cods[c], mOS[c] && (cods[c].neg === n) ? mOS[c] : null); });
+        var com = its.filter(function (i) { return i.metaR != null; }), sem = its.filter(function (i) { return i.metaR == null; });
+        var cm = { ra: 0, r: 0, fa: 0, f: 0 }; com.forEach(function (i) { cm.ra += i.ra; cm.r += i.metaR; cm.fa += i.fa; cm.f += i.metaF; });
+        var sm = 0; sem.forEach(function (i) { sm += i.ra; });
+        z.vm = { gap: A.ra - z.meta.r, gapF: A.fa - z.meta.f, com: com.length ? cm : null, semMeta: sm, prosp: com.length ? z.meta.r - cm.r : null,
+          pesaram: com.length ? its.filter(function (i) { return i.d <= -300000; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3) : [],
+          ajudaram: com.length ? its.filter(function (i) { return i.d >= 300000; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3) : [] };
+      }
+      // contra o FCST anterior: as OSs que puxaram na direcao da diferenca do negocio
+      var dir1 = A.dA < 0 ? -1 : 1;
+      z.vf = { top: oss.filter(function (o) { return o.dA * dir1 >= 100000; }).sort(function (a, b) { return (b.dA - a.dA) * dir1; }).slice(0, 3).map(function (o) { return itemOS(o, null); }),
+        confirmar: oss.filter(function (o) { return (o.dM <= -500000 && o.dR >= 500000) || (o.dM >= 500000 && o.dR <= -500000); }).sort(function (a, b) { return Math.abs(b.dM) - Math.abs(a.dM); }).slice(0, 3).map(function (o) { return itemOS(o, null); }) };
+      return z;
+    });
+    var T = somaL(L), metaT = { f: 0, r: 0 }; N.forEach(function (z) { if (z.meta) { metaT.f += z.meta.f; metaT.r += z.meta.r; } });
+    // OSs novas: nao estavam no FCST anterior
+    var novas = L.filter(function (o) { return o.semFc && (Math.abs(o.ra) >= 10000 || Math.abs(o.fa) >= 10000); }).map(function (o) {
+      var i = INFO[o.os] || {}, iniM = /^\d{4}-\d{2}/.test(i.ini || "") && +i.ini.slice(0, 4) === +ano ? +i.ini.slice(5, 7) : 0, mo = mOS[o.os];
+      return { os: o.os, nome: nome(o.os), neg: o.neg, est: i.est || "", ini: i.ini || "", iniM: iniM, fm: o.fm, rm: o.rm, fRes: o.fa - o.fm, rRes: o.ra - o.rm, fa: o.fa, ra: o.ra, fe: o.fe, re: o.re, metaR: mo ? mo.r : null,
+        mobiliz: /NOVA/.test(i.est || "") && Math.abs(o.fm) < 1000 && o.rm < 0, negDepois: (o.fa - o.fm) > 1000 && (o.ra - o.rm) < -1000 };
+    }).sort(function (a, b) { return b.fa - a.fa; });
+    var nv = { ra: 0, fa: 0 }; novas.forEach(function (x) { nv.ra += x.ra; nv.fa += x.fa; });
+    // mes: grupos de contas (somados nos 4 negocios); a soma de todos fecha a diferenca do resultado do mes
+    var G = {}, GN = {}, GO = {};
+    K.forEach(function (k) {
+      var a = G[k.g] = G[k.g] || { g: k.g, r: 0, e: 0, f: 0, gg: 0 }; a.r += k.r; a.e += k.e; a.f += k.f; a.gg += k.gg;
+      var b = (GN[k.g] = GN[k.g] || {}); b[k.neg] = (b[k.neg] || 0) + (k.r - k.e);
+    });
+    X.forEach(function (x) { var b = (GO[x.g] = GO[x.g] || {}); var c = b[x.os] = b[x.os] || { d: 0, e: 0 }; c.d += x.r - x.e; c.e += x.e; });
+    var grupos = Object.keys(G).map(function (g) {
+      var a = G[g], d = a.r - a.e, dn = GN[g] || {}, negs = Object.keys(dn).map(function (n) { return [n, dn[n]]; }).filter(function (p) { return p[1] * d > 0; }).sort(function (p, q) { return Math.abs(q[1]) - Math.abs(p[1]); });
+      var oo = GO[g] || {}, oss = Object.keys(oo).map(function (c) { return { os: c, nome: nome(c), d: oo[c].d, semFc: Math.abs(oo[c].e) < 1 }; }).filter(function (p) { return p.d * d > 0; }).sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); });
+      var quemOS = [], ac = 0; for (var i = 0; i < oss.length && i < 2; i++) { if (Math.abs(oss[i].d) < 0.25 * Math.abs(d)) break; quemOS.push(oss[i]); ac += oss[i].d; }
+      if (quemOS.length && Math.abs(ac) < 0.4 * Math.abs(d)) quemOS = [];
+      return { g: g, r: a.r, e: a.e, d: d, dAno: a.f - a.gg, neg: negs.length && Math.abs(negs[0][1]) >= 0.5 * Math.abs(d) ? { n: negs[0][0], parte: negs[0][1] / d } : null, oss: quemOS };
+    });
+    var gi = {}; grupos.forEach(function (x) { gi[x.g] = x; });
+    var custos = grupos.filter(function (x) { return x.g !== "FAT" && x.g !== "IMP"; });
+    var fatQueda = L.filter(function (o) { return o.fm - o.fmp <= -300000; }).sort(function (a, b) { return (a.fm - a.fmp) - (b.fm - b.fmp); }).slice(0, 1).map(function (o) { return { os: o.os, nome: nome(o.os), d: o.fm - o.fmp }; })[0] || null;
+    // superintendencias: mesma atribuicao do painel (_mHTML_RPCO): CTT da propria OS (Centro de Custo = relacionado),
+    // ATIVO/ATUAL ou ENCERRADO nao finalizada, fora GESTAO/OVERHEAD; LOCACOES = o negocio inteiro para quem tem a meta dele
+    var sup = null;
+    if (L.some(function (o) { return INFO[o.os] && INFO[o.os].completo; })) {
+      var S = {};
+      L.forEach(function (o) {
+        var i = INFO[o.os]; if (!i || !i.codSup || o.neg === "LOCACOES") return;
+        if (/^(GESTAO|OVERHEAD)$/.test(i.setor)) return;
+        if (!(/^(ATIVO|ATUAL)$/.test(i.st) || (i.st === "ENCERRADO" && i.est !== "FINALIZADA"))) return;
+        var s = S[i.codSup] = S[i.codSup] || { cod: i.codSup, nome: i.sup, oss: [] }; s.oss.push(o);
+      });
+      Object.keys(supLoc).forEach(function (c) {
+        var loc = L.filter(function (o) { return o.neg === "LOCACOES"; }), i0 = loc.map(function (o) { return INFO[o.os]; }).filter(function (i) { return i && i.codSup === c; })[0];
+        S[c] = { cod: c, nome: (i0 && i0.sup) || mSupNome[c] || c, oss: (S[c] ? S[c].oss : []).concat(loc), loc: true };
+      });
+      sup = Object.keys(S).map(function (c) {
+        var s = S[c], A = somaL(s.oss), top = s.oss.filter(function (o) { return o.dM * A.dM > 0; }).sort(function (a, b) { return Math.abs(b.dM) - Math.abs(a.dM); }).slice(0, 2), ac = 0;
+        top.forEach(function (o) { ac += o.dM; });
+        return { cod: c, nome: s.nome, loc: !!s.loc, nOS: s.oss.length, A: A, meta: mSup[c] || null,
+          topMes: Math.abs(A.dM) >= 500000 && Math.abs(ac) >= 0.6 * Math.abs(A.dM) ? top.filter(function (o) { return Math.abs(o.dM) >= 100000; }).map(function (o) { return { os: o.os, nome: nome(o.os), dM: o.dM }; }) : [] };
+      }).sort(function (a, b) { return (b.meta ? b.A.ra - b.meta.r : -1e15) - (a.meta ? a.A.ra - a.meta.r : -1e15); });
+    }
+    return { v: 5, nivel: "dir", rotulo: "EMPRESA", ano: +ano, m: +mes, T: T, metaT: temMeta ? metaT : null, N: N, novas: novas, nv: nv,
+      grupos: grupos, custos: custos, fat: { d: T.fm - T.fmp, imp: gi.IMP ? gi.IMP.d : 0, queda: fatQueda }, sup: sup };
+  }
+  var MESX_E = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  function restoTxt(m) { return m >= 12 ? "" : m === 11 ? "dezembro" : m === 10 ? "novembro e dezembro" : MESX_E[m + 1] + " a dezembro"; }
+  function nomeGrupoE(g) { return FX_SIMPLES[g] || FX_CURTO[g] || g; }
+  // grupo de custo: custo positivo; conta que o FCST previa como credito (ex.: BMSI) aparece pelo efeito no resultado
+  function grupoTxt(x) {
+    var credito = x.e > 0 || x.r > 0;
+    var v = credito ? rsks(x.r) + " contra " + rsks(x.e) + " previstos (" + sg(x.d) + " no resultado)" : rsk(-x.r) + " contra " + rsk(-x.e) + " (" + sg(x.e - x.r) + ")";
+    var onde = x.oss.length ? "principalmente em " + eLista(x.oss.map(function (o) { return o.nome + (o.semFc ? " (sem FCST)" : ""); })) :
+      x.neg ? (x.neg.parte >= 0.8 ? "quase tudo na " : "principalmente na ") + x.neg.n : "";
+    return nomeGrupoE(x.g) + ": " + v + (onde ? ", " + onde : "");
+  }
+  function blocosEmpresa(E, cobrarTxt) {
+    if (!E || E.v !== 5) return null;
+    var B = [], T = E.T, m = E.m, MT = E.metaT, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    var marg = function (r, f) { return f ? pc(r / f, 2) : "–"; };
+    // ---- ano: onde a empresa vai fechar
+    B.push({ t: "h", x: "Ano " + E.ano + ": onde a empresa vai fechar (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
+    var tl = [["**Realizado + projetado**", rsk(T.fa), rsk(T.ra), marg(T.ra, T.fa)], ["FCST anterior", rsk(T.fp), rsk(T.rp), marg(T.rp, T.fp)]];
+    if (MT) tl.push(["Meta", rsk(MT.f), rsk(MT.r), marg(MT.r, MT.f)]);
+    if (T.fe) tl.push(["Executivo (só referência)", rsk(T.fe), rsk(T.re), marg(T.re, T.fe)]);
+    B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
+    if (MT) {
+      var gR = T.ra - MT.r, gF = T.fa - MT.f;
+      B.push({ t: "li", x: "**Contra a meta:** " + (gR < 0 ? "faltam **" + rsk(gR) + "** de resultado" : "**" + rsk(gR) + " acima** da meta de resultado") + ", com faturamento " + rsk(gF) + (gF < 0 ? " abaixo." : " acima.") });
+      var acima = [];
+      E.N.forEach(function (z) {
+        if (!z.meta || !z.vm) return;
+        var A = z.A, mt = z.meta, vm = z.vm;
+        if (A.ra >= mt.r) { acima.push(z); return; }
+        var vol = mt.f && A.fa < mt.f * 0.98, mrg = mt.f && A.fa && A.ra / A.fa < mt.r / mt.f - 0.005;
+        var prob = vol && mrg ? "volume e margem" : vol ? "volume" : "margem";
+        var x = "**" + z.neg + ", o problema é " + prob + ":** ";
+        if (!vol && mt.f) x += "faturou " + rsk(A.fa - mt.f) + " acima da meta (" + rsk(A.fa) + " contra " + rsk(mt.f) + "). Mesmo assim, o resultado ficou em " + rsks(A.ra) + " contra " + rsk(mt.r) + " (**" + sg(A.ra - mt.r) + "**), com margem de " + marg(A.ra, A.fa) + " contra " + marg(mt.r, mt.f) + ".";
+        else x += "faturamento de " + rsk(A.fa) + " contra " + rsk(mt.f) + " da meta. Resultado de " + rsks(A.ra) + " contra " + rsk(mt.r) + " (**" + sg(A.ra - mt.r) + "**)" + (mrg ? ", com margem de " + marg(A.ra, A.fa) + " contra " + marg(mt.r, mt.f) : "") + ".";
+        B.push({ t: "li", x: x });
+        if (vm.pesaram.length) B.push({ t: "sub", x: "Pesaram: " + eLista(vm.pesaram.map(function (i) { return i.os + " (" + rsks(i.ra) + (i.metaR != null ? " contra " + rsks(i.metaR) : ", sem meta") + ")"; })) + ". Detalhe no fim do relatório." });
+      });
+      if (acima.length) {
+        B.push({ t: "li", x: "**" + eLista(acima.map(function (z) { return z.neg; })) + (acima.length > 1 ? " acima da meta:**" : " acima da meta:**") });
+        acima.forEach(function (z) { B.push({ t: "sub", x: z.neg + ": " + rsks(z.A.ra) + " contra " + rsk(z.meta.r) + "." }); });
+      }
+    }
+    // ---- ano contra o FCST anterior
+    B.push({ t: "h", x: "Ano contra o FCST anterior: o que mudou em um mês" });
+    B.push({ t: "li", x: "**Resultado do ano:** " + (T.dA >= 0 ? "subiu" : "caiu") + " **" + rsk(T.dA) + "** (" + rsks(T.ra) + " contra " + rsks(T.rp) + ")." });
+    B.push({ t: "sub", x: cap(MESX_E[m]) + " fechou " + rsk(T.dM) + (T.dM < 0 ? " abaixo" : " acima") + " do FCST." });
+    if (m < 12) B.push({ t: "sub", x: "A projeção de " + restoTxt(m) + (T.dR >= 0 ? " subiu " : " caiu ") + rsk(T.dR) + "." });
+    if (E.novas.length) {
+      B.push({ t: "li", x: "**OSs novas** (não estavam no FCST anterior): " + (E.novas.length === 1 ? "a OS soma " : "as " + E.novas.length + " somam ") + sg(E.nv.ra) + " de resultado, com " + rsk(E.nv.fa) + " de faturamento. As OSs que já existiam " + (T.dA - E.nv.ra >= 0 ? "subiram " : "caíram ") + rsk(T.dA - E.nv.ra) + "." });
+      E.novas.forEach(function (x) { B.push({ t: "sub", x: x.nome + ": " + sg(x.ra) + (x.mobiliz ? " (em mobilização: o custo entra antes do faturamento)" : "") + "." }); });
+    }
+    E.N.forEach(function (z) {
+      if (Math.abs(z.A.dA) < 300000) return;
+      var top = z.vf.top;
+      B.push({ t: "li", x: "**" + z.neg + " " + sg(z.A.dA) + ":** " + rsks(z.A.rp) + " → " + rsks(z.A.ra) + (top.length ? ", principalmente " + eLista(top.map(function (i) { return i.os + " (" + sg(i.dA) + (i.semFc ? ", nova" : "") + ")"; })) : "") + "." });
+    });
+    B.push({ t: "li", x: "**Faturamento do ano:** " + rsk(T.fa) + " contra " + rsk(T.fp) + " (" + sg(T.fa - T.fp) + ")." });
+    // ---- mes contra o FCST anterior
+    B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
+    B.push({ t: "li", x: "**Resultado:** " + rsks(T.rm) + " contra " + rsks(T.rmp) + " do FCST (" + sg(T.dM) + "), com margem de " + marg(T.rm, T.fm) + " contra " + marg(T.rmp, T.fmp) + "." });
+    var ns = E.N.slice().sort(function (a, b) { return a.A.dM - b.A.dM; }), nAb = ns.filter(function (z) { return z.A.dM < 0; }).length;
+    B.push({ t: "li", x: "**Por negócio:** " + (nAb === ns.length ? "os quatro ficaram abaixo do FCST." : nAb === 0 ? "os quatro ficaram acima do FCST." : nAb + " ficaram abaixo do FCST.") });
+    B.push({ t: "tab", cab: ["Negócio", "Real", "FCST", "Diferença"], al: "lrrr", l: ns.map(function (z) { return [z.neg, rsks(z.A.rm), rsks(z.A.rmp), sg(z.A.dM)]; }) });
+    var F = E.fat;
+    B.push({ t: "li", x: "**Faturamento:** " + rsk(T.fm) + " contra " + rsk(T.fmp) + " (" + sg(F.d) + ")." });
+    if (Math.abs(F.imp) >= 100000) B.push({ t: "sub", x: "Os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", então o efeito líquido foi " + sg(F.d + F.imp) + "." });
+    if (F.queda) B.push({ t: "sub", x: "A maior queda foi na " + F.queda.nome + " (" + sg(F.queda.d) + ")." });
+    var contra = E.custos.filter(function (x) { return x.d <= -100000; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 4);
+    var favor = E.custos.filter(function (x) { return x.d >= 100000; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3);
+    if (contra.length) { B.push({ t: "li", x: "**O que pesou** (acima do FCST):" }); contra.forEach(function (x) { B.push({ t: "sub", x: grupoTxt(x) + "." }); }); }
+    if (favor.length) { B.push({ t: "li", x: "**O que ajudou** (abaixo do FCST):" }); favor.forEach(function (x) { B.push({ t: "sub", x: grupoTxt(x) + "." }); }); }
+    var itens = String(cobrarTxt || "").split(/;\s*/).map(function (s) { return s.trim().replace(/\.$/, ""); }).filter(Boolean);
+    if (itens.length) { B.push({ t: "h", x: "O que cobrar" }); itens.forEach(function (s) { B.push({ t: "ol", x: cap(s) + "." }); }); }
+    B.push({ t: "nota", x: "Comparação direta com o FCST anterior; a soma de todos os grupos de contas fecha a diferença do resultado do mês." + (MT ? " Meta = painel do Acompanhamento Operacional." : "") + " Executivo só como referência. Valores sem encargos financeiros." });
+    return B;
+  }
+  window.NPE_RESUMO = { empresaFcst: empresaFcst, blocosEmpresa: blocosEmpresa, simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();
