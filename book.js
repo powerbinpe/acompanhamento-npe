@@ -634,7 +634,15 @@
     var idmb = Math.max(0, Math.min(2, x));
     return { idr: idr, idrB: av, idc: idc, idmb: idmb, idmbB: x, ic: (idr + 1 / idc + 4 * idmb) / 6, cr: cr, crel: crel, dif: cr - crel, mr: mr, mp: mp };
   }
-  function idxCor(q, v) { if (v == null || !isFinite(v)) return "na"; if (q === "ic") return v >= 1 ? "ok" : "bad"; if (q === "idc") return v <= 1 ? "ok" : (v >= 1.11 ? "bad" : "na"); return v >= 1 ? "ok" : (v < 0.8 ? "bad" : "na"); }
+  // 04/12/2026: faixas e cores da medida _Medidas[Cor Indicador] do Painel Indicadores de Desempenho (fonte verde #6CB36F, amarela #F39C12, vermelha #C0392B)
+  function idxCor(q, v) {
+    if (v == null || !isFinite(v)) return "na";
+    if (q === "ic") return v >= 0.99 ? "ok" : (v >= 0.985 ? "am" : "bad");
+    if (q === "idc") return v <= 1.0001 ? "ok" : (v >= 1.11 ? "bad" : "am");
+    return v >= 0.99 ? "ok" : (v >= 0.8 ? "am" : "bad");   // IDR e IDMB
+  }
+  var IDX_HEX = { ok: "#6CB36F", am: "#F39C12", bad: "#C0392B", na: "#64748B" };
+  function idxVal(q, x) { return '<b style="color:' + IDX_HEX[idxCor(q, x[q])] + ';font-weight:700;white-space:nowrap">' + idxN(x, q) + "</b>"; }
   function idxN(x, q) { if (!x) return "–"; var v = x[q], b = q === "idr" ? x.idrB : q === "idmb" ? x.idmbB : v; return fmt(v, 2) + (Math.abs(b - v) > 0.005 ? " (" + fmt(b, 2) + ")" : ""); }
   function idxDist(x) { if (!x) return "–"; var d = Math.round(x.dif); return d === 0 ? "igual" : moeda(Math.abs(d)) + (d > 0 ? " acima" : " abaixo"); }
   function proxFech(mes, ano) { mes = +mes; ano = +ano; return mes >= 12 ? MESF[1] + "/" + (ano + 1) : MESF[mes + 1] + "/" + ano; }
@@ -652,19 +660,30 @@
     return T;
   }
   function idxCalc(b) { return { M: idxIC(b.mes.fr, b.mes.rr, b.mes.fp, b.mes.rp), Y: idxIC(b.ano.fr, b.ano.rr, b.ano.fp, b.ano.rp), nM: b.mes.n, nY: b.ano.n }; }
-  var IDX_NOTA = "Fórmulas do Painel Indicadores de Desempenho: IC = (IDR + 1/IDC + 4 × IDMB) ÷ 6, meta 1,00. IDR = faturamento real ÷ faturamento da base (teto 2; entre parênteses, o valor sem o teto). IDC = custo real ÷ custo relativo; custo relativo = custo da base × faturamento real ÷ faturamento da base: o custo que manteria a margem da base com o faturamento realizado. IDMB = margem real ÷ margem da base (entre 0 e 2). Base do mês = FCST anterior; base do ano = executivo (realizado projetado até dez). Custo = faturamento − resultado, sem encargos financeiros. Cores do painel: IC verde a partir de 1,00; IDR e IDMB verde a partir de 1,00, amarelo de 0,80 a 1,00, vermelho abaixo de 0,80; IDC verde até 1,00, amarelo até 1,11, vermelho acima.";
+  function idxCorTxt(k, t) { return '<b style="color:' + IDX_HEX[k] + '">' + t + "</b>"; }
+  var IDX_ITENS = '<ul><li><b>IC – Índice de Contrato</b> = (IDR + 1/IDC + 4 × IDMB) ÷ 6. Meta 1,00. ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,985 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,985") + ".</li>" +
+    '<li><b>IDR – Índice de desempenho Receita</b> = faturamento real ÷ faturamento da base (teto 2; entre parênteses, o valor sem o teto). ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,80 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,80") + ".</li>" +
+    '<li><b>IDC – Índice de desempenho Custo</b> = custo real ÷ custo relativo (acima de 1 = custo maior que o relativo). ' + idxCorTxt("ok", "verde até 1,00") + " · " + idxCorTxt("am", "amarelo de 1,00 a 1,11") + " · " + idxCorTxt("bad", "vermelho a partir de 1,11") + ".</li>" +
+    '<li><b>IDMB – Índice de desempenho Margem Bruta</b> = margem real ÷ margem da base (entre 0 e 2; entre parênteses, o valor sem o limite). ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,80 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,80") + ".</li>" +
+    "<li><b>Custo relativo</b> = custo da base × faturamento real ÷ faturamento da base: o custo que manteria a margem da base com o faturamento realizado. <b>Custo</b> = faturamento − resultado, sem encargos financeiros.</li>" +
+    "<li><b>Base</b>: no mês, o FCST anterior; no ano, o executivo (realizado projetado até dez). O painel compara só o acumulado com o executivo.</li></ul>";
+  var IDX_LEG = '<div class="idx-leg"><b>O que é cada índice</b> (nomes e fórmulas do Painel Indicadores de Desempenho)' + IDX_ITENS + "</div>";
+  var IDX_NOTA = IDX_LEG;
+  // na pauta o quadro se repete em cada OS: nomes sempre visiveis, faixas e formulas ao abrir
+  var IDX_LEG_PA = '<div class="idx-leg"><b>IC</b> – Índice de Contrato · <b>IDR</b> – Índice de desempenho Receita · <b>IDC</b> – Índice de desempenho Custo · <b>IDMB</b> – Índice de desempenho Margem Bruta' +
+    '<details><summary>faixas de cor e fórmulas (Painel Indicadores de Desempenho)</summary>' + IDX_ITENS + "</details></div>";
   function idxTabelaRL(I, mesTxt, faltaMes) {
     function lin(rot, x, falta) {
       if (!x) return '<tr><td>' + rot + '</td><td colspan="7" style="text-align:left">' + falta + "</td></tr>";
-      function c(q) { return '<td><span class="bk-pill ' + idxCor(q, x[q]) + '" style="margin:0">' + idxN(x, q) + "</span></td>"; }
+      function c(q) { return "<td>" + idxVal(q, x) + "</td>"; }
       return "<tr><td>" + rot + "</td>" + c("ic") + c("idr") + c("idc") + c("idmb") + "<td>" + moeda(x.cr) + "</td><td>" + moeda(x.crel) + '</td><td class="' + (x.dif > 0 ? "neg" : "pos") + '">' + idxDist(x) + "</td></tr>";
     }
     return '<h3 class="rl-sub">Índices de desempenho e custo relativo</h3><div class="rl-tab"><table><thead><tr><th>Período</th><th>IC</th><th>IDR</th><th>IDC</th><th>IDMB</th><th>Custo real</th><th>Custo relativo</th><th>Real × relativo</th></tr></thead><tbody>' +
       lin(mesTxt + " × FCST anterior", I.M, faltaMes || "sem FCST anterior para comparar") + lin("Ano projetado × executivo", I.Y, "sem executivo do ano para comparar") + "</tbody></table>" +
-      '<p class="rl-nota">' + IDX_NOTA + "</p></div>";
+      '<div class="rl-nota">' + IDX_NOTA + "</div></div>";
   }
   function paIdxBox(I, mesTxt, sub) {
-    function c(q, x) { return x ? '<td class="pa-fc"><span class="pa-pill pa-' + idxCor(q, x[q]) + '">' + idxN(x, q) + "</span></td>" : '<td class="pa-ex">–</td>'; }
+    function c(q, x) { return x ? '<td class="pa-fc">' + idxVal(q, x) + "</td>" : '<td class="pa-ex">–</td>'; }
     function v(f, x) { return x ? '<td class="pa-fc">' + f(x) + "</td>" : '<td class="pa-ex">–</td>'; }
     var M = I.M, Y = I.Y;
     var linhas = [["IC", "ic"], ["IDR", "idr"], ["IDC", "idc"], ["IDMB", "idmb"]].map(function (r) { return '<tr><td class="pa-l">' + r[0] + "</td>" + c(r[1], M) + c(r[1], Y) + "</tr>"; }).join("") +
@@ -672,7 +691,7 @@
       '<tr><td class="pa-l">Custo relativo</td>' + v(function (x) { return paRs(x.crel); }, M) + v(function (x) { return paRs(x.crel); }, Y) + "</tr>";
     var gap = function (x, rot) { return "<div><span>" + rot + '</span><b class="' + (!x ? "" : x.dif > 0 ? "pa-neg" : "pa-pos") + '">' + (!x ? "–" : (x.dif > 0 ? "+" : "−") + paRs(Math.abs(x.dif))) + "</b></div>"; };
     return '<div class="pa-col"><h4>Custo relativo e índices</h4><p class="pa-sub">' + (sub || "fórmulas do Painel Indicadores de Desempenho · custo que manteria a margem da base com o faturamento real") + '</p><table class="pa-gr"><thead><tr><th></th><th>' + mesTxt + " × FCST ant.</th><th>Ano × executivo</th></tr></thead><tbody>" + linhas +
-      '</tbody></table><div class="pa-gap">' + gap(M, "Custo real − relativo · " + mesTxt) + gap(Y, "Custo real − relativo · ano") + "</div></div>";
+      '</tbody></table><div class="pa-gap">' + gap(M, "Custo real − relativo · " + mesTxt) + gap(Y, "Custo real − relativo · ano") + "</div>" + IDX_LEG_PA + "</div>";
   }
 
   // registro leve para a pagina RPCO (SNAPSHOT ano 9991): o resumo de cada OS, gerencia, superintendencia e da empresa
@@ -3247,7 +3266,8 @@
       '<nav class="pa-idx">' + idx + '<a href="#pa-regional" onclick="var e=document.getElementById(\'pa-regional\');if(e){e.scrollIntoView({block:\'start\'});}return false;"><span class="pa-n">R</span><b>Resultado do grupo</b><small>consolidado e BMSI</small></a></nav>' +
       ds.map(function (d, i) { return paBlocoOS(d, i, mesPauta); }).join("") + reg + "</div>";
   }
-  var PA_CSS = "\n.pa{--pa-ink:#16233F;--pa-mut:#24324D;--pa-line:#E2E7F0;--pa-bg:#F4F6FA;--pa-navy:#14204A;--pa-ok:#0B7A55;--pa-okb:#E3F4EC;--pa-bad:#B4232A;--pa-badb:#FBE7E8;--pa-na:#7A5B00;--pa-nab:#FFF4D6;color:var(--pa-ink);font-size:20.5px;line-height:1.45}" +
+  // 04/12: legenda dos indices (vale no relatorio e na pauta; PA_CSS entra no head depois do CSS do book)
+  var PA_CSS = "\n.idx-leg{margin-top:10px;font-size:16px;line-height:1.45;color:#24324D}.idx-leg ul{margin:4px 0 0;padding-left:20px}.idx-leg li{margin:2px 0}.idx-leg summary{cursor:pointer;color:#1F4E9A;margin-top:4px}.pa .idx-leg{font-size:16.5px;color:var(--pa-mut)}" + "\n.pa{--pa-ink:#16233F;--pa-mut:#24324D;--pa-line:#E2E7F0;--pa-bg:#F4F6FA;--pa-navy:#14204A;--pa-ok:#0B7A55;--pa-okb:#E3F4EC;--pa-bad:#B4232A;--pa-badb:#FBE7E8;--pa-na:#7A5B00;--pa-nab:#FFF4D6;color:var(--pa-ink);font-size:20.5px;line-height:1.45}" +
     ".pa-top h1{font-size:31px;margin:0 0 2px;color:var(--pa-navy)}.pa-top p{margin:0 0 8px;color:var(--pa-mut)}" +
     ".pa-idx{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.pa-idx a{flex:1 1 210px;display:grid;grid-template-columns:42px 1fr;gap:0 8px;background:#fff;border:1px solid var(--pa-line);border-radius:10px;padding:8px 10px;color:var(--pa-ink);text-decoration:none}.pa-idx small{grid-column:2;color:var(--pa-mut)}.pa-idx em{color:var(--pa-navy);font-style:normal;font-weight:700}" +
     ".pa-n{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pa-navy);color:#fff;font-weight:700;font-size:19px}" +
@@ -3466,7 +3486,7 @@
     });
     var semMesD = !D.some(function (z) { return (z.mm || []).some(function (x) { return x.length > 6; }); });
     var tabIdxNeg = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>IC ' + MES[b.mes] + '</th><th>IC ano</th><th>IDC ano</th><th>IDMB ano</th><th>Custo real × relativo · ano</th></tr></thead><tbody>' +
-      D.map(function (z, i) { var I = idxCalc(idxNeg[i]); function p(q, x) { return x ? '<span class="bk-pill ' + idxCor(q, x[q]) + '" style="margin:0">' + idxN(x, q) + "</span>" : "–"; }
+      D.map(function (z, i) { var I = idxCalc(idxNeg[i]); function p(q, x) { return x ? idxVal(q, x) : "–"; }
         return "<tr><td>" + esc(z.neg) + "</td><td>" + p("ic", I.M) + "</td><td>" + p("ic", I.Y) + "</td><td>" + p("idc", I.Y) + "</td><td>" + p("idmb", I.Y) + '</td><td class="' + (I.Y && I.Y.dif > 0 ? "neg" : "pos") + '">' + idxDist(I.Y) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     h.push('<section class="rl-cap"><h2><span>★</span>Índices de desempenho da empresa</h2>' + idxTabelaRL(idxCalc(idxSoma(idxNeg)), MESF[b.mes], semMesD ? "o índice do mês aparece quando o book da empresa for gerado de novo" : "sem FCST anterior para comparar") + tabIdxNeg + "</section>");
     h.push(cap(++nc, "Sumário executivo", '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.sumario) + "</div>" + figura("Resultado contra o executivo, por negócio", "jan a " + MES[b.mes] + " · vermelho = abaixo do executivo", chNegocios(D)) + "</div>" + figura("Os negócios", "", tab) + notaEncerradas(D, b.mes)));
