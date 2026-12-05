@@ -3848,7 +3848,7 @@
   }
   async function renderDir(box) {
     box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
-      (master() ? '<span class="bk-acoes">' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerardir">🤖 Gerar agora (neste navegador)</button>' : "") +
+      (master() ? '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimirdir" title="Imprime ou salva em PDF o relatório da Diretoria em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button>' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerardir">🤖 Gerar agora (neste navegador)</button>' : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvemdir" title="O agente da nuvem gera e grava o relatório da Diretoria">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Carregando…</p></div></div>';
     if (_prog) progresso(_prog);
@@ -4005,7 +4005,85 @@
     pan.style.display = "none";
   });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") abrirLista(false); });
+  // 05/12/2026 (usuario): imprimir / salvar em PDF o relatorio da Diretoria em A3, todo mes.
+  // Quebra automatica de pagina; da 2a pagina em diante repete o cabecalho da capa (etiqueta, titulo e periodo,
+  // lidos da propria capa) e todas as paginas mostram "Pagina X de Y" (caixas de margem do @page: Edge/Chrome 131+).
+  // O visual do Power BI e um iframe sem allow-modals: la o print() e ignorado sem erro. Nesse caso o app copia o
+  // endereco do painel e explica como imprimir pelo navegador.
+  function cssTxt(t) { return '"' + String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"'; }
+  function cssImpressao(cab, per, rodape) {
+    var fonte = "font-family:'Segoe UI',Arial,sans-serif;";
+    var topo = fonte + "font-size:10pt;font-weight:700;color:#14204A;vertical-align:bottom;padding-bottom:2.5mm;border-bottom:0.6mm solid #14204A;";
+    var pe = fonte + "font-size:9pt;color:#24324D;vertical-align:top;padding-top:2.5mm;";
+    return "@media screen{#bkImpressao{display:none!important}}\n" +
+      "@page{size:A3 portrait;margin:22mm 12mm 16mm 12mm;" +
+      "@top-left{content:" + cssTxt(cab) + ";" + topo + "text-align:left;width:75%}" +
+      "@top-right{content:" + cssTxt(per) + ";" + topo + "text-align:right}" +
+      "@bottom-left{content:" + cssTxt(rodape) + ";" + pe + "text-align:left}" +
+      "@bottom-right{content:'Página ' counter(page) ' de ' counter(pages);" + pe + "font-weight:700;color:#14204A;text-align:right}}\n" +
+      "@page:first{margin-top:12mm;@top-left{content:none;border:0}@top-right{content:none;border:0}}\n" +
+      "@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}" +
+      "html{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+      "body>*:not(#bkImpressao){display:none!important}" +
+      "#bkImpressao{display:block!important;max-width:none!important;margin:0!important;padding:0!important;gap:0}" +
+      "#bkImpressao .rl{gap:5mm}" +
+      "#bkImpressao .rl-capa,#bkImpressao .rl-cap,#bkImpressao .rl-nums-g{box-shadow:none!important}" +
+      "#bkImpressao .rl-cap,#bkImpressao .rl-tab{overflow:visible!important}" +
+      "#bkImpressao .rl-capa,#bkImpressao .rl-fig,#bkImpressao .rl-num,#bkImpressao .rl-nums,#bkImpressao .rl-plano li,#bkImpressao .rl-diag-c,#bkImpressao .rl-alerta,#bkImpressao .bk-orci,#bkImpressao .idx-leg,#bkImpressao tr{break-inside:avoid}" +
+      "#bkImpressao .rl-cap h2,#bkImpressao figcaption{break-after:avoid}" +
+      "#bkImpressao thead{display:table-header-group}" +
+      "#bkImpressao .rl-tab tbody tr:hover td{background:inherit}" +
+      "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}}";
+  }
+  function copiarTexto(t) {
+    var ok = false;
+    try { var ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
+    if (!ok) { try { if (navigator.clipboard) { navigator.clipboard.writeText(t); ok = true; } } catch (e2) {} }
+    return ok;
+  }
+  function avisoImpressaoBloqueada() {
+    var url = String(window.location.href), copiou = copiarTexto(url);
+    var f = document.createElement("div");
+    f.className = "bk-modal";
+    f.innerHTML = '<div class="bk-modal-box" style="width:560px"><h3>Imprimir pelo navegador</h3><p>O Power BI não deixa imprimir de dentro do visual. ' + (copiou ? "Copiei o endereço deste painel." : "Copie o endereço abaixo.") +
+      '</p><p>Cole no <b>Edge</b> ou no <b>Chrome</b>, entre como Máster, abra <b>Aba 6 › Diretoria</b> e clique em <b>🖨 Imprimir / PDF (A3)</b>. Na janela de impressão, escolha a impressora ou <b>Salvar como PDF</b>.</p>' +
+      '<input type="text" id="bkImpUrl" readonly aria-label="Endereço do painel"><div class="bk-modal-bt"><button type="button" id="bkImpCopiar" class="bk-bt sec">Copiar de novo</button><button type="button" id="bkImpFechar" class="bk-bt">Fechar</button></div></div>';
+    document.body.appendChild(f);
+    try { window.scrollTo(0, 0); } catch (e) {}
+    var inp = f.querySelector("#bkImpUrl"); inp.value = url;
+    inp.onfocus = function () { inp.select(); };
+    f.querySelector("#bkImpCopiar").onclick = function () { inp.select(); toast(copiarTexto(url) ? "Endereço copiado." : "Não consegui copiar: selecione o texto e use Ctrl+C."); };
+    f.querySelector("#bkImpFechar").onclick = function () { f.remove(); };
+  }
+  async function imprimirDir(opc) {
+    var mapa = await lerNivel("dir"), reg = mapa.EMPRESA;
+    if (!reg || !reg.d) { toast("Ainda não há relatório da Diretoria gravado."); return; }
+    var velho = el("bkImpressao"); if (velho) velho.remove();
+    var velhoCss = el("bkImpCss"); if (velhoCss) velhoCss.remove();
+    var box = document.createElement("div");
+    box.id = "bkImpressao"; box.className = "bk-wrap";
+    box.innerHTML = renderRelatorioDir(reg.d);
+    Array.prototype.forEach.call(box.querySelectorAll("details"), function (d) { d.open = true; });
+    var tag = box.querySelector(".rl-capa .rl-tag"), h1 = box.querySelector(".rl-capa h1"), per = box.querySelector(".rl-capa .rl-per");
+    var cab = [tag ? tag.textContent.trim().toUpperCase() : "", h1 ? h1.textContent.trim() : ""].filter(Boolean).join(" · ");
+    var b = reg.d, quando = b.em ? new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+    var css = document.createElement("style"); css.id = "bkImpCss";
+    css.textContent = cssImpressao(cab, per ? per.textContent.trim() : "", "NPE Service" + (quando ? " · relatório gerado em " + quando : ""));
+    document.head.appendChild(css); document.body.appendChild(box);
+    var abriu = false, limpo = false;
+    function antes() { abriu = true; }
+    function limpar() { if (limpo) return; limpo = true; window.removeEventListener("beforeprint", antes); window.removeEventListener("afterprint", limpar); box.remove(); css.remove(); }
+    if (opc && opc.semImprimir) return box;   // teste: monta a impressao sem abrir a janela
+    window.addEventListener("beforeprint", antes); window.addEventListener("afterprint", limpar);
+    try { window.print(); } catch (e) {}
+    setTimeout(function () { if (!abriu) { limpar(); avisoImpressaoBloqueada(); } }, 1500);
+  }
   async function acao(nome, alvo) {
+    if (nome === "imprimirdir") {
+      if (!master()) return;
+      try { await imprimirDir(); } catch (e) { toast("Não consegui montar a impressão: " + (e.message || e)); }
+      return;
+    }
     if (nome === "nivel:os" || nome === "nivel:ger" || nome === "nivel:sup" || nome === "nivel:dir") { st.nivel = nivelLiberado(nome.slice(6)) ? nome.slice(6) : "os"; render(); return; }
     if (nome === "vista:pauta" || nome === "vista:rel") { st.vista = nome === "vista:pauta" ? "pauta" : "rel"; render(); return; }
     if (nome === "gerardir") {
@@ -4065,5 +4143,5 @@
     }
   }
 
-  window.BOOK = { _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();
