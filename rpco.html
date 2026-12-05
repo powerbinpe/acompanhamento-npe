@@ -97,7 +97,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
 </head>
 <body>
 <div id="app"></div>
-<script src="resumo_rpco.js?v=2026-12-05_1640"></script>
+<script src="resumo_rpco.js?v=2026-12-05_2130"></script>
 <script>
 (function(){
   var FLOW_NOTAS = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/cf28ed50eda241978acc9600ed3055c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4QtyCBqqnuWJ-NtaYo3Zfop1KmZMJrzYu9wdUwlg0WA";   // NPE-Ler-Notas: notas gravadas (TopicoId 0) do ano
@@ -254,7 +254,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
   // ---------- RESUMO PARA A RPCO: o resumo gravado no fechamento (book da Aba 6), escolhido pelo filtro ----------
   var FLOW_SNAP = "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/17d843a50a304fe196cd6a75e10cd00f/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=tM5zTVNKdpuNpCuQeRqKzo5oz1zNs97ya6ABTou5SNc";   // NPE-Ler-Snapshot (ano 9991 = resumos da RPCO)
   function resumo(){
-    app.innerHTML = '<div class="bar" style="top:0">RESUMO PARA A RPCO · MARGEM CONTRA O EXECUTIVO</div><div class="rs" id="rs"><div class="msg" style="height:100%">Carregando o resumo…</div></div>';
+    app.innerHTML = '<div class="bar" style="top:0">RESUMO PARA A RPCO · CONTRA O FCST ANTERIOR E A META</div><div class="rs" id="rs"><div class="msg" style="height:100%">Carregando o resumo…</div></div>';
     var el = document.getElementById("rs"), R0 = window.NPE_RESUMO;
     var SEL = (P.get("o") || "").split(".").filter(Boolean), G = (P.get("g") || "").trim().toUpperCase(), S = (P.get("s") || "").trim().toUpperCase();
     function msg(t){ el.innerHTML = '<div class="msg" style="height:100%">' + esc(t) + "</div>"; }
@@ -296,7 +296,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom:none;po
         // o nivel vale quando todas as OSs dele estao no filtro e as OSs com resumo no filtro sao dele
         // (o filtro traz tambem OSs de bloco e encerradas, que nao tem resumo proprio)
         var selS = {}; SEL.forEach(function(o){ selS[o] = 1; });
-        function mesmoConjunto(d){ var a = (d.R && d.R.oss) || []; if (!a.length || !a.every(function(o){ return selS[o]; })) return false; var s = {}; a.forEach(function(o){ s[o] = 1; }); return cob.every(function(o){ return s[o] || !porOS[o]; }); }   // 01/12: OS sem resumo proprio (so a base dentro de um grupo, ex.: M03300) nao impede reconhecer o nivel
+        function mesmoConjunto(d){ var a = (d.R && d.R.oss) || []; if (!a.length || !a.every(function(o){ return selS[o] || !porOS[o]; })) return false; if (d.nivel === "dir") return true; var s = {}; a.forEach(function(o){ s[o] = 1; }); return cob.every(function(o){ return s[o] || !porOS[o]; }); }   // 05/12/2026: OS do nível sem book próprio pode faltar no filtro; a empresa aceita OS fora da lista dela   // 01/12: OS sem resumo proprio (so a base dentro de um grupo, ex.: M03300) nao impede reconhecer o nivel
         function nivelTxt(n){ return n === "ger" ? "Gerência" : n === "sup" ? "Superintendência" : n === "dir" ? "Empresa" : "OS"; }
         var grupos = doMes.filter(function(d){ return d.nivel !== "os" && d.R; });
         var achou = null;

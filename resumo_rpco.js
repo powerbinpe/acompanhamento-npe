@@ -365,7 +365,7 @@
     if (!R) return "";
     cobrar = cobrarExec(R, cobrar, ano);
     var B = simples(R, cobrar);
-    if (B) return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || "Resumo para a RPCO · margem contra o executivo") + "</h2>" +
+    if (B) return '<section class="rl-cap rl-resumo"><h2><span>★</span>' + esc(titulo || "Resumo para a RPCO · contra o FCST anterior e a meta") + "</h2>" +
       '<div style="font-size:18px;line-height:1.55">' + blocosHTML(B) + "</div></section>";
     var T = textos(R); if (!T) return "";
     var li = T.l.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("").replace("(" + esc(R.leitura || " ") + ")", "<b>" + esc(R.leitura || "") + "</b>");
