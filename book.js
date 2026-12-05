@@ -39,6 +39,7 @@
   CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:19px;line-height:1.5;table-layout:fixed}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){font-variant-numeric:tabular-nums}.bk-orct th{font-size:16.5px}.bk-orct td .bk-pill{white-space:nowrap}";
   CSS += "/* 18/11/2026: leitura em tela compartilhada (Teams) */\n#tabBook{color:#0F172A}.bk-wrap{line-height:1.6}\n.bk-eyebrow,.bk-ficha dt,.rl-capa-top{opacity:1!important;color:rgba(255,255,255,.95)!important}.rl-capa-top .rl-tag{color:#fff}\n.bk-kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bk-kpi{padding:14px 16px}.bk-kpi .v,.rl-num .v,.bk-acum b,.bk-ferias b{white-space:nowrap}\n.rl-capa .rl-nota,.rl-capa p{color:#fff!important}.rl-capa .rl-nota b{color:#FFE7A3}.bk-capa,.bk-capa *{color:#fff}.rl-num{padding:12px 14px}\n.rl-tab table{font-size:16.5px}.rl-tab th{padding:12px 10px}.rl-tab td{padding:11px 10px}.rl p{line-height:1.7}.rl-plano li{line-height:1.6}\n.bk-ind{padding:16px 18px}.bk-strip span{width:26px;height:11px}.bk-pill{padding:3px 12px}\n.rl-cap{padding:0 30px 24px}.rl-cap h2{margin:0 -30px 18px;padding:14px 30px}.rl-cap h2 span{width:36px;height:36px}\n.rl-fig svg,.bk-chart svg{max-height:560px}.rl-duas .rl-fig svg{max-height:560px}";
   CSS += "\n.rl-farol{background:#FDECEC;border-color:#F3B4B4;border-left-color:#B42318;color:#5F1610}.rl-farol b{color:#B42318}";   // 02/12: farol do executivo desatualizado
+  CSS += " .bk-neg{color:#B42318!important}";   // 05/12/2026: negativo sempre em vermelho (pintarNeg)
   (function () { var s = document.createElement("style"); s.id = "bkCss"; s.textContent = CSS; document.head.appendChild(s); })();
 
   var st = { nivel: "os", vista: "pauta", sel: { os: "", ger: "", sup: "" }, linhas: { os: null, ger: null, sup: null, dir: null }, carregando: false, msg: "" };
@@ -3846,6 +3847,28 @@
     if (b.resumo) h.splice(1, 0, resumoHTML(b.resumo, (b.txt || {}).cobrar || "", "", b.ano));
     return '<article class="rl">' + h.join("") + "</article>";
   }
+  // 05/12/2026 (usuario): valor negativo SEMPRE em vermelho, em todo o relatorio (tela e impressao): texto da IA,
+  // resumo para a RPCO, tabelas e cartoes. Passa nos nos de texto ja montados e envolve cada negativo em
+  // <span class="bk-neg">: -R$ 362 mil, R$ -84 mil, R$ (5.875), -6,43%. Graficos (SVG) tem as cores proprias.
+  var RE_NEG = /[\u2212-]\s?R\$\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?[\u2212-]\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?\(\s?\d[\d.,]*\s?\)(?:\s?(?:mi|mil|bi)\b)?|(?<![\w.,])[\u2212-]\d[\d.,]*\s?%/g;
+  function pintarNeg(raiz) {
+    if (!raiz || !document.createTreeWalker) return raiz;
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), nos = [], n;
+    while ((n = w.nextNode())) { RE_NEG.lastIndex = 0; if (RE_NEG.test(n.nodeValue)) nos.push(n); }
+    nos.forEach(function (t) {
+      var p = t.parentNode; if (!p || !p.closest || p.closest("svg,script,style,textarea,input,.bk-neg")) return;
+      var s = t.nodeValue, frag = document.createDocumentFragment(), ult = 0, m;
+      RE_NEG.lastIndex = 0;
+      while ((m = RE_NEG.exec(s))) {
+        if (m.index > ult) frag.appendChild(document.createTextNode(s.slice(ult, m.index)));
+        var sp = document.createElement("span"); sp.className = "bk-neg"; sp.textContent = m[0]; frag.appendChild(sp);
+        ult = m.index + m[0].length;
+      }
+      if (ult < s.length) frag.appendChild(document.createTextNode(s.slice(ult)));
+      p.replaceChild(frag, t);
+    });
+    return raiz;
+  }
   async function renderDir(box) {
     box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
       (master() ? '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimirdir" title="Imprime ou salva em PDF o relatório da Diretoria em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button>' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerardir">🤖 Gerar agora (neste navegador)</button>' : "") +
@@ -3854,7 +3877,7 @@
     if (_prog) progresso(_prog);
     try {
       var mapa = await lerNivel("dir"), reg = mapa.EMPRESA, c = el("bkConteudo");
-      if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p>';
+      if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p>'; pintarNeg(c);
     } catch (e) { var c2 = el("bkConteudo"); if (c2) c2.innerHTML = '<p class="bk-vazio">Não consegui ler o relatório: ' + esc(e.message || e) + "</p>"; }
   }
 
@@ -3944,11 +3967,11 @@
           var dv = await conferirAba1(r.d); if (dv === null) { semConf.push(k); return; } if (dv.length) mapaP[k] = Object.assign({}, r, { d: aplicarAba1(r.d, dv) }); }));
         // 03/12/2026 (usuario): o resumo para a RPCO do grupo (o mesmo texto que vai para a pagina RPCO) no topo da pauta
         var rsG = reg && reg.d ? resumoGrupoHTML(reg.d) : "";
-        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + (rsG ? '<article class="rl" style="margin-bottom:18px">' + rsG + "</article>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); }
+        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + (rsG ? '<article class="rl" style="margin-bottom:18px">' + rsG + "</article>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); pintarNeg(c3); }
       catch (e) { var c4 = el("bkConteudo"); if (c4) c4.innerHTML = '<p class="bk-vazio">Não consegui montar a pauta: ' + esc(e.message || e) + "</p>"; }
       return;
     }
-    c.innerHTML = !sel ? '<p class="bk-vazio">Nenhuma OS elegível encontrada.</p>' : (reg && reg.d ? renderRelatorioGrupo(reg.d) : '<p class="bk-vazio">Ainda não há relatório gravado para ' + esc(sel) + ".</p>");
+    c.innerHTML = !sel ? '<p class="bk-vazio">Nenhuma OS elegível encontrada.</p>' : (reg && reg.d ? renderRelatorioGrupo(reg.d) : '<p class="bk-vazio">Ainda não há relatório gravado para ' + esc(sel) + ".</p>"); pintarNeg(c);
   }
   async function render() {
     var box = el("tabBookContainer"); if (!box) return;
@@ -3986,7 +4009,7 @@
       var reg = mapa[os];
       c = el("bkConteudo"); if (!c) return;
       if (!reg) { c.innerHTML = '<p class="bk-vazio">Ainda não há book gravado para ' + esc(os) + "." + (master() ? " Para gerar, filtre esta OS no Power BI e use “Gerar / atualizar book desta OS”." : "") + "</p>"; return; }
-      c.innerHTML = (reg.d && reg.d.v >= 2) ? renderRelatorioOS(reg.d) : renderBookOS(reg.d);
+      c.innerHTML = (reg.d && reg.d.v >= 2) ? renderRelatorioOS(reg.d) : renderBookOS(reg.d); pintarNeg(c);
       // 03/12/2026: aviso quando a Aba 1 foi remarcada depois do book (nao trava a tela)
       if (reg.d && reg.d.v >= 2) conferirAba1(reg.d).then(function (dv) { var c5 = el("bkConteudo"); if (c5 && dv && dv.length && st.sel.os === os) c5.insertAdjacentHTML("afterbegin", avisoAba1(reg.d, dv, false)); }).catch(function () {});
     } catch (e) {
@@ -4086,6 +4109,7 @@
       '<table class="bk-imp-mold"><thead><tr><td><div style="height:' + (capa ? alt + 18 : 0) + 'px"></div></td></tr></thead><tbody><tr><td></td></tr></tbody></table>';
     if (capa) box.querySelector("#bkImpTopo").appendChild(capa);
     box.querySelector(".bk-imp-mold>tbody>tr>td").appendChild(art);
+    pintarNeg(box);
     document.body.appendChild(box);
     var abriu = false, limpo = false;
     function antes() { abriu = true; }
