@@ -576,15 +576,15 @@
     // ---- 2. ano: uma vez so
     B.push({ t: "h", x: "Ano " + E.ano + " (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
     var O = T.op || T, EN = T.enc && (Math.abs(T.enc.ra) >= 1000 || Math.abs(T.enc.fa) >= 1000) ? T.enc : null;
-    var tl = EN ? [["**OSs novas, ativas e atuais**", rsk(O.fa), rsks(O.ra), marg(O.ra, O.fa)], ["OSs encerradas (fora da meta)", rsks(EN.fa), rsks(EN.ra), marg(EN.ra, EN.fa)], ["Total da empresa", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]]
-      : [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
-    tl.push(["FCST anterior" + (EN ? " (total)" : ""), rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    // 05/12/2026 (usuario): no geral a empresa inteira (encerradas incluidas) contra o FCST e a meta; encerradas so no detalhamento
+    var tl = [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
+    tl.push(["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
     if (MT) tl.push(["Meta", rsk(MT.f), rsk(MT.r), marg(MT.r, MT.f)]);
     B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
-    if (MT) { var gR = O.ra - MT.r, gF = O.fa - MT.f; B.push({ t: "li", x: "**Contra a meta**" + (EN ? " (só OSs novas, ativas e atuais)" : "") + ": " + (gR < 0 ? "faltam **" + rsk(gR) + "** de resultado" : "**" + rsk(gR) + " acima** da meta de resultado") + ", com faturamento " + rsk(gF) + (gF < 0 ? " abaixo." : " acima.") }); }
+    if (MT) { var gR = T.ra - MT.r, gF = T.fa - MT.f; B.push({ t: "li", x: "**Contra a meta da empresa:** " + (gR < 0 ? "faltam **" + rsk(gR) + "** de resultado" : "**" + rsk(gR) + " acima** da meta de resultado") + ", com faturamento " + rsk(gF) + (gF < 0 ? " abaixo." : " acima.") }); }
     B.push({ t: "li", x: "**Contra o FCST anterior:** o total " + (T.dA >= 0 ? "subiu" : "caiu") + " **" + rsk(T.dA) + "**" + (m < 12 ? ": além de " + MESX_E[m] + ", a projeção de " + restoTxt(m) + (T.dR >= 0 ? " subiu " : " caiu ") + rsk(T.dR) : "") + "; faturamento " + sg(T.fa - T.fp) + "." });
     if (EN) {
-      B.push({ t: "li", x: "**OSs encerradas** (fora da meta operacional, mas no resultado da empresa):" });
+      B.push({ t: "li", x: "**OSs encerradas** (já incluídas no total da empresa):" });
       E.N.forEach(function (z) {
         var e = z.enc; if (!e || (Math.abs(e.ra) < 1000 && Math.abs(e.fa) < 1000)) return;
         var cts = e.its.filter(function (i) { return i.ct; }).slice(0, 2);
@@ -621,7 +621,7 @@
     }
     var itens = String(cobrarTxt || "").split(/;\s*/).map(function (s) { return s.trim().replace(/\.$/, ""); }).filter(Boolean);
     if (itens.length) { B.push({ t: "h", x: "O que cobrar" }); itens.forEach(function (s) { B.push({ t: "ol", x: cap(s) + "." }); }); }
-    B.push({ t: "nota", x: "Mês e ano contra o FCST anterior (total da empresa); faturamento menos impostos, o que pesou, o que ajudou e os demais grupos somam a diferença do mês." + (MT ? " Contra a meta do painel Acompanhamento Operacional só entram as OSs novas, ativas e atuais; as encerradas aparecem à parte." : "") + " Quando o contrato atravessa o ano, o resultado do contrato aparece junto. Valores sem encargos financeiros." });
+    B.push({ t: "nota", x: "Mês e ano contra o FCST anterior (total da empresa); faturamento menos impostos, o que pesou, o que ajudou e os demais grupos somam a diferença do mês." + (MT ? " A empresa inteira (encerradas incluídas) é comparada com a meta da empresa, soma das metas dos negócios no painel Acompanhamento Operacional; no negócio, contra a meta entram as OSs novas, ativas e atuais e as encerradas aparecem à parte." : "") + " Quando o contrato atravessa o ano, o resultado do contrato aparece junto. Valores sem encargos financeiros." });
     return B;
   }
   // ------------------------------------------------------------------ SUPERINTENDENCIA contra o FCST anterior e a meta

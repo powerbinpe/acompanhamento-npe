@@ -3596,7 +3596,7 @@
     L.push("REGRAS");
     L.push("- Use SOMENTE os números dos DADOS, como estão: R$ 1.500.000 (sem centavos a partir de R$ 1.000), R$ 850,00 abaixo disso, negativos entre parênteses, R$ (647.973); percentuais com duas casas. Nunca abrevie (nada de 'mi' ou 'mil'). Custos sempre positivos; quando o FCST previa crédito, diga crédito.");
     L.push("- Toda comparação traz o valor de referência junto: real × FCST anterior ou real × meta, e a diferença. Nunca só a diferença.");
-    L.push("- META: a meta é a do cadastro; o realizado comparado com ela é só o das OSs novas, ativas e atuais. OSs encerradas NUNCA são motivo de ficar abaixo ou acima da meta: aparecem só como linha própria do resultado da empresa e do negócio.");
+    L.push("- META: a meta é a do cadastro. A EMPRESA é comparada INTEIRA com a meta da empresa (soma das metas dos negócios), encerradas incluídas, em faturamento, resultado e margem. No negócio, o realizado comparado com a meta é o das OSs novas, ativas e atuais; as OSs encerradas aparecem só no detalhamento do negócio, como linha própria.");
     L.push("- CONTRATO: quando a OS tem um contrato que atravessa o ano (PARADA), o ano sozinho não é o resultado dela. Diga o efeito no ano e, junto, o resultado do contrato, para não parecer que o número do ano é o resultado da OS.");
     L.push("- OS nova (não estava no FCST anterior) em mobilização: o custo entra antes do faturamento; não trate como desvio de gestão. Se a projeção continua negativa depois de começar a faturar, peça ao gestor quando ela vira positiva.");
     L.push("- Ao falar de negócios ou OSs, um por linha: cada linha começa com o nome do negócio ou com o código e a descrição da OS; quebre a linha (\\n) a cada um.");
@@ -3614,7 +3614,7 @@
     });
     L.push("");
     L.push("EMPRESA, ANO " + ano + " (realizado até " + MESF[mes] + " + projetado até dezembro): total faturamento " + rs(T.fa) + " x FCST anterior " + rs(T.fp) + " | total resultado " + rs(T.ra) + " x FCST anterior " + rs(T.rp) + " | margem " + mg(T.ra, T.fa) + " x " + mg(T.rp, T.fp) + ".");
-    if (MT) L.push("CONTRA A META (só OSs novas, ativas e atuais): faturamento " + rs(O.fa) + " x meta " + rs(MT.f) + " | resultado " + rs(O.ra) + " x meta " + rs(MT.r) + " | margem " + mg(O.ra, O.fa) + " x " + mg(MT.r, MT.f) + "." + (EN ? " OSs encerradas, fora da meta e que não são motivo: resultado " + rs(EN.ra) + ", faturamento " + rs(EN.fa) + "." : ""));
+    if (MT) L.push("EMPRESA INTEIRA CONTRA A META DA EMPRESA (soma das metas dos negócios): faturamento " + rs(T.fa) + " x meta " + rs(MT.f) + " | resultado " + rs(T.ra) + " x meta " + rs(MT.r) + " | margem " + mg(T.ra, T.fa) + " x " + mg(MT.r, MT.f) + "." + (EN ? " (já inclui as OSs encerradas: resultado " + rs(EN.ra) + ", faturamento " + rs(EN.fa) + "; elas só aparecem no detalhamento)" : ""));
     L.push("ANO x FCST ANTERIOR: resultado " + rs(T.dA) + " = " + MESF[mes] + " " + rs(T.dM) + " + projeção de " + resto + " " + rs(T.dR) + ". Faturamento do ano " + rs(T.fa - T.fp) + ".");
     if (E.novas.length) {
       L.push("OSs NOVAS (não estavam no FCST anterior): somam resultado " + rs(E.nv.ra) + " e faturamento " + rs(E.nv.fa) + " no ano; as OSs que já existiam variaram " + rs(T.dA - E.nv.ra) + ".");
@@ -3683,10 +3683,10 @@
     // cada cartao mostra quanto ficou acima (verde) ou abaixo (vermelho) do FCST; o aviso vai no fundo do cartao e o valor
     // fica na cor normal (vermelho so para negativo). Margem: diferenca em pontos percentuais.
     var Op = T.op || T;
-    function varCel(l, v, p, fmtV, ehMg) {
-      var d = ehMg ? (v - p) * 100 : (p ? (v - p) / Math.abs(p) * 100 : null);
-      var txt = d == null ? "" : (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (ehMg ? " p.p." : "%") + (d > 0 ? " acima do FCST" : d < 0 ? " abaixo do FCST" : " igual ao FCST");
-      return '<div class="rl-num ' + (v >= p ? "ok" : "bad") + '"><span class="l">' + l + '</span><span class="v">' + fmtV(v) + '</span><span class="s">FCST anterior ' + fmtV(p) + "</span>" +
+    function varCel(l, v, p, fmtV, ehMg, ehMeta) {
+      var d = ehMg ? (v - p) * 100 : (p ? (v - p) / Math.abs(p) * 100 : null), rf = ehMeta ? "da meta" : "do FCST";
+      var txt = d == null ? "" : (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (ehMg ? " p.p." : "%") + (d > 0 ? " acima " + rf : d < 0 ? " abaixo " + rf : " igual " + (ehMeta ? "à meta" : "ao FCST"));
+      return '<div class="rl-num ' + (v >= p ? "ok" : "bad") + '"><span class="l">' + l + '</span><span class="v">' + fmtV(v) + '</span><span class="s">' + (ehMeta ? "Meta " : "FCST anterior ") + fmtV(p) + "</span>" +
         (txt ? '<span class="d ' + (d > 0 ? "up" : d < 0 ? "dn" : "") + '">' + txt + "</span>" : "") + "</div>";
     }
     var temFp = T.fp != null && isFinite(T.fp);
@@ -3694,9 +3694,10 @@
       varCel("Faturamento", T.fm, T.fmp, moeda) + varCel("Resultado", T.rm, T.rmp, moeda) + (T.fm && T.fmp ? varCel("Margem", T.rm / T.fm, T.rmp / T.fmp, pct, true) : "") +
       '</div><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez x FCST anterior</h3>' +
       (temFp ? varCel("Faturamento", T.fa, T.fp, moeda) : "") + varCel("Resultado", T.ra, T.rp, moeda) + (temFp && T.fa && T.fp ? varCel("Margem", T.ra / T.fa, T.rp / T.fp, pct, true) : "") + "</div></section>");
-    if (MT || T.enc) h.push('<section class="rl-nums rl-nums-meta"><div class="rl-nums-g"><h3>Ano · OSs ativas contra a meta</h3>' +
-      (MT ? cel("OSs ativas x meta", moeda(Op.ra), "meta " + moeda(MT.r) + " · margem " + mg(Op.ra, Op.fa) + " x " + mg(MT.r, MT.f), Op.ra >= MT.r ? "ok" : "bad") : "") +
-      (T.enc ? cel("OSs encerradas", moeda(T.enc.ra), "fora da meta · faturamento " + moeda(T.enc.fa), "") : "") + "</div></section>");
+    // 05/12/2026 (usuario): no geral, a empresa inteira (encerradas incluidas) contra a meta da empresa (soma das metas
+    // dos negocios no cadastro), em faturamento, resultado e margem; as encerradas aparecem so no detalhamento
+    if (MT) h.push('<section class="rl-nums rl-nums-fcst"><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez x meta da empresa</h3>' +
+      varCel("Faturamento", T.fa, MT.f, moeda, false, true) + varCel("Resultado", T.ra, MT.r, moeda, false, true) + (T.fa && MT.f ? varCel("Margem", T.ra / T.fa, MT.r / MT.f, pct, true, true) : "") + "</div></section>");
     if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior e a meta</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
     if (b.D) h.push(secIdxDir(b.D, b));
     var tabN = tab(["Negócio", "Resultado de " + MES[m], "FCST de " + MES[m], "Resultado do ano", "FCST anterior", "OSs ativas", "Meta", "Encerradas"], E.N.map(function (z) {
