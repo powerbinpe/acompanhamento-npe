@@ -632,14 +632,17 @@
   // 05/12/2026: gerencia no mesmo modelo -- OSs pelo Cod_Gerente da CTT (linhas EG do fluxo) e meta GERENTE pelo codigo
   // (o nome na lista de metas e abreviado: nunca casar por nome)
   function superFcst(dir, metas, ano, mes, grupoFx, nomeSup) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, "sup"); }
-  function gerenciaFcst(dir, metas, ano, mes, grupoFx, nomeGer) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeGer, "ger"); }
-  function grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, nivel) {
+  function gerenciaFcst(dir, metas, ano, mes, grupoFx, nomeGer, ossGer) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeGer, "ger", ossGer); }
+  function grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, nivel, ossGer) {
     var P = lerDirE(dir, grupoFx); if (!P.temOS) return null;
     var ehG = nivel === "ger"; if (ehG && !P.temGer) return null;
     var OS = P.OS, INFO = P.INFO, MM = lerMetasE(metas, ano), alvo = String(nomeSup || "").trim().toUpperCase(), cod = "", codsG = {};
     if (ehG) {
       Object.keys(INFO).forEach(function (c) { var i = INFO[c]; if (i.completo && i.codGer && String(i.ger || "").trim().toUpperCase() === alvo) codsG[i.codGer] = 1; });
-      var lc = Object.keys(codsG); if (lc.length !== 1) return null; cod = lc[0];   // nome sem codigo unico na CTT: nao adivinha
+      var lc = Object.keys(codsG);
+      // 05/12: o nome da hierarquia pode vir curto (MATHEUS QUEIROZ); entao o codigo vem das proprias OSs da gerencia na CTT
+      if (lc.length !== 1 && ossGer && ossGer.length) { codsG = {}; ossGer.forEach(function (c) { var i = INFO[String(c).toUpperCase()]; if (i && i.codGer) codsG[i.codGer] = 1; }); lc = Object.keys(codsG); }
+      if (lc.length !== 1) return null; cod = lc[0];   // sem codigo unico na CTT: nao adivinha
     } else {
       Object.keys(INFO).forEach(function (c) { var i = INFO[c]; if (!cod && i.completo && i.codSup && String(i.sup || "").trim().toUpperCase() === alvo) cod = i.codSup; });
       if (!cod) Object.keys(MM.mSupNome).forEach(function (c) { if (!cod && String(MM.mSupNome[c]).trim().toUpperCase() === alvo) cod = c; });
