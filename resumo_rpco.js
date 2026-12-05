@@ -419,7 +419,7 @@
         var s = String(m.CodSuperintendente), d = mSup[s] = mSup[s] || { f: 0, r: 0 }; d.f += f; d.r += r;
         if (m.Superintendente) mSupNome[s] = m.Superintendente; if (ng === "LOCACOES") supLoc[s] = 1;
       }
-      else if (nv === "GERENTE" && m.CodGerente) { var g = String(m.CodGerente).trim(); g = /^\d+$/.test(g) ? ("000000" + g).slice(-6) : g; var e = mGer[g] = mGer[g] || { f: 0, r: 0 }; e.f += f; e.r += r; }
+      else if (nv === "GERENTE" && m.CodGerente) { var g = String(m.CodGerente).trim(); g = /^\d+$/.test(g) ? ("000000" + g).slice(-6) : g; var e = mGer[g] = mGer[g] || { f: 0, r: 0 }; e.f += f; e.r += r; if (!e.nome && m.Gerente) e.nome = String(m.Gerente).trim(); }
     });
     return { mNeg: mNeg, mOS: mOS, mSup: mSup, mSupNome: mSupNome, supLoc: supLoc, mGer: mGer };
   }
@@ -709,7 +709,11 @@
     var queda = todas.filter(function (o) { return o.fm - o.fmp <= -200000; }).sort(function (a, b) { return (a.fm - a.fmp) - (b.fm - b.fmp); }).slice(0, 1).map(function (o) { return { os: o.os, nome: nome(o.os), d: o.fm - o.fmp }; })[0] || null;
     var nomeS = ehG ? (at.concat(en).map(function (o) { return INFO[o.os]; }).filter(function (i) { return i && i.ger; })[0] || {}).ger || nomeSup
       : (at.concat(en).map(function (o) { return INFO[o.os]; }).filter(function (i) { return i && i.codSup === cod && i.sup; })[0] || {}).sup || MM.mSupNome[cod] || nomeSup;
-    return { v: 6, nivel: nivel, rotulo: nomeS, cod: cod, loc: loc, ano: +ano, m: +mes, T: T, meta: meta, vm: vm, vf: vf, ger: ger, novas: novas, nv: nv,
+    // 05/12: nome da gerencia pelo codigo (meta do gerente; senao a CTT) -- a hierarquia pode trazer o gerente anterior
+    var nomeCod = null;
+    if (ehG) { var mg0 = MM.mGer[cod]; nomeCod = mg0 && mg0.nome ? mg0.nome : null;
+      if (!nomeCod) Object.keys(INFO).forEach(function (c) { var i = INFO[c]; if (!nomeCod && i.codGer === cod && i.ger) nomeCod = String(i.ger).trim(); }); }
+    return { v: 6, nivel: nivel, rotulo: nomeS, nomeCod: nomeCod, cod: cod, loc: loc, ano: +ano, m: +mes, T: T, meta: meta, vm: vm, vf: vf, ger: ger, novas: novas, nv: nv,
       its: ehG ? todas.map(item).sort(function (a, b) { return a.d - b.d; }) : null,
       custos: custos, fat: { d: dFat, queda: queda }, resto: resto, enc: en.map(item).filter(function (i) { return Math.abs(i.ra) >= 1000 || Math.abs(i.fa) >= 1000; }).sort(function (a, b) { return Math.abs(b.ra) - Math.abs(a.ra); }) };
   }
