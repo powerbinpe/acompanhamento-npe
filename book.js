@@ -1627,7 +1627,7 @@
       var dD = await lerDirBook(ano, mes, tk, opts.urlFluxo, opts);
       C.OF = window.NPE_RESUMO && window.NPE_RESUMO.osFcst ? window.NPE_RESUMO.osFcst(dD.dir, dD.meta, ano, mes, grupoFx, String(codigosBloco(rotBloco) || os).split("|"), dados.custos) : null;
     } catch (eF) { C.OF = null; console.warn("OS x FCST", eF); }
-    var resTxtOF = C.OF ? blocosTxt(window.NPE_RESUMO.blocosOS(C.OF, "")).join(" ") : "";
+    var resTxtOF = C.OF ? window.NPE_RESUMO.valoresOS(C.OF).map(function (n) { return moeda(n); }).join(" ") : "";
     try { progresso("Resumindo os pareceres do mês…"); C.parecerAcao = await resumirPareceresAcao(os, mes, C); } catch (eP) { C.parecerAcao = null; console.warn("parecer resumido", eP); }
     var prompt = promptOS(os, ano, mes, C);
     progresso("A IA está escrevendo o book (" + Math.round(prompt.length / 1000) + " mil caracteres de dados)…");

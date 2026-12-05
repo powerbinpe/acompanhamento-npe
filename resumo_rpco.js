@@ -830,6 +830,17 @@
       fat: { d: T.fm - T.fmp, imp: imp.r - imp.f, contas: fat.contas }, custos: grupos, temContas: temC,
       resto: temC ? T.dM - (T.fm - T.fmp) - (imp.r - imp.f) - somaG : 0, conf: { somaContas: Math.round(somaC), dM: Math.round(T.dM) } };
   }
+  // valores cheios do resumo da OS (para a checagem de repeticao: o resumo mostra abreviado, a IA escreve o numero inteiro)
+  function valoresOS(S) {
+    if (!S || S.v !== 7) return [];
+    var T = S.T, v = [T.fm, T.fmp, T.rm, T.rmp, T.dM, T.fa, T.fp, T.ra, T.rp, T.dA, T.dR, T.fa - T.fp, S.fat.d, S.fat.imp, S.fat.d + S.fat.imp];
+    if (S.meta) v.push(S.meta.f, S.meta.r, T.ra - S.meta.r, T.fa - S.meta.f);
+    if (S.ct) v.push(S.ct.fT, S.ct.rT, S.ct.rAnt, S.ct.rDep);
+    if (S.nova) v.push(S.nova.fRes, S.nova.rRes);
+    S.fat.contas.forEach(function (c) { v.push(c.r, c.f, c.d); });
+    S.custos.forEach(function (x) { if (Math.abs(x.d) < 10000) return; v.push(x.r, x.e, x.d); x.contas.forEach(function (c) { v.push(c.r, c.f, c.d); }); });
+    return v.filter(function (n) { return n != null && isFinite(n) && Math.abs(n) >= 10000; }).map(function (n) { return Math.round(Math.abs(n)); });
+  }
   function contaTxt(c) {
     var cred = c.r > 0 || c.f > 0;
     return c.c + " " + (cred ? ladoG(c.r) + " contra " + ladoG(c.f) : rsk(-c.r) + " contra " + rsk(-c.f));
@@ -894,5 +905,5 @@
     B.push({ t: "nota", x: "Mês e ano contra o FCST anterior; faturamento, impostos, o que pesou, o que ajudou e as demais contas somam a diferença do mês. Meta = meta da OS no cadastro, a mesma do book da gerência." + (S.cods.length > 1 ? " Bloco: valores somados das OSs " + S.cods.join(" + ") + "." : "") + " Valores sem encargos financeiros." });
     return B;
   }
-  window.NPE_RESUMO = { osFcst: osFcst, blocosOS: blocosOS, gerenciaFcst: gerenciaFcst, superFcst: superFcst, blocosSuper: blocosSuper, empresaFcst: empresaFcst, blocosEmpresa: blocosEmpresa, simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  window.NPE_RESUMO = { osFcst: osFcst, blocosOS: blocosOS, valoresOS: valoresOS, gerenciaFcst: gerenciaFcst, superFcst: superFcst, blocosSuper: blocosSuper, empresaFcst: empresaFcst, blocosEmpresa: blocosEmpresa, simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();
