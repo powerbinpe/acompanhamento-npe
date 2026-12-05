@@ -39,7 +39,13 @@
   CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:19px;line-height:1.5;table-layout:fixed}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){font-variant-numeric:tabular-nums}.bk-orct th{font-size:16.5px}.bk-orct td .bk-pill{white-space:nowrap}";
   CSS += "/* 18/11/2026: leitura em tela compartilhada (Teams) */\n#tabBook{color:#0F172A}.bk-wrap{line-height:1.6}\n.bk-eyebrow,.bk-ficha dt,.rl-capa-top{opacity:1!important;color:rgba(255,255,255,.95)!important}.rl-capa-top .rl-tag{color:#fff}\n.bk-kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bk-kpi{padding:14px 16px}.bk-kpi .v,.rl-num .v,.bk-acum b,.bk-ferias b{white-space:nowrap}\n.rl-capa .rl-nota,.rl-capa p{color:#fff!important}.rl-capa .rl-nota b{color:#FFE7A3}.bk-capa,.bk-capa *{color:#fff}.rl-num{padding:12px 14px}\n.rl-tab table{font-size:16.5px}.rl-tab th{padding:12px 10px}.rl-tab td{padding:11px 10px}.rl p{line-height:1.7}.rl-plano li{line-height:1.6}\n.bk-ind{padding:16px 18px}.bk-strip span{width:26px;height:11px}.bk-pill{padding:3px 12px}\n.rl-cap{padding:0 30px 24px}.rl-cap h2{margin:0 -30px 18px;padding:14px 30px}.rl-cap h2 span{width:36px;height:36px}\n.rl-fig svg,.bk-chart svg{max-height:560px}.rl-duas .rl-fig svg{max-height:560px}";
   CSS += "\n.rl-farol{background:#FDECEC;border-color:#F3B4B4;border-left-color:#B42318;color:#5F1610}.rl-farol b{color:#B42318}";   // 02/12: farol do executivo desatualizado
-  CSS += " .bk-neg{color:#B42318!important}";   // 05/12/2026: negativo sempre em vermelho (pintarNeg)
+  CSS += " .bk-neg{color:#B42318!important;display:inline!important;margin:0!important;padding:0!important}";   // 05/12/2026: negativo sempre em vermelho (pintarNeg)
+  // 05/12/2026 (usuario): valor positivo na cor normal; acima/abaixo da referencia vai no fundo da celula ou do cartao
+  CSS += " .rl-num.ok .v,.rl-num.bad .v,.bk-kpi.ok .v,.bk-kpi.bad .v,.bk-kpi.warn .v{color:inherit}.bk-kpi.ok{background:#E9F7F3}.bk-kpi.bad{background:#FDEEEE}.bk-kpi.warn{background:#FFF6E5}" +
+    ".rl-tab td.neg,.rl-tab td.pos{color:inherit}.rl-tab tbody tr td.neg{background:#FDEEEE!important}.rl-tab tbody tr td.pos{background:#E9F7F3!important}" +
+    ".rl-li-t span,.bk-orci h4 span{color:inherit}.bk-acum b{color:#14204A}.pa-acima{background:#FBE7E8;border-radius:6px;padding:0 6px}" +
+    ".rl-num .d{display:block;font-size:16.5px;font-weight:700;margin-top:3px}.rl-num .d.up{color:#0B7A6C}.rl-num .d.dn{color:#B42318}" +
+    ".rl-nums-fcst .rl-num .v{font-size:28px}.rl-nums-fcst,.rl-nums-meta{grid-template-columns:1fr}.rl-nums-fcst .rl-nums-g{grid-template-columns:repeat(3,1fr)}.rl-nums-meta .rl-nums-g{grid-template-columns:repeat(2,1fr)}";
   (function () { var s = document.createElement("style"); s.id = "bkCss"; s.textContent = CSS; document.head.appendChild(s); })();
 
   var st = { nivel: "os", vista: "pauta", sel: { os: "", ger: "", sup: "" }, linhas: { os: null, ger: null, sup: null, dir: null }, carregando: false, msg: "" };
@@ -718,7 +724,7 @@
     var linhas = [["IC", "ic"], ["IDR", "idr"], ["IDC", "idc"], ["IDMB", "idmb"]].map(function (r) { return '<tr><td class="pa-l">' + r[0] + "</td>" + c(r[1], M) + c(r[1], Y) + "</tr>"; }).join("") +
       '<tr><td class="pa-l">Custo real</td>' + v(function (x) { return paRs(x.cr); }, M) + v(function (x) { return paRs(x.cr); }, Y) + "</tr>" +
       '<tr><td class="pa-l">Custo relativo</td>' + v(function (x) { return paRs(x.crel); }, M) + v(function (x) { return paRs(x.crel); }, Y) + "</tr>";
-    var gap = function (x, rot) { return "<div><span>" + rot + '</span><b class="' + (!x ? "" : x.dif > 0 ? "pa-neg" : "pa-pos") + '">' + (!x ? "–" : (x.dif > 0 ? "+" : "−") + paRs(Math.abs(x.dif))) + "</b></div>"; };
+    var gap = function (x, rot) { return "<div><span>" + rot + '</span><b class="' + (!x ? "" : x.dif > 0 ? "pa-acima" : "pa-pos") + '">' + (!x ? "–" : (x.dif > 0 ? "+" : "−") + paRs(Math.abs(x.dif))) + "</b></div>"; };
     return '<div class="pa-col"><h4>Custo relativo e índices</h4><p class="pa-sub">' + (sub || "fórmulas do Painel Indicadores de Desempenho · custo que manteria a margem da base com o faturamento real") + '</p><table class="pa-gr"><thead><tr><th></th><th>' + mesTxt + " × FCST ant.</th><th>Ano × executivo</th></tr></thead><tbody>" + linhas +
       '</tbody></table><div class="pa-gap">' + gap(M, "Custo real − relativo · " + mesTxt) + gap(Y, "Custo real − relativo · ano") + "</div>" + IDX_LEG_PA + "</div>";
   }
@@ -3672,15 +3678,26 @@
     function cel(l, v, s2, cls) { return '<div class="rl-num ' + (cls || "") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s2 + "</span></div>"; }
     function tab(cab, linhas, nota) { return '<div class="rl-tab"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table>" + (nota ? '<p class="rl-nota">' + nota + "</p>" : "") + "</div>"; }
     h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Relatório da Diretoria</span><span class="rl-per">' + mesN + " de " + b.ano + '</span></div><h1>Resultado da empresa contra o FCST anterior e a meta</h1><div class="rl-ficha"><span>ROTINA · PARADA · LOCACOES · OFICINA · valores sem encargos financeiros</span></div></header>');
-    if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior e a meta</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
     // 04/12/2026 (usuario): comeca pelo mes; no ano, o total contra o FCST anterior e so as OSs novas, ativas e atuais contra a meta
+    // 05/12/2026 (usuario): o quadro mes x FCST anterior e ano x FCST anterior abre o relatorio (antes do resumo para a RPCO);
+    // cada cartao mostra quanto ficou acima (verde) ou abaixo (vermelho) do FCST; o aviso vai no fundo do cartao e o valor
+    // fica na cor normal (vermelho so para negativo). Margem: diferenca em pontos percentuais.
     var Op = T.op || T;
-    h.push('<section class="rl-nums"><div class="rl-nums-g"><h3>' + esc(mesN.charAt(0).toUpperCase() + mesN.slice(1)) + " · realizado x FCST anterior</h3>" +
-      cel("Faturamento", moeda(T.fm), "FCST " + moeda(T.fmp), T.fm >= T.fmp ? "ok" : "bad") + cel("Resultado", moeda(T.rm), "FCST " + moeda(T.rmp), T.rm >= T.rmp ? "ok" : "bad") + cel("Margem", mg(T.rm, T.fm), "FCST " + mg(T.rmp, T.fmp), "") +
-      '</div><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez</h3>' +
-      cel("Resultado total", moeda(T.ra), "FCST anterior " + moeda(T.rp) + " · margem " + mg(T.ra, T.fa), T.ra >= T.rp ? "ok" : "bad") +
+    function varCel(l, v, p, fmtV, ehMg) {
+      var d = ehMg ? (v - p) * 100 : (p ? (v - p) / Math.abs(p) * 100 : null);
+      var txt = d == null ? "" : (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (ehMg ? " p.p." : "%") + (d > 0 ? " acima do FCST" : d < 0 ? " abaixo do FCST" : " igual ao FCST");
+      return '<div class="rl-num ' + (v >= p ? "ok" : "bad") + '"><span class="l">' + l + '</span><span class="v">' + fmtV(v) + '</span><span class="s">FCST anterior ' + fmtV(p) + "</span>" +
+        (txt ? '<span class="d ' + (d > 0 ? "up" : d < 0 ? "dn" : "") + '">' + txt + "</span>" : "") + "</div>";
+    }
+    var temFp = T.fp != null && isFinite(T.fp);
+    h.push('<section class="rl-nums rl-nums-fcst"><div class="rl-nums-g"><h3>' + esc(mesN.charAt(0).toUpperCase() + mesN.slice(1)) + " · realizado x FCST anterior</h3>" +
+      varCel("Faturamento", T.fm, T.fmp, moeda) + varCel("Resultado", T.rm, T.rmp, moeda) + (T.fm && T.fmp ? varCel("Margem", T.rm / T.fm, T.rmp / T.fmp, pct, true) : "") +
+      '</div><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez x FCST anterior</h3>' +
+      (temFp ? varCel("Faturamento", T.fa, T.fp, moeda) : "") + varCel("Resultado", T.ra, T.rp, moeda) + (temFp && T.fa && T.fp ? varCel("Margem", T.ra / T.fa, T.rp / T.fp, pct, true) : "") + "</div></section>");
+    if (MT || T.enc) h.push('<section class="rl-nums rl-nums-meta"><div class="rl-nums-g"><h3>Ano · OSs ativas contra a meta</h3>' +
       (MT ? cel("OSs ativas x meta", moeda(Op.ra), "meta " + moeda(MT.r) + " · margem " + mg(Op.ra, Op.fa) + " x " + mg(MT.r, MT.f), Op.ra >= MT.r ? "ok" : "bad") : "") +
       (T.enc ? cel("OSs encerradas", moeda(T.enc.ra), "fora da meta · faturamento " + moeda(T.enc.fa), "") : "") + "</div></section>");
+    if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior e a meta</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
     if (b.D) h.push(secIdxDir(b.D, b));
     var tabN = tab(["Negócio", "Resultado de " + MES[m], "FCST de " + MES[m], "Resultado do ano", "FCST anterior", "OSs ativas", "Meta", "Encerradas"], E.N.map(function (z) {
       var o = z.op || z.A;
@@ -4051,6 +4068,9 @@
       ".bk-imp-mold{width:100%;border-collapse:collapse;border-spacing:0}.bk-imp-mold>thead>tr>td,.bk-imp-mold>tbody>tr>td{padding:0;border:0;vertical-align:top}" +
       ".bk-imp-mold>thead{display:table-header-group}" +
       "#bkImpressao .rl{gap:5mm}" +
+      "#bkImpressao .rl-duas,#bkImpressao .rl-diag{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums-g{grid-template-columns:repeat(3,1fr)}" +
+      "#bkImpressao .rl-nums-fcst,#bkImpressao .rl-nums-meta{grid-template-columns:1fr}#bkImpressao .rl-nums-meta .rl-nums-g{grid-template-columns:repeat(2,1fr)}" +
+      "#bkImpressao .rl-flex{flex-direction:row}#bkImpressao .rl-lado{flex:0 0 46%;width:auto}#bkImpressao .rl-plano{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
       "#bkImpressao .rl-cap,#bkImpressao .rl-nums-g{box-shadow:none!important}" +
       "#bkImpressao .rl-cap,#bkImpressao .rl-tab{overflow:visible!important}" +
       "#bkImpressao .rl-fig,#bkImpressao .rl-num,#bkImpressao .rl-nums,#bkImpressao .rl-plano li,#bkImpressao .rl-diag-c,#bkImpressao .rl-alerta,#bkImpressao .bk-orci,#bkImpressao .idx-leg,#bkImpressao .rl tr{break-inside:avoid}" +
