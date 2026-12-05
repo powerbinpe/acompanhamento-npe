@@ -786,5 +786,113 @@
     B.push({ t: "nota", x: "Mês e ano contra o FCST anterior; faturamento, o que pesou, o que ajudou e as demais contas somam a diferença do mês. OSs da CTT " + quemM + (S.loc ? " e o negócio LOCACOES inteiro" : "") + "." + (mt ? " Contra a meta " + quemM + " só entram as OSs ativas e atuais; as encerradas aparecem à parte." : "") + " Quando o contrato atravessa o ano, o resultado do contrato aparece junto. Valores sem encargos financeiros." });
     return B;
   }
-  window.NPE_RESUMO = { gerenciaFcst: gerenciaFcst, superFcst: superFcst, blocosSuper: blocosSuper, empresaFcst: empresaFcst, blocosEmpresa: blocosEmpresa, simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
+  // 05/12/2026 (usuario): book da OS no mesmo modelo da gerencia e da superintendencia -- mes contra o FCST anterior,
+  // conta a conta (dados do proprio book: consulta de custos do mes); ano UMA vez so contra o FCST anterior e a meta da
+  // OS (cadastro META_FINANCEIRA, a mesma da gerencia); contrato quando atravessa o ano; OS nova e encerrada a parte.
+  // Os totais (mes e ano) vem das linhas da diretoria (EO/EM), as mesmas do quadro da gerencia.
+  function nomeContaE(d) { return String(d || "").replace(/^\d+\s*-\s*/, "").trim(); }
+  function osFcst(dir, metas, ano, mes, grupoFx, codigos, custos) {
+    var P = lerDirE(dir, grupoFx); if (!P.temOS) return null;
+    var cods = (codigos || []).map(function (c) { return String(c || "").trim().toUpperCase(); }).filter(function (c) { return c && (P.OS[c] || P.INFO[c]); });
+    if (!cods.length) return null;
+    var MM = lerMetasE(metas, ano), lst = cods.filter(function (c) { return P.OS[c]; }).map(function (c) { return P.OS[c]; });
+    if (!lst.length) return null;
+    var T = somaE(lst), info = cods.map(function (c) { return P.INFO[c]; }).filter(Boolean), i0 = info[0] || {};
+    var meta = null; cods.forEach(function (c) { var mo = MM.mOS[c]; if (mo && (mo.f || mo.r)) { meta = meta || { f: 0, r: 0 }; meta.f += mo.f; meta.r += mo.r; } });
+    var neg = (lst[0] || {}).neg || i0.neg || "";
+    var ativa = neg === "LOCACOES" || !info.length || info.some(function (i) { return !i.completo || /^(ATIVO|ATUAL)$/.test(i.st); });
+    var cts = lst.map(contratoE).filter(Boolean), ct = null;
+    if (cts.length) { ct = { tp: cts[0].tp, fAnt: 0, rAnt: 0, fDep: 0, rDep: 0, fT: 0, rT: 0 }; cts.forEach(function (c) { ["fAnt", "rAnt", "fDep", "rDep", "fT", "rT"].forEach(function (k) { ct[k] += c[k]; }); }); }
+    var semFc = Math.abs(T.fp) < 1 && Math.abs(T.rp) < 1;
+    var nova = semFc ? { fm: T.fm, rm: T.rm, fRes: T.fa - T.fm, rRes: T.ra - T.rm, est: i0.est || "", ini: i0.ini || "",
+      mobiliz: /NOVA/.test(i0.est || "") && Math.abs(T.fm) < 1000 && T.rm < 0, negDepois: (T.fa - T.fm) > 1000 && (T.ra - T.rm) < -1000 } : null;
+    // mes por conta (realizado x FCST anterior); custo negativo, credito positivo: d = efeito no resultado
+    var G = {}, fat = { r: 0, f: 0, contas: [] }, imp = { r: 0, f: 0 }, somaC = 0;
+    (custos || []).filter(function (x) { return +x.MesNo === +mes; }).forEach(function (x) {
+      var dsc = String(x["C.Contabil - Descricao"] || ""), cod = dsc.split(" ")[0], g = grupoFx(cod, x["Sub Nível I"]), r = nz(x.r), f = nz(x.f);
+      if (Math.abs(r) < 0.5 && Math.abs(f) < 0.5) return;
+      somaC += r - f;
+      if (g === "FAT") { fat.r += r; fat.f += f; fat.contas.push({ c: nomeContaE(dsc), r: r, f: f, d: r - f }); return; }
+      if (g === "IMP") { imp.r += r; imp.f += f; return; }
+      var b = G[g] = G[g] || { g: g, r: 0, e: 0, contas: [] }; b.r += r; b.e += f; b.contas.push({ c: nomeContaE(dsc), r: r, f: f, d: r - f });
+    });
+    var grupos = Object.keys(G).map(function (g) {
+      var a = G[g], d = a.r - a.e;
+      var cs = a.contas.filter(function (c) { return c.d * d > 0; }).sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); }), top = [];
+      for (var k = 0; k < cs.length && top.length < 3; k++) { if (Math.abs(cs[k].d) < Math.max(5000, 0.2 * Math.abs(d))) break; top.push(cs[k]); }
+      return { g: g, r: a.r, e: a.e, d: d, contas: top };
+    });
+    fat.contas = fat.contas.filter(function (c) { return Math.abs(c.d) >= 10000; }).sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); }).slice(0, 3);
+    var somaG = 0; grupos.forEach(function (x) { somaG += x.d; });
+    var temC = (custos || []).some(function (x) { return +x.MesNo === +mes; });
+    return { v: 7, nivel: "os", cods: cods, rotulo: i0.desc || cods.join(" + "), neg: neg, st: info.map(function (i) { return i.st; }).filter(Boolean).join("/"), est: i0.est || "", ativa: ativa,
+      ano: +ano, m: +mes, T: T, meta: meta, ct: ct, semFc: semFc, nova: nova,
+      fat: { d: T.fm - T.fmp, imp: imp.r - imp.f, contas: fat.contas }, custos: grupos, temContas: temC,
+      resto: temC ? T.dM - (T.fm - T.fmp) - (imp.r - imp.f) - somaG : 0, conf: { somaContas: Math.round(somaC), dM: Math.round(T.dM) } };
+  }
+  function contaTxt(c) {
+    var cred = c.r > 0 || c.f > 0;
+    return c.c + " " + (cred ? ladoG(c.r) + " contra " + ladoG(c.f) : rsk(-c.r) + " contra " + rsk(-c.f));
+  }
+  function blocosOS(S, cobrarTxt) {
+    if (!S || S.v !== 7) return null;
+    var B = [], T = S.T, m = S.m, mt = S.meta, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    var marg = function (r, f) { return f ? pc(r / f, 2) : "–"; }, soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
+    // ---- 1. mes contra o FCST anterior, conta a conta
+    B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
+    B.push({ t: "li", x: "**Resultado:** " + rsks(T.rm) + " contra " + rsks(T.rmp) + " do FCST (**" + sg(T.dM) + "**), com margem de " + marg(T.rm, T.fm) + " contra " + marg(T.rmp, T.fmp) + "." });
+    var F = S.fat, temImp = Math.abs(F.imp) >= 1000;
+    B.push({ t: "li", x: "**Faturamento:** " + rsk(T.fm) + " contra " + rsk(T.fmp) + " (" + sg(F.d) + ")" + (temImp ? "; os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", e o faturamento menos impostos ficou " + sg(F.d + F.imp) : "") + "." });
+    if (F.contas.length > 1 || (F.contas.length === 1 && Math.abs(F.contas[0].d - F.d) >= 1000)) F.contas.forEach(function (c) { B.push({ t: "sub", x: c.c + ": " + rsk(c.r) + " contra " + rsk(c.f) + " (" + sg(c.d) + ")." }); });
+    var contra = S.custos.filter(function (x) { return x.d <= -10000; }).sort(function (a, b) { return a.d - b.d; });
+    var favor = S.custos.filter(function (x) { return x.d >= 10000; }).sort(function (a, b) { return b.d - a.d; });
+    var demais = soma(S.custos.filter(function (x) { return Math.abs(x.d) < 10000; })) + (S.resto || 0);
+    function grupoOS(x) {
+      var cred = x.e > 0 || x.r > 0;
+      var v = cred ? ladoG(x.r) + " contra " + ladoG(x.e) + " no FCST (" + sg(x.d) + " no resultado)" : rsk(-x.r) + " contra " + rsk(-x.e) + " (" + sg(x.e - x.r) + ")";
+      var cs = x.contas.filter(function (c) { return !(Math.abs(c.r - x.r) <= Math.max(1, 0.01 * Math.abs(x.r)) && Math.abs(c.f - x.e) <= Math.max(1, 0.01 * Math.abs(x.e))); });   // a conta e o grupo inteiro: nao repete
+      return cap(nomeGrupoE(x.g)) + ": " + v + (cs.length ? "; " + (cs.length === 1 && Math.abs(cs[0].d) >= 0.8 * Math.abs(x.d) ? "quase tudo em " : "principalmente ") + eLista(cs.map(contaTxt)) : "") + ".";
+    }
+    function listaG(xs, max) {
+      xs.slice(0, max).forEach(function (x) { B.push({ t: "sub", x: grupoOS(x) }); });
+      var r = xs.slice(max); if (r.length) B.push({ t: "sub", x: "Também " + eLista(r.map(function (x) { return nomeGrupoE(x.g); })) + " (" + sg(soma(r)) + ")." });
+    }
+    if (!S.temContas) B.push({ t: "li", x: "**Contas do mês:** o contábil de " + MESX_E[m] + " ainda não tem as contas para comparar com o FCST." });
+    else {
+      if (contra.length) { B.push({ t: "li", x: "**O que pesou** (custos acima do FCST, " + sg(soma(contra)) + "):" }); listaG(contra, 5); }
+      if (favor.length) { B.push({ t: "li", x: "**O que ajudou** (custos abaixo do FCST, " + sg(soma(favor)) + "):" }); listaG(favor, 4); }
+      if (Math.abs(demais) >= 1000) B.push({ t: "li", x: "**Demais contas** (diferenças menores): " + sg(demais) + "." });
+    }
+    // ---- 2. ano: uma vez so
+    B.push({ t: "h", x: "Ano " + S.ano + " (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
+    var tl = [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
+    if (!S.semFc) tl.push(["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    if (mt) tl.push(["Meta da OS" + (S.ativa ? "" : " (fora da apuração)"), rsk(mt.f), rsk(mt.r), marg(mt.r, mt.f)]);
+    if (S.ct) tl.push(["Contrato (todos os anos)", rsk(S.ct.fT), rsks(S.ct.rT), marg(S.ct.rT, S.ct.fT)]);
+    B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
+    if (mt && S.ativa) {
+      var gR = T.ra - mt.r, gF = T.fa - mt.f, vol = mt.f && T.fa < mt.f * 0.98, mrg = mt.f && T.fa && T.ra / T.fa < mt.r / mt.f - 0.005;
+      B.push({ t: "li", x: "**Contra a meta:** " + (gR < 0 ? "faltam **" + rsk(gR) + "** de resultado" : "**" + rsk(gR) + " acima** da meta de resultado") + ", com faturamento " + rsk(gF) + (gF < 0 ? " abaixo" : " acima") + (gR < 0 ? (vol && mrg ? "; falta volume e margem" : vol ? "; falta volume" : mrg ? "; falta margem" : "") : "") + "." });
+    } else if (mt) B.push({ t: "li", x: "**Contra a meta:** a OS está " + (S.st || "encerrada").toLowerCase() + " na CTT e fica fora da apuração das metas; o resultado entra no total." });
+    else B.push({ t: "li", x: "**Contra a meta:** não há meta da OS cadastrada para " + S.ano + "." });
+    if (S.semFc) {
+      var nv = S.nova;
+      B.push({ t: "li", x: "**OS nova** (não estava no FCST anterior): " + MESX_E[m] + " com faturamento " + rsk(nv.fm) + " e resultado " + rsks(nv.rm) + (m < 12 ? "; " + restoTxt(m) + " com faturamento " + rsk(nv.fRes) + " e resultado " + rsks(nv.rRes) : "") + "." });
+      if (nv.mobiliz) B.push({ t: "sub", x: "Em mobilização: o custo entra antes do faturamento" + (nv.negDepois ? ", e a projeção segue negativa mesmo faturando" : "") + "." });
+      else if (nv.negDepois) B.push({ t: "sub", x: "A projeção segue negativa mesmo faturando." });
+    } else {
+      B.push({ t: "li", x: "**Contra o FCST anterior:** o ano " + (T.dA >= 0 ? "subiu" : "caiu") + " **" + rsk(T.dA) + "**" + (m < 12 ? ": " + MESX_E[m] + " " + sg(T.dM) + " e a projeção de " + restoTxt(m) + " " + sg(T.dR) : "") + "; faturamento " + sg(T.fa - T.fp) + "." });
+      if (m < 12 && T.dM * T.dR < 0 && Math.abs(T.dM) >= 50000 && Math.abs(T.dR) >= 0.5 * Math.abs(T.dM))
+        B.push({ t: "sub", x: "Confirmar: " + MESX_E[m] + " e a projeção andaram em sentidos opostos" + (T.dR > 0 ? " (a projeção recupera o que o mês perdeu)." : " (a projeção devolve o que o mês ganhou).") });
+    }
+    if (S.ct) {
+      var pt = []; if (Math.abs(S.ct.rAnt) >= 1000 || Math.abs(S.ct.fAnt) >= 1000) pt.push("anos anteriores " + rsks(S.ct.rAnt)); if (Math.abs(S.ct.rDep) >= 1000 || Math.abs(S.ct.fDep) >= 1000) pt.push("depois de " + S.ano + " " + rsks(S.ct.rDep));
+      B.push({ t: "li", x: "**Contrato:** atravessa o ano (" + eLista(pt) + "); o resultado da OS é o do contrato, não o de " + S.ano + " sozinho." });
+    }
+    var itens = String(cobrarTxt || "").split(/;\s*/).map(function (s) { return s.trim().replace(/\.$/, ""); }).filter(Boolean);
+    if (itens.length) { B.push({ t: "h", x: "O que cobrar" }); itens.forEach(function (s) { B.push({ t: "ol", x: cap(s) + "." }); }); }
+    B.push({ t: "nota", x: "Mês e ano contra o FCST anterior; faturamento, impostos, o que pesou, o que ajudou e as demais contas somam a diferença do mês. Meta = meta da OS no cadastro, a mesma do book da gerência." + (S.cods.length > 1 ? " Bloco: valores somados das OSs " + S.cods.join(" + ") + "." : "") + " Valores sem encargos financeiros." });
+    return B;
+  }
+  window.NPE_RESUMO = { osFcst: osFcst, blocosOS: blocosOS, gerenciaFcst: gerenciaFcst, superFcst: superFcst, blocosSuper: blocosSuper, empresaFcst: empresaFcst, blocosEmpresa: blocosEmpresa, simples: simples, blocosHTML: blocosHTML, cobrarExec: cobrarExec, deBasesFx: deBasesFx, deBases: deBases, textos: textos, linhas: linhas, html: html, rsh: rsh, rs: rs, fmt: fmt, esc: esc };
 })();
