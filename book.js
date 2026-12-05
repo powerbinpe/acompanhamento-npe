@@ -4006,32 +4006,33 @@
   });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") abrirLista(false); });
   // 05/12/2026 (usuario): imprimir / salvar em PDF o relatorio da Diretoria em A3, todo mes.
-  // Quebra automatica de pagina; da 2a pagina em diante repete o cabecalho da capa (etiqueta, titulo e periodo,
-  // lidos da propria capa) e todas as paginas mostram "Pagina X de Y" (caixas de margem do @page: Edge/Chrome 131+).
+  // Quebra automatica de pagina; a faixa azul da capa se repete no topo de TODAS as folhas (position:fixed, que o
+  // navegador repete em cada folha, + um espacador no thead de uma tabela-moldura, que reserva a altura da faixa em
+  // cada folha) e todas mostram "Pagina X de Y" (caixas de margem do @page: Edge/Chrome 131+).
   // O visual do Power BI e um iframe sem allow-modals: la o print() e ignorado sem erro. Nesse caso o app copia o
   // endereco do painel e explica como imprimir pelo navegador.
+  var IMP_LARG = 1032;   // largura util da A3 em pe com 12 mm de margem de cada lado (273 mm a 96 dpi)
   function cssTxt(t) { return '"' + String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"'; }
-  function cssImpressao(cab, per, rodape) {
-    var fonte = "font-family:'Segoe UI',Arial,sans-serif;";
-    var topo = fonte + "font-size:10pt;font-weight:700;color:#14204A;vertical-align:bottom;padding-bottom:2.5mm;border-bottom:0.6mm solid #14204A;";
-    var pe = fonte + "font-size:9pt;color:#24324D;vertical-align:top;padding-top:2.5mm;";
+  function cssImpressao(rodape) {
+    var pe = "font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#24324D;vertical-align:top;padding-top:2.5mm;";
     return "@media screen{#bkImpressao{display:none!important}}\n" +
-      "@page{size:A3 portrait;margin:22mm 12mm 16mm 12mm;" +
-      "@top-left{content:" + cssTxt(cab) + ";" + topo + "text-align:left;width:75%}" +
-      "@top-right{content:" + cssTxt(per) + ";" + topo + "text-align:right}" +
+      "#bkImpTopo .rl-capa{box-shadow:none!important;padding:16px 28px;border-radius:12px}\n" +
+      "@page{size:A3 portrait;margin:10mm 12mm 16mm 12mm;" +
       "@bottom-left{content:" + cssTxt(rodape) + ";" + pe + "text-align:left}" +
       "@bottom-right{content:'Página ' counter(page) ' de ' counter(pages);" + pe + "font-weight:700;color:#14204A;text-align:right}}\n" +
-      "@page:first{margin-top:12mm;@top-left{content:none;border:0}@top-right{content:none;border:0}}\n" +
       "@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}" +
       "html{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
       "body>*:not(#bkImpressao){display:none!important}" +
       "#bkImpressao{display:block!important;max-width:none!important;margin:0!important;padding:0!important;gap:0}" +
+      "#bkImpTopo{position:fixed;top:0;left:0;right:0;z-index:5}" +
+      ".bk-imp-mold{width:100%;border-collapse:collapse;border-spacing:0}.bk-imp-mold>thead>tr>td,.bk-imp-mold>tbody>tr>td{padding:0;border:0;vertical-align:top}" +
+      ".bk-imp-mold>thead{display:table-header-group}" +
       "#bkImpressao .rl{gap:5mm}" +
-      "#bkImpressao .rl-capa,#bkImpressao .rl-cap,#bkImpressao .rl-nums-g{box-shadow:none!important}" +
+      "#bkImpressao .rl-cap,#bkImpressao .rl-nums-g{box-shadow:none!important}" +
       "#bkImpressao .rl-cap,#bkImpressao .rl-tab{overflow:visible!important}" +
-      "#bkImpressao .rl-capa,#bkImpressao .rl-fig,#bkImpressao .rl-num,#bkImpressao .rl-nums,#bkImpressao .rl-plano li,#bkImpressao .rl-diag-c,#bkImpressao .rl-alerta,#bkImpressao .bk-orci,#bkImpressao .idx-leg,#bkImpressao tr{break-inside:avoid}" +
+      "#bkImpressao .rl-fig,#bkImpressao .rl-num,#bkImpressao .rl-nums,#bkImpressao .rl-plano li,#bkImpressao .rl-diag-c,#bkImpressao .rl-alerta,#bkImpressao .bk-orci,#bkImpressao .idx-leg,#bkImpressao .rl tr{break-inside:avoid}" +
       "#bkImpressao .rl-cap h2,#bkImpressao figcaption{break-after:avoid}" +
-      "#bkImpressao thead{display:table-header-group}" +
+      "#bkImpressao .rl thead{display:table-header-group}" +
       "#bkImpressao .rl-tab tbody tr:hover td{background:inherit}" +
       "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}}";
   }
@@ -4060,16 +4061,32 @@
     if (!reg || !reg.d) { toast("Ainda não há relatório da Diretoria gravado."); return; }
     var velho = el("bkImpressao"); if (velho) velho.remove();
     var velhoCss = el("bkImpCss"); if (velhoCss) velhoCss.remove();
-    var box = document.createElement("div");
-    box.id = "bkImpressao"; box.className = "bk-wrap";
-    box.innerHTML = renderRelatorioDir(reg.d);
-    Array.prototype.forEach.call(box.querySelectorAll("details"), function (d) { d.open = true; });
-    var tag = box.querySelector(".rl-capa .rl-tag"), h1 = box.querySelector(".rl-capa h1"), per = box.querySelector(".rl-capa .rl-per");
-    var cab = [tag ? tag.textContent.trim().toUpperCase() : "", h1 ? h1.textContent.trim() : ""].filter(Boolean).join(" · ");
     var b = reg.d, quando = b.em ? new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     var css = document.createElement("style"); css.id = "bkImpCss";
-    css.textContent = cssImpressao(cab, per ? per.textContent.trim() : "", "NPE Service" + (quando ? " · relatório gerado em " + quando : ""));
-    document.head.appendChild(css); document.body.appendChild(box);
+    css.textContent = cssImpressao("NPE Service" + (quando ? " · relatório gerado em " + quando : ""));
+    document.head.appendChild(css);
+    var tmp = document.createElement("div"); tmp.innerHTML = renderRelatorioDir(b);
+    var art = tmp.querySelector("article.rl") || tmp.firstElementChild, capa = art ? art.querySelector(".rl-capa") : null;
+    Array.prototype.forEach.call(tmp.querySelectorAll("details"), function (d) { d.open = true; });
+    // a faixa sai do corpo e vira o topo fixo; mede a altura dela na largura da folha para reservar o espaco
+    var alt = 0;
+    if (capa) {
+      capa.parentNode.removeChild(capa);
+      var med = document.createElement("div");
+      med.className = "bk-wrap"; med.style.cssText = "position:absolute;left:-99999px;top:0;width:" + IMP_LARG + "px";
+      med.innerHTML = '<div id="bkImpTopoMed"></div>'; med.firstChild.appendChild(capa.cloneNode(true));
+      med.firstChild.id = "bkImpTopo";   // mesmo seletor do CSS de impressao (padding da faixa)
+      document.body.appendChild(med);
+      alt = Math.ceil(med.firstChild.getBoundingClientRect().height);
+      med.remove();
+    }
+    var box = document.createElement("div");
+    box.id = "bkImpressao"; box.className = "bk-wrap";
+    box.innerHTML = (capa ? '<div id="bkImpTopo"></div>' : "") +
+      '<table class="bk-imp-mold"><thead><tr><td><div style="height:' + (capa ? alt + 18 : 0) + 'px"></div></td></tr></thead><tbody><tr><td></td></tr></tbody></table>';
+    if (capa) box.querySelector("#bkImpTopo").appendChild(capa);
+    box.querySelector(".bk-imp-mold>tbody>tr>td").appendChild(art);
+    document.body.appendChild(box);
     var abriu = false, limpo = false;
     function antes() { abriu = true; }
     function limpar() { if (limpo) return; limpo = true; window.removeEventListener("beforeprint", antes); window.removeEventListener("afterprint", limpar); box.remove(); css.remove(); }
