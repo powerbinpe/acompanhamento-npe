@@ -325,7 +325,9 @@
     return B;
   }
   function blocosHTML(B) {
-    var neg = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }, h = "", aberto = "", liAberto = false, subAberto = false;
+    // 07/12/2026 (usuario): valor negativo SEMPRE em vermelho, tambem aqui (pagina RPCO e books usam esta funcao)
+    var RE_NEG = /[−-]\s?R\$\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?[−-]\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?\(\s?\d[\d.,]*\s?\)(?:\s?(?:mi|mil|bi)\b)?|(?<![\w.,])[−-]\d[\d.,]*\s?(?:%|p\.p\.)/g;
+    var neg = function (s) { return esc(s).replace(RE_NEG, function (m) { return '<span class="bk-neg" style="color:#B42318">' + m + "</span>"; }).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }, h = "", aberto = "", liAberto = false, subAberto = false;
     function fechaSub() { if (subAberto) { h += "</ul>"; subAberto = false; } }
     function fechaLi() { fechaSub(); if (liAberto) { h += "</li>"; liAberto = false; } }
     function fechaLista() { fechaLi(); if (aberto) { h += "</" + aberto + ">"; aberto = ""; } }

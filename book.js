@@ -3868,7 +3868,7 @@
   // 05/12/2026 (usuario): valor negativo SEMPRE em vermelho, em todo o relatorio (tela e impressao): texto da IA,
   // resumo para a RPCO, tabelas e cartoes. Passa nos nos de texto ja montados e envolve cada negativo em
   // <span class="bk-neg">: -R$ 362 mil, R$ -84 mil, R$ (5.875), -6,43%. Graficos (SVG) tem as cores proprias.
-  var RE_NEG = /[\u2212-]\s?R\$\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?[\u2212-]\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?\(\s?\d[\d.,]*\s?\)(?:\s?(?:mi|mil|bi)\b)?|(?<![\w.,])[\u2212-]\d[\d.,]*\s?%/g;
+  var RE_NEG = /[\u2212-]\s?R\$\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?[\u2212-]\s?\d[\d.,]*(?:\s?(?:mi|mil|bi)\b)?|R\$\s?\(\s?\d[\d.,]*\s?\)(?:\s?(?:mi|mil|bi)\b)?|(?<![\w.,])[\u2212-]\d[\d.,]*\s?(?:%|p\.p\.)/g;
   function pintarNeg(raiz) {
     if (!raiz || !document.createTreeWalker) return raiz;
     var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), nos = [], n;
