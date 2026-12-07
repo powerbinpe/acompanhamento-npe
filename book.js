@@ -281,7 +281,7 @@
       else if (x.tipo === "Y") ferRH = { f45: x.r == null ? null : +x.r };
       else if (x.tipo === "T1" || x.tipo === "T2" || x.tipo === "T3") pr[x.tipo.toLowerCase()] = { c: x.c, r: numOuNulo(x.r), e: numOuNulo(x.e), f: numOuNulo(x.f), g: numOuNulo(x.g) };
       else if (x.tipo === "KA") pr.kAno = true;
-      else if (x.tipo === "K") { var cc0 = String(x.c || "").split("|"); pr.k.push({ nivel: String(x.a || ""), conta: String(x.b || ""), sub: cc0[0], desc: cc0.slice(1).join("|"), r: +x.r || 0, e: +x.e || 0 }); }
+      else if (x.tipo === "K") { var cc0 = String(x.c || "").split("|"); pr.k.push({ nivel: String(x.a || ""), conta: String(x.b || ""), sub: cc0[0], desc: cc0.slice(1).join("|"), r: +x.r || 0, e: +x.e || 0, f: numOuNulo(x.f), g: numOuNulo(x.g) }); }
       else if (x.tipo === "H") { var cc = String(x.b || "").toUpperCase(); ctt[cc] = ctt[cc] || {}; if (ctt[cc][x.a] == null) ctt[cc][x.a] = x.c == null ? "" : String(x.c); }
     });
     return { rh: norm(j.rh), ri: norm(j.ri), hist: norm(j.hist), custos: custos, evt: evt, mesx: mesx, proj: proj, projx: projx, fer: fer, ctt: ctt, resp: resp, ri2: norm(j.ri2), dir: norm(j.dir), meta: j.meta || [], hex: hex, ferRH: ferRH, pautaRaw: pr };
@@ -959,8 +959,8 @@
   }
 
   // 23/11/2026 (usuario): diagnostico INTEGRADO de faturamento, efetivo e custo -- nao separar o faturamento do custo.
-  // ANO contra o EXECUTIVO: razao de volume = efetivo real / efetivo do executivo (tabela EFETIVO E HH (EX)); faturamento
-  // e custo esperados = executivo x razao. A diferenca de resultado fecha, sem sobra, em tres parcelas: VOLUME (o que o
+  // ANO contra o FCST ANTERIOR de cada mes (07/12/2026; antes era o executivo): razao de volume = efetivo real / efetivo do PR;
+  // faturamento e custo esperados = FCST anterior x razao. A diferenca de resultado fecha, sem sobra, em tres parcelas: VOLUME (o que o
   // efetivo a mais ou a menos traria na margem do executivo = resultado exec x (razao - 1)), FATURAMENTO POR PESSOA
   // (real - esperado) e CUSTO POR PESSOA (esperado - real; negativo = custou mais que a proporcao). Calculado mes a mes e
   // somado (o efetivo do executivo pode mudar no ano). Meses sem efetivo no executivo ficam numa parcela propria.
@@ -971,17 +971,18 @@
     var A = { FR: 0, FE: 0, CR: 0, CE: 0, RR: 0, RE: 0, vol: 0, dFat: 0, dCus: 0, fatEsp: 0, cusEsp: 0, fatEspT: 0, cusEspT: 0, sEf: 0, sEx: 0, fV: 0, feV: 0, cV: 0, ceV: 0, n: 0, h: 0, hx: 0, hEf: 0, hEx: 0 };
     S.fin.fc.forEach(function (o) {
       var i = S.meses.indexOf(o.m);
-      if (i < 0 || o.fat == null || o.res == null || o.fatEx == null || o.resEx == null) return;
-      var ef = rh.efet[i], ex = (rh.efetEx || [])[i], cr = o.fat - o.res, ce = o.fatEx - o.resEx;
-      var r = { m: o.m, ef: ef, ex: ex, fat: o.fat, fe: o.fatEx, cr: cr, ce: ce, res: o.res, re: o.resEx, adm: (rh.adm || [])[i] || 0, dem: (rh.dem || [])[i] || 0,
-        tin: (rh.tIn || [])[i] || 0, tout: (rh.tOut || [])[i] || 0, h: (rh.hht || [])[i], hx: (rh.hhtEx || [])[i], resc: Math.abs((fo.rescTot || [])[i] || 0), pend: o.pend || null, ajuste: o.ajuste || null };
+      // 07/12/2026 (usuario): base = FCST ANTERIOR do mes (faturamento/resultado) e PR do mes (efetivo/HHT); o executivo saiu da comparacao
+      if (i < 0 || o.fat == null || o.res == null || o.fatFc == null || o.resFc == null) return;
+      var ef = rh.efet[i], ex = (rh.efetPR || [])[i], cr = o.fat - o.res, ce = o.fatFc - o.resFc;
+      var r = { m: o.m, ef: ef, ex: ex, fat: o.fat, fe: o.fatFc, cr: cr, ce: ce, res: o.res, re: o.resFc, adm: (rh.adm || [])[i] || 0, dem: (rh.dem || [])[i] || 0,
+        tin: (rh.tIn || [])[i] || 0, tout: (rh.tOut || [])[i] || 0, h: (rh.hht || [])[i], hx: (rh.hhtPR || [])[i], resc: Math.abs((fo.rescTot || [])[i] || 0), pend: o.pend || null, ajuste: o.ajuste || null };
       if (ef > 0 && ex > 0) {
-        r.v = ef / ex; r.fatEsp = o.fatEx * r.v; r.cusEsp = ce * r.v; r.vol = o.resEx * (r.v - 1); r.dFat = o.fat - r.fatEsp; r.dCus = r.cusEsp - cr;
+        r.v = ef / ex; r.fatEsp = o.fatFc * r.v; r.cusEsp = ce * r.v; r.vol = o.resFc * (r.v - 1); r.dFat = o.fat - r.fatEsp; r.dCus = r.cusEsp - cr;
         A.vol += r.vol; A.dFat += r.dFat; A.dCus += r.dCus; A.fatEsp += r.fatEsp; A.cusEsp += r.cusEsp; A.fatEspT += r.fatEsp; A.cusEspT += r.cusEsp;
-        A.sEf += ef; A.sEx += ex; A.fV += o.fat; A.feV += o.fatEx; A.cV += cr; A.ceV += ce; A.n++;
+        A.sEf += ef; A.sEx += ex; A.fV += o.fat; A.feV += o.fatFc; A.cV += cr; A.ceV += ce; A.n++;
         if (r.h != null && r.hx) { A.h += r.h; A.hx += r.hx; A.hEf += ef; A.hEx += ex; }
-      } else { A.fatEspT += o.fatEx; A.cusEspT += ce; }
-      A.FR += o.fat; A.FE += o.fatEx; A.CR += cr; A.CE += ce; A.RR += o.res; A.RE += o.resEx;
+      } else { A.fatEspT += o.fatFc; A.cusEspT += ce; }
+      A.FR += o.fat; A.FE += o.fatFc; A.CR += cr; A.CE += ce; A.RR += o.res; A.RE += o.resFc;
       rows.push(r);
     });
     if (!rows.length) return null;
@@ -1002,7 +1003,7 @@
       if (efm > 0 && epm > 0) { M.v = efm / epm; M.fatEsp = fm.fatFc * M.v; M.cusEsp = cfm * M.v; M.vol = fm.resFc * (M.v - 1); M.dFat = fm.fat - M.fatEsp; M.dCus = M.cusEsp - crm; }
       if (hm != null && hpm) M.vh = hm / hpm;
     }
-    return { ano: A, meses: rows, mov: mov, mes: M };
+    return { base: "fc", ano: A, meses: rows, mov: mov, mes: M };
   }
   function pcs(v) { return v == null || !isFinite(v) ? "–" : (v >= 0 ? "+" : "") + fmt(v * 100, 2) + "%"; }
   function cusTxt(d) { return d == null ? "–" : (d < 0 ? "acima do esperado " + rs(-d) : "abaixo do esperado " + rs(d)); }
@@ -1011,17 +1012,17 @@
     var A = D.ano, L = [], ult = MES[D.meses[D.meses.length - 1].m], mv = D.mov;
     L.push("DIAGNÓSTICO INTEGRADO EFETIVO x FATURAMENTO x CUSTO (calculado pelo app; use estes números e esta leitura; as parcelas somam exatamente a diferença de resultado):");
     if (A.n) {
-      L.push("  ANO (jan a " + ult + ") contra o EXECUTIVO: efetivo médio real " + fmt(A.efMed, 0) + " pessoas x " + fmt(A.exMed, 0) + " no executivo (" + pcs(A.v - 1) + ").");
-      L.push("  Faturamento real " + rs(A.FR) + " x executivo " + rs(A.FE) + "; com o efetivo real, o faturamento esperado seria " + rs(A.fatEspT) + " (faturamento por pessoa-mês real " + rs(A.fppR) + " x executivo " + rs(A.fppE) + ").");
-      L.push("  Custo real " + rs(A.CR) + " x executivo " + rs(A.CE) + "; com o efetivo real, o custo esperado seria " + rs(A.cusEspT) + " (custo por pessoa-mês real " + rs(A.cppR) + " x executivo " + rs(A.cppE) + ").");
-      L.push("  Resultado real " + rs(A.RR) + " x executivo " + rs(A.RE) + " (diferença " + rs(A.RR - A.RE) + ") = volume de pessoas " + rs(A.vol) + " + faturamento por pessoa " + rs(A.dFat) +
-        " + custo por pessoa " + rs(A.dCus) + " (custo " + cusTxt(A.dCus) + ")" + (Math.abs(A.resto) >= 1 ? " + meses sem efetivo no executivo (" + A.semEx.map(function (m) { return MES[m]; }).join(", ") + ") " + rs(A.resto) : "") + ".");
-      if (A.hppR != null) L.push("  HHT: real " + fmt(A.h, 0) + " h x executivo " + fmt(A.hx, 0) + " h; horas por pessoa-mês real " + fmt(A.hppR, 1) + " x executivo " + fmt(A.hppE, 1) + ".");
-    } else L.push("  O executivo não tem efetivo cadastrado para esta OS: não dá para separar o efeito do volume de pessoas; compare faturamento e custo com o efetivo da folha mês a mês.");
+      L.push("  JAN A " + ult.toUpperCase() + ", CADA MÊS CONTRA O SEU FCST ANTERIOR (efetivo e HHT contra o PR do mês): efetivo médio real " + fmt(A.efMed, 0) + " pessoas x " + fmt(A.exMed, 0) + " no PR (" + pcs(A.v - 1) + ").");
+      L.push("  Faturamento real " + rs(A.FR) + " x FCST anterior " + rs(A.FE) + "; com o efetivo real, o faturamento esperado seria " + rs(A.fatEspT) + " (faturamento por pessoa-mês real " + rs(A.fppR) + " x FCST " + rs(A.fppE) + ").");
+      L.push("  Custo real " + rs(A.CR) + " x FCST anterior " + rs(A.CE) + "; com o efetivo real, o custo esperado seria " + rs(A.cusEspT) + " (custo por pessoa-mês real " + rs(A.cppR) + " x FCST " + rs(A.cppE) + ").");
+      L.push("  Resultado real " + rs(A.RR) + " x FCST anterior " + rs(A.RE) + " (diferença " + rs(A.RR - A.RE) + ") = volume de pessoas " + rs(A.vol) + " + faturamento por pessoa " + rs(A.dFat) +
+        " + custo por pessoa " + rs(A.dCus) + " (custo " + cusTxt(A.dCus) + ")" + (Math.abs(A.resto) >= 1 ? " + meses sem efetivo no PR (" + A.semEx.map(function (m) { return MES[m]; }).join(", ") + ") " + rs(A.resto) : "") + ".");
+      if (A.hppR != null) L.push("  HHT: real " + fmt(A.h, 0) + " h x PR " + fmt(A.hx, 0) + " h; horas por pessoa-mês real " + fmt(A.hppR, 1) + " x PR " + fmt(A.hppE, 1) + ".");
+    } else L.push("  Sem efetivo no PR para esta OS: não dá para separar o efeito do volume de pessoas; compare faturamento e custo com o efetivo da folha mês a mês.");
     L.push("  MOVIMENTAÇÃO DO PERÍODO: admissões " + mv.adm + ", demissões " + mv.dem + ", transferências entrando " + mv.tin + " e saindo " + mv.tout + "; efetivo da folha " + (mv.m0 ? MES[mv.m0] + " " + fmt(mv.ef0) + " → " + MES[mv.m1] + " " + fmt(mv.ef1) : "–") +
-      (mv.ex0 != null ? "; o executivo previa " + fmt(mv.ex0) + " → " + fmt(mv.ex1) + " (variação prevista " + (mv.ex1 - mv.ex0 >= 0 ? "+" : "") + fmt(mv.ex1 - mv.ex0) + " pessoas; realizada " + (mv.ef1 - mv.ef0 >= 0 ? "+" : "") + fmt(mv.ef1 - mv.ef0) + ")" : "; sem efetivo no executivo") +
+      (mv.ex0 != null ? "; o PR previa " + fmt(mv.ex0) + " → " + fmt(mv.ex1) + " (variação prevista " + (mv.ex1 - mv.ex0 >= 0 ? "+" : "") + fmt(mv.ex1 - mv.ex0) + " pessoas; realizada " + (mv.ef1 - mv.ef0 >= 0 ? "+" : "") + fmt(mv.ef1 - mv.ef0) + ")" : "; sem efetivo no PR") +
       "; rescisões no período " + rs(mv.resc) + ".");
-    L.push("  MÊS A MÊS (efetivo real x executivo | faturamento real x esperado pelo efetivo | custo real x esperado pelo efetivo | admissões/demissões | rescisões):");
+    L.push("  MÊS A MÊS (efetivo real x PR | faturamento real x esperado pelo efetivo (FCST anterior do mês × efetivo real ÷ PR) | custo real x esperado pelo efetivo | admissões/demissões | rescisões):");
     D.meses.forEach(function (r) {
       L.push("    " + MES[r.m] + ": " + fmt(r.ef) + " x " + (r.ex ? fmt(r.ex) : "–") + (r.v ? " (" + pcs(r.v - 1) + ")" : "") + " | " + rs(r.fat) + " x " + (r.fatEsp != null ? rs(r.fatEsp) + " (" + rs(r.dFat) + ")" : "–") +
         " | " + rs(r.cr) + " x " + (r.cusEsp != null ? rs(r.cusEsp) + " (" + cusTxt(r.dCus) + ")" : "–") + " | " + r.adm + "/" + r.dem + (r.resc ? " | rescisões " + rs(r.resc) : "") +
@@ -1037,10 +1038,10 @@
     } else L.push("  MÊS: sem FCST anterior para comparar.");
     return L;
   }
-  var REGRA_DIAG = "DIAGNÓSTICO INTEGRADO (campo diagnostico): conte UMA história só, com o bloco DIAGNÓSTICO INTEGRADO. Comece pelo efetivo: quantas pessoas o executivo previa e quantas o contrato teve, e a movimentação (admissões, demissões e transferências) contra a variação prevista no executivo. Daí, o que o faturamento e o custo deveriam ser com esse efetivo e o que foram. Feche com a diferença de resultado contra o executivo dividida nas três parcelas: volume de pessoas, faturamento por pessoa e custo por pessoa, com os valores. Diga qual parcela explica a diferença e em quais meses ela apareceu (custo acima do esperado, faturamento por pessoa abaixo). Depois, o mês contra o FCST anterior com a mesma lógica (efetivo e HHT contra o PR do mês). Faturamento e custo NUNCA são analisados separados um do outro.";
+  var REGRA_DIAG = "DIAGNÓSTICO INTEGRADO (campo diagnostico): conte UMA história só, com o bloco DIAGNÓSTICO INTEGRADO, SEMPRE contra o FCST ANTERIOR (o executivo não entra na comparação). Comece pelo mês: efetivo e HHT contra o PR do mês, faturamento, custo e resultado contra o FCST anterior e a diferença dividida nas três parcelas (volume de pessoas, faturamento por pessoa e custo por pessoa), com os valores. Depois, de janeiro ao mês, cada mês contra o seu FCST anterior: quantas pessoas o PR previa e quantas o contrato teve, a movimentação (admissões, demissões e transferências) contra a variação prevista, o que o faturamento e o custo deveriam ser com esse efetivo e o que foram, e em quais meses a diferença apareceu. Faturamento e custo NUNCA são analisados separados um do outro.";
   function chDiag(base, A, real, rotBase) {
     var p = [{ nome: rotBase, v: base / 1000, tipo: "base" }, { nome: "Volume de pessoas", v: A.vol / 1000, tipo: "passo" }, { nome: "Faturamento por pessoa", v: A.dFat / 1000, tipo: "passo" }, { nome: "Custo por pessoa", v: A.dCus / 1000, tipo: "passo" }];
-    if (Math.abs(A.resto || 0) >= 1000) p.push({ nome: "Meses sem efetivo no executivo", v: A.resto / 1000, tipo: "passo" });
+    if (Math.abs(A.resto || 0) >= 1000) p.push({ nome: "Meses sem efetivo no PR", v: A.resto / 1000, tipo: "passo" });
     p.push({ nome: "Resultado real", v: real / 1000, tipo: "base" });
     return cascata(p, { fBase: function (v) { return moeda(v * 1000); }, fPasso: function (v) { return moeda(v * 1000).replace("R$ ", ""); }, fEixo: function (v) { return fmt(v * 1000); }, h: 300, titulo: "Ponte do resultado pelo efetivo" });
   }
@@ -1051,25 +1052,25 @@
     if (A.n) {
       var resEsp = A.RE + A.vol;
       var lin = function (nome, ex, esp, re, f) { return "<tr><td>" + nome + "</td><td>" + f(ex) + "</td><td>" + (esp == null ? "–" : f(esp)) + "</td><td>" + f(re) + "</td>" + difCel(esp == null || re == null ? null : re - esp, f) + "</tr>"; };
-      var tab = '<div class="rl-tab"><table><thead><tr><th>Jan a ' + esc(mesN) + '</th><th>Executivo</th><th>Esperado com o efetivo real</th><th>Realizado</th><th>Realizado − esperado</th></tr></thead><tbody>' +
+      var tab = '<div class="rl-tab"><table><thead><tr><th>Jan a ' + esc(mesN) + '</th><th>FCST anterior / PR</th><th>Esperado com o efetivo real</th><th>Realizado</th><th>Realizado − esperado</th></tr></thead><tbody>' +
         "<tr><td>Efetivo médio (pessoas)</td><td>" + fN(A.exMed) + "</td><td>–</td><td>" + fN(A.efMed) + "</td>" + difCel(A.efMed - A.exMed, fN) + "</tr>" +
         lin("Faturamento", A.FE, A.fatEspT, A.FR, moeda) + lin("Faturamento por pessoa-mês", A.fppE, A.fppE, A.fppR, moeda) +
         lin("Custo", A.CE, A.cusEspT, A.CR, moeda) + lin("Custo por pessoa-mês", A.cppE, A.cppE, A.cppR, moeda) +
         lin("Resultado", A.RE, resEsp, A.RR, moeda) +
         "<tr><td>Margem</td><td>" + pct(A.FE ? A.RE / A.FE : null) + "</td><td>" + pct(A.fatEspT ? resEsp / A.fatEspT : null) + "</td><td>" + pct(A.FR ? A.RR / A.FR : null) + "</td><td>–</td></tr>" +
         (A.hppR != null ? "<tr><td>HHT (h)</td><td>" + fN(A.hx) + "</td><td>–</td><td>" + fN(A.h) + "</td>" + difCel(A.h - A.hx, fN) + "</tr>" + lin("Horas por pessoa-mês", A.hppE, A.hppE, A.hppR, fH) : "") +
-        "</tbody></table><p class=\"rl-nota\">Esperado = executivo × (efetivo real ÷ efetivo do executivo), mês a mês. Custo acima do esperado = custou mais do que o executivo previa para o efetivo real.</p></div>";
-      h += '<div class="rl-duas">' + figura("Ano contra o executivo, com o efetivo real", "o que o faturamento e o custo deveriam ser com as pessoas que o contrato teve", tab) +
-        figura("De onde vem a diferença de resultado contra o executivo", "jan a " + mesN + " · as parcelas somam a diferença", chDiag(A.RE, A, A.RR, "Resultado executivo")) + "</div>";
-    } else h += '<p class="rl-nota rl-nota-caixa">O executivo não tem efetivo cadastrado para este contrato: a análise abaixo compara faturamento e custo com o efetivo da folha.</p>';
+        "</tbody></table><p class=\"rl-nota\">Cada mês contra o seu FCST anterior (faturamento, custo e resultado) e o PR do mês (efetivo e HHT). Esperado = FCST anterior × (efetivo real ÷ efetivo do PR), mês a mês. Custo acima do esperado = custou mais do que o FCST anterior previa para o efetivo real. Executivo fora da comparação.</p></div>";
+      h += '<div class="rl-duas">' + figura("Jan a " + mesN + " contra o FCST anterior, com o efetivo real", "o que o faturamento e o custo deveriam ser com as pessoas que o contrato teve", tab) +
+        figura("De onde vem a diferença de resultado contra o FCST anterior", "jan a " + mesN + " · cada mês contra o seu FCST anterior · as parcelas somam a diferença", chDiag(A.RE, A, A.RR, "Resultado FCST anterior")) + "</div>";
+    } else h += '<p class="rl-nota rl-nota-caixa">Sem efetivo no PR para este contrato: a análise abaixo compara faturamento e custo com o efetivo da folha.</p>';
     var mv = D.mov;
-    var tabM = '<div class="rl-tab"><table><thead><tr><th>Mês</th><th>Efetivo real</th><th>Executivo</th><th>Admissões</th><th>Demissões</th><th>Faturamento</th><th>Esperado</th><th>Custo</th><th>Esperado</th><th>Custo x esperado</th><th>Rescisões</th></tr></thead><tbody>' +
+    var tabM = '<div class="rl-tab"><table><thead><tr><th>Mês</th><th>Efetivo real</th><th>PR</th><th>Admissões</th><th>Demissões</th><th>Faturamento</th><th>Esperado</th><th>Custo</th><th>Esperado</th><th>Custo x esperado</th><th>Rescisões</th></tr></thead><tbody>' +
       D.meses.map(function (r) {
         return "<tr><td>" + MES[r.m] + "</td><td>" + fN(r.ef) + "</td><td>" + (r.ex ? fN(r.ex) : "–") + "</td><td>" + r.adm + "</td><td>" + r.dem + "</td><td>" + moeda(r.fat) + "</td><td>" + (r.fatEsp != null ? moeda(r.fatEsp) : "–") +
           "</td><td>" + moeda(r.cr) + "</td><td>" + (r.cusEsp != null ? moeda(r.cusEsp) : "–") + '</td><td class="rl-cx">' + (r.dCus != null ? cusTxt(r.dCus) : "–") + "</td><td>" + (r.resc ? moeda(r.resc) : "–") + "</td></tr>";
       }).join("") + "</tbody></table><p class=\"rl-nota\">Movimentação no período: " + mv.adm + " admissões, " + mv.dem + " demissões, " + mv.tin + " transferências entrando e " + mv.tout + " saindo" +
-      (mv.ex0 != null ? ". O executivo previa " + fN(mv.ex0) + " → " + fN(mv.ex1) + " pessoas; a folha foi de " + fN(mv.ef0) + " para " + fN(mv.ef1) : "") + ".</p></div>";
-    h += figura("Mês a mês: efetivo, faturamento e custo contra o esperado pelo efetivo", "esperado = executivo do mês × efetivo real ÷ efetivo do executivo", tabM);
+      (mv.ex0 != null ? ". O PR previa " + fN(mv.ex0) + " → " + fN(mv.ex1) + " pessoas; a folha foi de " + fN(mv.ef0) + " para " + fN(mv.ef1) : "") + ".</p></div>";
+    h += figura("Mês a mês: efetivo, faturamento e custo contra o esperado pelo efetivo", "esperado = FCST anterior do mês × efetivo real ÷ efetivo do PR", tabM);
     if (M) {
       var lm = function (nome, fc, esp, re, f) { return "<tr><td>" + nome + "</td><td>" + (fc == null ? "–" : f(fc)) + "</td><td>" + (esp == null ? "–" : f(esp)) + "</td><td>" + (re == null ? "–" : f(re)) + "</td>" + difCel(esp == null || re == null ? null : re - esp, f) + "</tr>"; };
       var tabX = '<div class="rl-tab"><table><thead><tr><th>' + esc(MESF[M.m]) + '</th><th>FCST anterior / PR</th><th>Esperado com o efetivo real</th><th>Realizado</th><th>Realizado − esperado</th></tr></thead><tbody>' +
@@ -1086,7 +1087,7 @@
   function diagResumo(D) {
     if (!D) return null;
     var A = D.ano, M = D.mes || {};
-    return { n: A.n, FR: A.FR, FE: A.FE, CR: A.CR, CE: A.CE, RR: A.RR, RE: A.RE, fatEsp: A.fatEspT, cusEsp: A.cusEspT, vol: A.vol, dFat: A.dFat, dCus: A.dCus, resto: A.resto, sEf: A.sEf, sEx: A.sEx, nm: A.n,
+    return { base: D.base || "ex", n: A.n, FR: A.FR, FE: A.FE, CR: A.CR, CE: A.CE, RR: A.RR, RE: A.RE, fatEsp: A.fatEspT, cusEsp: A.cusEspT, vol: A.vol, dFat: A.dFat, dCus: A.dCus, resto: A.resto, sEf: A.sEf, sEx: A.sEx, nm: A.n,
       efMed: A.efMed, exMed: A.exMed, adm: D.mov.adm, dem: D.mov.dem, resc: D.mov.resc, tin: D.mov.tin, tout: D.mov.tout, ef0: D.mov.ef0, ef1: D.mov.ef1, ex0: D.mov.ex0, ex1: D.mov.ex1,
       mes: D.mes ? { res: M.res, rf: M.rf, vol: M.vol == null ? null : M.vol, dFat: M.dFat == null ? null : M.dFat, dCus: M.dCus == null ? null : M.dCus, ef: M.ef, ep: M.ep, h: M.h, hp: M.hp, fat: M.fat, ff: M.ff, cr: M.cr, cf: M.cf } : null };
   }
@@ -1095,6 +1096,7 @@
       mes: { res: 0, rf: 0, vol: 0, dFat: 0, dCus: 0, ef: 0, ep: 0, fat: 0, ff: 0, cr: 0, cf: 0, n: 0 } };
     lista.forEach(function (d) {
       if (!d) return;
+      T.base = (T.base == null || T.base === (d.base || "ex")) ? (d.base || "ex") : "misto";
       ["FR", "FE", "CR", "CE", "RR", "RE", "fatEsp", "cusEsp", "vol", "dFat", "dCus", "resto", "adm", "dem", "resc", "tin", "tout", "ef0", "ef1", "ex0", "ex1"].forEach(function (k) { T[k] += d[k] || 0; });
       if (d.n) { T.efMed += d.efMed || 0; T.exMed += d.exMed || 0; T.n++; } else T.semEf++;
       if (d.mes && d.mes.rf != null) { var x = d.mes; T.mes.n++; ["res", "rf", "fat", "ff", "cr", "cf", "ef", "ep"].forEach(function (k) { T.mes[k] += x[k] || 0; });
@@ -1102,19 +1104,24 @@
     });
     return T;
   }
+  // 07/12/2026 (usuario): book novo compara contra o FCST anterior (resultado) e o PR (efetivo); book antigo (sem base) era contra o executivo
+  function rotDiag(d) { return d && d.base === "fc" ? { r: "FCST anterior", e: "PR" } : d && d.base === "misto" ? { r: "FCST anterior (books novos) ou executivo (antigos)", e: "PR ou executivo" } : { r: "executivo", e: "executivo" }; }
   function diagLinhaGrupo(nome, d) {
     if (!d) return nome + ": sem dados para o diagnóstico.";
-    return nome + ": efetivo médio " + (d.n ? fmt(d.efMed, 0) + " x executivo " + fmt(d.exMed, 0) : "sem efetivo no executivo") + " | admissões " + d.adm + ", demissões " + d.dem + ", transferências entrando " + (d.tin || 0) + " e saindo " + (d.tout || 0) + " | efetivo da folha " + fmt(d.ef0) + " → " + fmt(d.ef1) + (d.ex0 || d.ex1 ? "; executivo previa " + fmt(d.ex0) + " → " + fmt(d.ex1) : "") + " | faturamento " + rs(d.FR) + " x esperado pelo efetivo " + rs(d.fatEsp) +
-      " | custo " + rs(d.CR) + " x esperado " + rs(d.cusEsp) + " | resultado " + rs(d.RR) + " x executivo " + rs(d.RE) + " = volume " + rs(d.vol) + " + faturamento por pessoa " + rs(d.dFat) + " + custo por pessoa " + rs(d.dCus) +
-      (Math.abs(d.resto || 0) >= 1 ? " + sem efetivo no executivo " + rs(d.resto) : "") + (d.mes && d.mes.rf != null ? " | mês: resultado " + rs(d.mes.res) + " x FCST " + rs(d.mes.rf) + (d.mes.vol != null ? " (volume " + rs(d.mes.vol) + ", faturamento por pessoa " + rs(d.mes.dFat) + ", custo por pessoa " + rs(d.mes.dCus) + ")" : "") + ", efetivo " + fmt(d.mes.ef) + " x PR " + fmt(d.mes.ep) : "");
+    var R = rotDiag(d);
+    return nome + ": efetivo médio " + (d.n ? fmt(d.efMed, 0) + " x " + R.e + " " + fmt(d.exMed, 0) : "sem efetivo no " + R.e) + " | admissões " + d.adm + ", demissões " + d.dem + ", transferências entrando " + (d.tin || 0) + " e saindo " + (d.tout || 0) + " | efetivo da folha " + fmt(d.ef0) + " → " + fmt(d.ef1) + (d.ex0 || d.ex1 ? "; " + R.e + " previa " + fmt(d.ex0) + " → " + fmt(d.ex1) : "") + " | faturamento " + rs(d.FR) + " x esperado pelo efetivo " + rs(d.fatEsp) +
+      " | custo " + rs(d.CR) + " x esperado " + rs(d.cusEsp) + " | resultado " + rs(d.RR) + " x " + R.r + " " + rs(d.RE) + " = volume " + rs(d.vol) + " + faturamento por pessoa " + rs(d.dFat) + " + custo por pessoa " + rs(d.dCus) +
+      (Math.abs(d.resto || 0) >= 1 ? " + meses sem efetivo no " + R.e + " " + rs(d.resto) : "") + (d.mes && d.mes.rf != null ? " | mês: resultado " + rs(d.mes.res) + " x FCST " + rs(d.mes.rf) + (d.mes.vol != null ? " (volume " + rs(d.mes.vol) + ", faturamento por pessoa " + rs(d.mes.dFat) + ", custo por pessoa " + rs(d.mes.dCus) + ")" : "") + ", efetivo " + fmt(d.mes.ef) + " x PR " + fmt(d.mes.ep) : "");
   }
   function tabelaDiagGrupo(linhas, rotulo) {
-    return '<div class="rl-tab"><table><thead><tr><th>' + rotulo + '</th><th>Efetivo médio x executivo</th><th>Adm./dem.</th><th>Resultado − executivo</th><th>Volume de pessoas</th><th>Faturamento por pessoa</th><th>Custo por pessoa</th><th>Mês x FCST anterior</th></tr></thead><tbody>' +
+    var bs = null; linhas.forEach(function (x) { var q = x.d ? (x.d.base || "ex") : null; if (q) bs = bs == null || bs === q ? q : "misto"; });
+    var R = rotDiag({ base: bs });
+    return '<div class="rl-tab"><table><thead><tr><th>' + rotulo + '</th><th>Efetivo médio x ' + R.e + '</th><th>Adm./dem.</th><th>Resultado − ' + R.r + '</th><th>Volume de pessoas</th><th>Faturamento por pessoa</th><th>Custo por pessoa</th><th>Mês x FCST anterior</th></tr></thead><tbody>' +
       linhas.map(function (x) {
         var d = x.d; if (!d) return "<tr><td>" + esc(x.nome) + '</td><td colspan="7">sem dados</td></tr>';
-        return "<tr><td>" + esc(x.nome) + "</td><td>" + (d.n ? fmt(d.efMed, 0) + " x " + fmt(d.exMed, 0) : "sem executivo") + "</td><td>" + d.adm + "/" + d.dem + "</td>" + difCel(d.RR - d.RE, moeda) + difCel(d.vol, moeda) + difCel(d.dFat, moeda) + difCel(d.dCus, moeda) +
+        return "<tr><td>" + esc(x.nome) + "</td><td>" + (d.n ? fmt(d.efMed, 0) + " x " + fmt(d.exMed, 0) : "sem " + R.e) + "</td><td>" + d.adm + "/" + d.dem + "</td>" + difCel(d.RR - d.RE, moeda) + difCel(d.vol, moeda) + difCel(d.dFat, moeda) + difCel(d.dCus, moeda) +
           (d.mes && d.mes.rf != null ? difCel(d.mes.res - d.mes.rf, moeda) : "<td>–</td>") + "</tr>";
-      }).join("") + "</tbody></table><p class=\"rl-nota\">Volume = o que o efetivo a mais ou a menos traria na margem do executivo; faturamento e custo por pessoa = realizado contra o esperado com o efetivo real. As três parcelas somam a diferença contra o executivo (valor negativo = tirou resultado).</p></div>";
+      }).join("") + "</tbody></table><p class=\"rl-nota\">Volume = o que o efetivo a mais ou a menos traria na margem do " + R.r + "; faturamento e custo por pessoa = realizado contra o esperado com o efetivo real. As três parcelas somam a diferença contra o " + R.r + " (valor negativo = tirou resultado).</p></div>";
   }
   // quem justificou o mes (qualquer texto do responsavel em faturamento, resultado, assertividade, efetivo, HHT ou observacoes)
   var IDS_JUST_COER = [1, 2, 4, 9, 10, 23];
@@ -1236,12 +1243,12 @@
     L.push("É um relatório executivo em forma de narrativa: cada capítulo conta uma parte da mesma história e liga causa e efeito entre faturamento, custos, pessoas e contrato. Não é uma lista de indicadores.");
     L.push("ROTEIRO, de cima para baixo, cada assunto em UM lugar só. Não existe sumário que adianta o que vem depois, e nada é recontado mais abaixo: " + (C.OF
       ? "(0) o RESUMO PARA A RPCO é fixo e abre o relatório com todos os números do mês (conta a conta contra o FCST anterior) e do ano (contra o FCST anterior e a meta da OS); nenhuma seção repete os valores em R$ dele, cite pelo nome (ex.: a hora extra de " + MESF[mes] + " acima do FCST); (1) situacao = a LEITURA do resumo: o que os números significam para o contrato, sem repeti-los: se o desvio do mês é pontual ou se repete (assertividade dos meses anteriores), se a projeção do restante do ano é crível (alertas e coerência da projeção com o que o contrato vem entregando), o que separa o contrato da meta (volume ou margem) e, se o contrato atravessa o ano, o que isso muda; sem detalhar contas e sem comparar com o executivo;"
-      : "(1) situacao = onde o contrato está: só o retrato geral (faturamento, resultado e margem do ano e do mês contra executivo e FCST, o total que os FCSTs prometeram x o entregue e a projeção do ano), sem causas;") + " (2) positivos = o que está dando certo, com o número, e o que manter; (3) pontos de atenção por tema, nesta ordem: receita, custos, pessoas e ssma; cada problema aparece uma única vez, com o número, a causa, se é gestão ou premissa de orçamento e se o responsável justificou; (4) planos = a decisão por indicador: MANTER, AJUSTAR, TROCAR ou CRIAR o plano; (5) plano = o foco do próximo mês; (6) parecerOrcamento e orcamento = o que levar para o preço. CADA VALOR EM R$ APARECE EM UMA SEÇÃO SÓ: nas seções seguintes, cite o assunto pelo nome (ex.: a perda de receita, o excesso de HE, as rescisões de agosto) sem repetir o número. O mesmo vale para o ASSUNTO: o que está nos positivos não volta nos pontos de atenção, e uma ausência (ex.: não há perdas registradas) é dita uma vez só. Cada tema fala só dele: receita = perdas, SLA, não faturáveis e faturamento; margem e custos ficam em custos.");
+      : "(1) situacao = onde o contrato está: só o retrato geral (faturamento, resultado e margem do mês e do ano contra o FCST anterior, o total que os FCSTs prometeram x o entregue e a projeção do ano), sem causas;") + " (2) positivos = o que está dando certo, com o número, e o que manter; (3) pontos de atenção por tema, nesta ordem: receita, custos, pessoas e ssma; cada problema aparece uma única vez, com o número, a causa, se é gestão ou premissa de orçamento e se o responsável justificou; (4) planos = a decisão por indicador: MANTER, AJUSTAR, TROCAR ou CRIAR o plano; (5) plano = o foco do próximo mês; (6) parecerOrcamento e orcamento = o que levar para o preço. CADA VALOR EM R$ APARECE EM UMA SEÇÃO SÓ: nas seções seguintes, cite o assunto pelo nome (ex.: a perda de receita, o excesso de HE, as rescisões de agosto) sem repetir o número. O mesmo vale para o ASSUNTO: o que está nos positivos não volta nos pontos de atenção, e uma ausência (ex.: não há perdas registradas) é dita uma vez só. Cada tema fala só dele: receita = perdas, SLA, não faturáveis e faturamento; margem e custos ficam em custos.");
     L.push("VOCÊ ESCREVE COMO O SETOR DE PERFORMANCE. Este relatório é a continuação dos pareceres que o Setor de Performance já escreveu mês a mês: parta do RESUMO DO MÊS (#24) de cada mês para saber o que mais afetou o resultado, mantenha coerência com os PARECERES POR INDICADOR, atualize tudo com a APURAÇÃO REAL e diga quando um ponto já apontado melhorou, piorou ou continua igual. Se um parecer antigo concluiu diferente da apuração, vale a apuração.");
     L.push("SEPARE AS DUAS VOZES. O que o RESPONSÁVEL (gestor do contrato) respondeu é a versão do contrato: cite como \"o responsável informou\" e confronte com os números; nunca trate como conclusão. O que o SETOR DE PERFORMANCE apontou é a avaliação técnica, e é nela que este relatório se apoia e avança.");
     L.push("");
     L.push("COMO ANALISAR");
-    L.push("1. Volume e custo. O faturamento real ficou " + (an ? fmt((an.ratio - 1) * 100, 2) + "% " + (an.ratio >= 1 ? "acima" : "abaixo") : "–") + " do executivo. Se o volume cresce, cada conta pode crescer no mesmo percentual: o executivo ajustado ao faturamento é o executivo × (faturamento real ÷ faturamento do executivo); a margem só cai se alguma conta passou do seu executivo ajustado. Use a PONTE DA MARGEM (pontos que cada grupo tirou ou devolveu) e as CONTAS para dizer exatamente o que descolou e por quê.");
+    L.push("1. Custos e margem SEMPRE contra o FCST ANTERIOR (o executivo é só referência e não entra na comparação). No MÊS: realizado contra o FCST feito no mês anterior para o mês. No ANO: realizado até o mês + projetado até dezembro contra o FCST anterior do ano. Use a PONTE DA MARGEM DO MÊS e DO ANO (pontos que cada grupo tirou ou devolveu) e as CONTAS QUE MAIS DESCOLARAM no mês e no ano para dizer exatamente o que descolou do FCST anterior e por quê. Nunca escreva \"executivo ajustado\" nem compare conta com o executivo.");
     L.push("2. Receita e custo sem faturamento em três efeitos, sempre em R$ e em % do faturamento: PERDAS (faturamento que não entrou por recurso indisponível, por motivo), SLA (desconto contratual direto no faturamento, por item e parâmetro) e NÃO FATURÁVEIS (custo de recursos que não geram faturamento, por função) Feche com o RESULTADO POTENCIAL: real + perdas (como faturamento) + SLA (desconto direto) + não faturáveis (custo de recurso que não fatura). Os DILUÍDOS são apenas informativos: cite se relevante, mas nunca some em conta nenhuma. A comparação Receita Ideal x PR é só conferência: cite em no máximo uma frase, sem destaque.");
     L.push("3. FCST mês a mês. Use a linha do tempo para explicar o ANO: o que os FCSTs do mês anterior prometeram de resultado, o que foi entregue e quais grupos explicam a diferença. Não descreva mês a mês; cite no máximo os 2 ou 3 meses decisivos.");
     L.push("4. Movimentação de efetivo. Admissão traz custo imediato (exames, EPIs, consumíveis) e o faturamento do recurso novo normalmente só aparece no mês seguinte (HHT e faturamento sobem). Se o HHT ou o faturamento não subiram depois das admissões, aponte. Demissão traz custo rescisório.");
@@ -1255,7 +1262,7 @@
     L.push("15. Coerência: os pontos de atenção, o foco do próximo mês e o orçamento seguem a classificação dos planos. Só diga trocar o plano quando ele estiver SEM EFEITO, PIOROU ou SEM PLANO; PARCIAL é ajustar; FUNCIONANDO e AGUARDANDO é manter. Nunca recomende trocar um plano que está PARCIAL.");
     L.push("16. Normalidade e justificativa: tudo o que fugir da normalidade (indicador fora, variação de faturamento, custo ou resultado de um mês para o outro, número fora do esperado) precisa de justificativa do responsável. Para cada desvio diga se ele justificou; se não justificou, aponte a falta de justificativa com todas as letras; se justificou, diga se a justificativa é coerente com os números e, se não for, aponte e diga o que falta responder. Vale para todos os indicadores e valores.");
     L.push("18. Executivo x realizado: faturamento muito acima do executivo NÃO é, por si só, executivo desatualizado. Pode ser trabalho extra previsto no contrato (horas extras, equipes spot, serviços adicionais medidos sem aditivo), e isso é POSITIVO: o gestor está aproveitando o que o contrato permite. Leia o comentário do gestor (preposto): só fale em revisão do executivo se ele indicar mudança de escopo, efetivo permanente, aditivo, ou reajuste/reoneração (que deveriam estar projetados no executivo: diferença por eles é falha de projeção); se ele não explicar, diga que falta a observação do preposto. Nunca cobre a revisão do executivo sem essa leitura.");
-    L.push("17. Faturamento e resultado se explicam pelo efetivo, não só pelo executivo (o executivo não é corrigido de um mês para o outro). Use o bloco COERÊNCIA FATURAMENTO x EFETIVO x CUSTO: o faturamento deve variar na mesma variação do efetivo (faturamento por pessoa estável) e o custo deve cair quando o efetivo cai. No mês da redução de efetivo é esperado aumento de custo pelas demissões (rescisões, multa de 40%): aponte esse custo e o valor. Nos demais meses, custo fora do esperado pelo efetivo não é aceitável: aponte e cobre a justificativa. Isso vale nos dois sentidos: custo ACIMA do esperado pelo efetivo e também custo ABAIXO do esperado pelo efetivo (subiu menos ou caiu mais que o efetivo). Custo abaixo não é ganho: indica custo de pessoal ainda não lançado, lançado em outro mês ou estornado, e o mês seguinte tende a pagar a conta. Cite cada mês com custo abaixo, o percentual do custo e do efetivo, e cobre a explicação do responsável. Ao explicar variação de faturamento ou de resultado no mês ou no ano, diga se houve movimentação de efetivo e se a variação (em %) acompanhou a variação do efetivo, com os dois percentuais.");
+    L.push("17. Faturamento e resultado se explicam pelo efetivo, não só pelo FCST anterior. Use o bloco COERÊNCIA FATURAMENTO x EFETIVO x CUSTO: o faturamento deve variar na mesma variação do efetivo (faturamento por pessoa estável) e o custo deve cair quando o efetivo cai. No mês da redução de efetivo é esperado aumento de custo pelas demissões (rescisões, multa de 40%): aponte esse custo e o valor. Nos demais meses, custo fora do esperado pelo efetivo não é aceitável: aponte e cobre a justificativa. Isso vale nos dois sentidos: custo ACIMA do esperado pelo efetivo e também custo ABAIXO do esperado pelo efetivo (subiu menos ou caiu mais que o efetivo). Custo abaixo não é ganho: indica custo de pessoal ainda não lançado, lançado em outro mês ou estornado, e o mês seguinte tende a pagar a conta. Cite cada mês com custo abaixo, o percentual do custo e do efetivo, e cobre a explicação do responsável. Ao explicar variação de faturamento ou de resultado no mês ou no ano, diga se houve movimentação de efetivo e se a variação (em %) acompanhou a variação do efetivo, com os dois percentuais.");
     L.push("18. " + REGRA_DIAG);
     L.push("14. Perda de receita: sempre leve o valor da perda para as contas (é faturamento que não entrou e reduz o resultado) e diga se ela está melhorando ou piorando ao longo dos meses, com os números mês a mês.");
     L.push("12. SSMA (SAF, CAF, PBI/PBD): um acidente pode parar um dia inteiro de serviço, e esse dia deixa de ser medido. Quando houver acidente ou ocorrência, procure a perda de receita do mesmo mês e diga se o evento ajuda a explicar a perda; se os DADOS não permitirem ligar os dois, diga que não há registro. Avalie se as ações de segurança informadas evitaram nova ocorrência.");
@@ -1266,12 +1273,12 @@
     L.push("- Português do Brasil, tom executivo, frases curtas, sem listas dentro dos textos. Parágrafos separados por uma linha em branco. **Negrito** só para 1 ou 2 números-chave por texto.");
     L.push("- Não compare com orçado, PR ou meta um número que não tenha essa comparação nos DADOS.");
     L.push("- Pessoas (gestor, gerente, superintendente) são citadas só pelo nome como está nos DADOS; nunca presuma gênero (não use ele/ela, dele/dela, o gestor/a gestora).");
-    L.push("- NUNCA escreva \"proporção\" (nem \"fora da proporção\", \"passou da proporção\"): diga contra o quê, com os dois valores e a regra. Contra o faturamento: executivo ajustado = executivo × (faturamento real ÷ faturamento do executivo). Contra o efetivo: esperado pelo efetivo = executivo × (efetivo real ÷ efetivo do executivo). Por colaborador: o custo por colaborador que a margem do executivo permite = faturamento por colaborador × (1 − margem do executivo). Forma: \"<conta> R$ <real> contra R$ <referência> do executivo ajustado ao faturamento\" ou \"custo R$ <real> contra R$ <esperado> esperados pelo efetivo (<efetivo real> pessoas contra <efetivo do executivo> no executivo)\". Use só valores dos DADOS.");   // 03/12/2026 (usuario): proporcao sem referencia nao explica nada
-    L.push("- Custos são sempre escritos positivos (Hospedagem R$ 308.361; custou R$ 582.396 a mais que o executivo ajustado ao faturamento). Parênteses só para resultado ou margem negativos.");
+    L.push("- NUNCA escreva \"proporção\" (nem \"fora da proporção\", \"passou da proporção\"): diga contra o quê, com os dois valores e a regra. A referência é sempre o FCST ANTERIOR (o executivo não entra na comparação). Contra o FCST: \"<conta> R$ <real> contra R$ <FCST> do FCST anterior\". Contra o efetivo: esperado pelo efetivo = FCST anterior × (efetivo real ÷ efetivo do PR); forma: \"custo R$ <real> contra R$ <esperado> esperados pelo efetivo (<efetivo real> pessoas contra <efetivo do PR> no PR)\". Use só valores dos DADOS.");   // 03/12/2026 (usuario): proporcao sem referencia nao explica nada; 07/12: contra o FCST anterior
+    L.push("- Custos são sempre escritos positivos (Hospedagem R$ 308.361; custou R$ 82.396 a mais que o FCST anterior). Parênteses só para resultado ou margem negativos.");
     L.push("");
     L.push("SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, sem ```:");
     L.push((function (sj) { return !C.OF ? sj : sj.replace("\"situacao\":\"(2 parágrafos, até 900 caracteres: onde o contrato está, só o retrato geral; sem causas)\"", "\"situacao\":\"(2 parágrafos, até 900 caracteres: a LEITURA do RESUMO PARA A RPCO, sem repetir os valores em R$ dele: o 1º sobre o mês, se o desvio é pontual ou se repete pela assertividade dos meses anteriores; o 2º sobre o ano, se a projeção do restante é crível e o que separa da meta, volume ou margem, e o contrato quando atravessa o ano)\"")
-      .replace("\"cobrar\":\"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)\"", "\"cobrar\":\"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (as contas que pesaram no mês contra o FCST anterior, a projeção a confirmar, a distância para a meta) e dos ALERTAS DA PROJEÇÃO; sem repetir os valores do resumo)\""); })('{"situacao":"(2 parágrafos, até 900 caracteres: onde o contrato está, só o retrato geral; sem causas)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que está dando certo, com o número, e o que manter)"}] (2 a 5 itens; se nada vai bem, 1 item dizendo isso),"cobrar":"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)","diagnostico":"(3 ou 4 parágrafos, até 2400 caracteres: a história única de efetivo, faturamento e custo pelo bloco DIAGNÓSTICO INTEGRADO; ano contra o executivo com as três parcelas e a movimentação contra o executivo; depois o mês contra o FCST anterior; gestão ou orçamento)","receita":"(até 1000 caracteres: SÓ perdas por motivo e a evolução mês a mês, SLA, não faturáveis, % do faturamento e resultado potencial; diluídos só como informação; não repita o diagnóstico)","custos":"(2 parágrafos, até 1500 caracteres: as CONTAS que explicam o custo por pessoa do diagnóstico (ponte da margem, contas, rescisões e encargos rescisórios, multa de 40%), os meses fora do esperado, acima E abaixo do efetivo, e se o responsável justificou cada um; não reconte o diagnóstico)","pessoas":"(2 ou 3 parágrafos, até 1500 caracteres: efetivo e movimentação, HHT, HE, absenteísmo, turnover, acúmulo de férias em pessoas (30 e 45 dias ou mais) e o efeito dele no dissídio e na reoneração ' + (ano + 1) + ', e a coerência da projeção dos próximos meses)","ssma":"(até 700 caracteres: segurança, satisfação do cliente e boas práticas)","coerencia":[{"mes":"(jan, fev, ...)","avaliacao":"(COERENTE, INCOERENTE ou SEM JUSTIFICATIVA)","nota":"(até 140 caracteres: o que o responsável escreveu sobre o mês e por que explica ou não o número)"}] (um item para CADA mês listado em O QUE O RESPONSÁVEL ESCREVEU NOS MESES FORA DO ESPERADO PELO EFETIVO; texto genérico, repetido de outro mês ou que não fala do desvio daquele mês é SEM JUSTIFICATIVA ou INCOERENTE, nunca COERENTE; [] se não houver mês fora),"planos":[{"indicador":"(#número e nome)","acao":"(o que o gestor informou que está fazendo, resumido, até 160 caracteres; nenhuma ação informada, se for o caso)","desde":"(mês em que a ação atual aparece pela primeira vez)","efeito":"(FUNCIONANDO, PARCIAL, SEM EFEITO, PIOROU, AGUARDANDO, SEM PLANO ou NÃO SE APLICA)","texto":"(até 300 caracteres: a evidência mês a mês pelos números do indicador (percentuais, pessoas, ocorrências) e o parecer do Setor de Performance; valores em R$ já citados acima não se repetem)","recomendacao":"(até 220 caracteres: começa com MANTER, AJUSTAR, TROCAR ou CRIAR e diz o que fazer)"}] (todos os indicadores que não atenderam em algum mês do ano, do mais grave para o menos grave, até 10 itens; [] se todos atenderam o ano todo),"plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores já citados)","acompanhar":"(até 90 caracteres)"}] (3 a 5 itens: o foco do próximo mês),"parecerOrcamento":"(até 450 caracteres: o veredito para o orçamento: o que considerar no preço, ou corrigir a gestão antes; cite os assuntos pelo nome)","orcamento":[{"titulo":"(até 40 caracteres)","valor":"(até 30 caracteres: a recorrência ou o %, sem repetir valores em R$ já citados)","texto":"(até 300 caracteres)","natureza":"(GESTÃO = o contrato controla e deve corrigir antes; ORÇAMENTO = premissa a levar para o preço)"}] (0 a 5 itens, SÓ temas que NÃO estão em FATOS PARA O ORÇAMENTO, porque esses já aparecem na tabela do book: por exemplo um encargo acima do executivo, locações ou apoio de pessoal recorrentes, acúmulo de férias, se os DADOS sustentarem; dissídio e reoneração não entram como item)}'));
+      .replace("\"cobrar\":\"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)\"", "\"cobrar\":\"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (as contas que pesaram no mês contra o FCST anterior, a projeção a confirmar, a distância para a meta) e dos ALERTAS DA PROJEÇÃO; sem repetir os valores do resumo)\""); })('{"situacao":"(2 parágrafos, até 900 caracteres: onde o contrato está, só o retrato geral; sem causas)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que está dando certo, com o número, e o que manter)"}] (2 a 5 itens; se nada vai bem, 1 item dizendo isso),"cobrar":"(até 300 caracteres: o que cobrar do responsável, em 2 ou 3 ações curtas separadas por ponto e vírgula, tiradas do RESUMO PARA A RPCO (margem contra o executivo e as contas acima do executivo corrigido pelo faturamento) e dos ALERTAS DA PROJEÇÃO: plano para as causas do resumo, corrigir a projeção e os meses sem justificativa; sem repetir os valores do resumo)","diagnostico":"(3 ou 4 parágrafos, até 2400 caracteres: a história única de efetivo, faturamento e custo pelo bloco DIAGNÓSTICO INTEGRADO, sempre contra o FCST anterior e o PR: o mês com as três parcelas; depois janeiro ao mês, cada mês contra o seu FCST anterior, e a movimentação contra o PR; gestão ou orçamento; sem comparar com o executivo)","receita":"(até 1000 caracteres: SÓ perdas por motivo e a evolução mês a mês, SLA, não faturáveis, % do faturamento e resultado potencial; diluídos só como informação; não repita o diagnóstico)","custos":"(2 parágrafos, até 1500 caracteres: as CONTAS que descolaram do FCST anterior no mês e no ano (pontes da margem do mês e do ano, contas, rescisões e encargos rescisórios, multa de 40%), os meses fora do esperado, acima E abaixo do efetivo, e se o responsável justificou cada um; não reconte o diagnóstico; sem comparar com o executivo)","pessoas":"(2 ou 3 parágrafos, até 1500 caracteres: efetivo e movimentação, HHT, HE, absenteísmo, turnover, acúmulo de férias em pessoas (30 e 45 dias ou mais) e o efeito dele no dissídio e na reoneração ' + (ano + 1) + ', e a coerência da projeção dos próximos meses)","ssma":"(até 700 caracteres: segurança, satisfação do cliente e boas práticas)","coerencia":[{"mes":"(jan, fev, ...)","avaliacao":"(COERENTE, INCOERENTE ou SEM JUSTIFICATIVA)","nota":"(até 140 caracteres: o que o responsável escreveu sobre o mês e por que explica ou não o número)"}] (um item para CADA mês listado em O QUE O RESPONSÁVEL ESCREVEU NOS MESES FORA DO ESPERADO PELO EFETIVO; texto genérico, repetido de outro mês ou que não fala do desvio daquele mês é SEM JUSTIFICATIVA ou INCOERENTE, nunca COERENTE; [] se não houver mês fora),"planos":[{"indicador":"(#número e nome)","acao":"(o que o gestor informou que está fazendo, resumido, até 160 caracteres; nenhuma ação informada, se for o caso)","desde":"(mês em que a ação atual aparece pela primeira vez)","efeito":"(FUNCIONANDO, PARCIAL, SEM EFEITO, PIOROU, AGUARDANDO, SEM PLANO ou NÃO SE APLICA)","texto":"(até 300 caracteres: a evidência mês a mês pelos números do indicador (percentuais, pessoas, ocorrências) e o parecer do Setor de Performance; valores em R$ já citados acima não se repetem)","recomendacao":"(até 220 caracteres: começa com MANTER, AJUSTAR, TROCAR ou CRIAR e diz o que fazer)"}] (todos os indicadores que não atenderam em algum mês do ano, do mais grave para o menos grave, até 10 itens; [] se todos atenderam o ano todo),"plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores já citados)","acompanhar":"(até 90 caracteres)"}] (3 a 5 itens: o foco do próximo mês),"parecerOrcamento":"(até 450 caracteres: o veredito para o orçamento: o que considerar no preço, ou corrigir a gestão antes; cite os assuntos pelo nome)","orcamento":[{"titulo":"(até 40 caracteres)","valor":"(até 30 caracteres: a recorrência ou o %, sem repetir valores em R$ já citados)","texto":"(até 300 caracteres)","natureza":"(GESTÃO = o contrato controla e deve corrigir antes; ORÇAMENTO = premissa a levar para o preço)"}] (0 a 5 itens, SÓ temas que NÃO estão em FATOS PARA O ORÇAMENTO, porque esses já aparecem na tabela do book: por exemplo um encargo acima do executivo, locações ou apoio de pessoal recorrentes, acúmulo de férias, se os DADOS sustentarem; dissídio e reoneração não entram como item)}'));
     L.push("");
     L.push("DADOS");
     var hOS = C.H.hist || {};
@@ -1283,18 +1290,31 @@
     L.push("ESTÁGIO DA OS (CTT): " + (estOS || "não informado") + "." + (emDesmobilizacao(estOS) ? " OS EM DESMOBILIZAÇÃO OU FINALIZADA: o aumento de absenteísmo nesse período é próprio da desmobilização. Não cobre ação nem plano para o absenteísmo dessa OS: diga que a causa é a desmobilização e que não há tratativa nem ação a cobrar. Os demais indicadores seguem a análise normal." : ""));
     if (C.semAtiv && C.semAtiv.length) L.push("MESES SEM ATIVIDADE (sem faturamento, sem custo e sem efetivo na folha): " + C.semAtiv.map(function (m) { return MESF[m]; }).join(", ") + ". A OS " + (C.semAtiv[0] === 1 && C.p0 > 1 ? "começou a ter atividade em " + MESF[C.p0] : "não teve atividade nesses meses") + ". Nesses meses não há o que apurar nem tratativa a cobrar: não os cite como meses sem tratativa e não avalie indicador neles.");
     if (C.semTrat && C.semTrat.length) L.push("MESES SEM TRATATIVA (nenhum comentário do responsável e nenhum parecer do Setor de Performance em nenhum indicador): " + C.semTrat.map(function (m) { return MESF[m]; }).join(", ") + ". Nesses meses avalie todos os indicadores pelos números, do mesmo jeito que os outros; diga com todas as letras que no mês não houve tratativa (sem justificativa e sem plano de ação) e conte isso contra a avaliação do contrato.");
+    var PX = C.pautaFc || null, PMx = PX && PX.ponteMes && !PX.ponteMes.vazio ? PX.ponteMes : null, PAx = PX && PX.ponteAnoFc && !PX.ponteAnoFc.vazio ? PX.ponteAnoFc : null;
     if (fi) {
-      L.push("JAN A " + MES[mes].toUpperCase() + " (contábil): faturamento real " + rs(fi.FR) + " x executivo " + rs(fi.FE) + " | resultado real " + rs(fi.resReal) + " x executivo " + rs(fi.resExec) +
-        " | margem real " + pct(fi.FR ? fi.resReal / fi.FR : null) + " x executivo " + pct(fi.FE ? fi.resExec / fi.FE : null) + ".");
+      // 07/12/2026 (usuario): a comparacao e contra o FCST anterior (mes e ano); executivo so como referencia
+      var fcm = (fi.fc || []).filter(function (o) { return o.m === mes; })[0];
+      if (fcm && fcm.fatFc != null) L.push("MÊS DE " + MES[mes].toUpperCase() + " (contábil, contra o FCST ANTERIOR feito no mês anterior): faturamento real " + rs(fcm.fat) + " x FCST anterior " + rs(fcm.fatFc) + " | resultado real " + rs(fcm.res) + " x FCST anterior " + rs(fcm.resFc) +
+        " | margem real " + pct(fcm.fat ? fcm.res / fcm.fat : null) + " x FCST anterior " + pct(fcm.fatFc ? fcm.resFc / fcm.fatFc : null) + ".");
+      if (PAx) L.push("ANO " + ano + " (realizado até " + MES[mes] + " + projetado até dez, contra o FCST ANTERIOR do ano): faturamento " + rs(PAx.FR) + " x FCST anterior " + rs(PAx.FB) + " | resultado " + rs(PAx.TR) + " x FCST anterior " + rs(PAx.TB) +
+        " | margem " + pct(PAx.mR / 100) + " x FCST anterior " + pct(PAx.mB / 100) + ".");
+      L.push("REFERÊNCIA (fora da comparação; não use para avaliar o contrato): executivo de janeiro a " + MES[mes] + " faturamento " + rs(fi.FE) + ", resultado " + rs(fi.resExec) + ".");
     }
     if (!C.OF) L.push("PROJEÇÃO DO ANO (caixas #1 e #2: real até o mês + FCST até dezembro): faturamento " + rs(k.fatAno) + " x meta " + rs(k.fatMeta) + " | resultado " + rs(k.resAno) + " x meta " + rs(k.resMeta) + ".");
-    if (an) {
+    function ponteTxtFc(P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); }
+    function contasTxtFc(P, rot) { L.push(rot); P.contas.slice(0, 12).forEach(function (x) { L.push("  " + String(x[0]).replace(/^\d+\s*-\s*/, "") + ": " + cu(x[1]) + " | " + cu(x[2]) + " | " + dif(x[3])); }); }
+    if (PMx || PAx) {
       L.push("");
-      L.push("PONTE DA MARGEM (pontos de margem por grupo; negativo = o grupo custou mais que o executivo ajustado ao faturamento): " + an.grupos.map(function (g) { return g.nome + " " + (g.pp > 0 ? "+" : "") + fmt(g.pp, 2) + " p.p. (real " + cu(g.real) + ", orçado " + cu(g.exec) + ", executivo ajustado " + cu(g.prop) + ")"; }).join("; ") + ".");
-      if (fi.recorrentes && fi.recorrentes.length) L.push("RECORRÊNCIA (contas de custo acima do executivo de forma padronizada; meses acima / meses com valor | real | executivo): " + fi.recorrentes.map(function (x) { return x[0] + " (" + x[1] + "): " + x[2] + " de " + x[3] + " meses | " + cu(x[4]) + " | " + (x[5] ? cu(x[5]) : "não orçado"); }).join("; ") + ".");
-      L.push("CONTAS QUE MAIS DESCOLARAM (custo real | orçado | executivo ajustado ao faturamento | quanto custou a mais ou a menos que o executivo ajustado):");
-      an.contas.slice(0, 16).forEach(function (x) { L.push("  " + x.conta + ": " + cu(x.real) + " | " + (x.exec ? cu(x.exec) : "não orçado") + " | " + cu(x.prop) + " | " + dif(x.desvio)); });
+      if (PMx) {
+        L.push("PONTE DA MARGEM DO MÊS (" + MES[mes] + ": margem FCST anterior " + pct(PMx.mB / 100) + " → realizada " + pct(PMx.mR / 100) + "; pontos por grupo, negativo = o grupo custou mais que o FCST anterior): " + ponteTxtFc(PMx) + ".");
+        contasTxtFc(PMx, "CONTAS QUE MAIS DESCOLARAM NO MÊS (custo realizado | FCST anterior | quanto custou a mais ou a menos que o FCST anterior):");
+      }
+      if (PAx) {
+        L.push("PONTE DA MARGEM DO ANO (margem FCST anterior do ano " + pct(PAx.mB / 100) + " → realizada + projetada " + pct(PAx.mR / 100) + "; pontos por grupo, negativo = o grupo custa mais que o FCST anterior): " + ponteTxtFc(PAx) + ".");
+        contasTxtFc(PAx, "CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado | FCST anterior do ano | quanto custa a mais ou a menos que o FCST anterior):");
+      }
     }
+    if (an && fi.recorrentes && fi.recorrentes.length) L.push("RECORRÊNCIA (SÓ PARA O ORÇAMENTO: contas de custo acima do executivo de forma padronizada; meses acima / meses com valor | real | executivo): " + fi.recorrentes.map(function (x) { return x[0] + " (" + x[1] + "): " + x[2] + " de " + x[3] + " meses | " + cu(x[4]) + " | " + (x[5] ? cu(x[5]) : "não orçado"); }).join("; ") + ".");
     if (fi && fi.receita) {
       var rc = fi.receita, perda = rc.perdaRI != null ? rc.perdaRI : rc.perdaPR, pot = fi.resReal + (perda || 0) + (rc.sla || 0) + (rc.nf || 0);
       L.push("");
@@ -1315,8 +1335,8 @@
       L.push("");
       L.push("FCST DO MÊS ANTERIOR x REALIZADO (para explicar o ano; diferença por grupo = realizado − FCST, negativo piora o resultado):");
       fi.fc.forEach(function (o) {
-        if (o.resFc == null) { L.push("  " + MES[o.m] + ": sem FCST anterior | faturamento " + rs(o.fat) + " | resultado " + rs(o.res) + " | executivo do mês: faturamento " + rs(o.fatEx) + ", resultado " + rs(o.resEx)); return; }
-        L.push("  " + MES[o.m] + ": faturamento " + rs(o.fat) + " x FCST " + rs(o.fatFc) + " | resultado " + rs(o.res) + " x FCST " + rs(o.resFc) + " (diferença " + rs(o.res - o.resFc) + ") | executivo do mês " + rs(o.resEx) +
+        if (o.resFc == null) { L.push("  " + MES[o.m] + ": sem FCST anterior | faturamento " + rs(o.fat) + " | resultado " + rs(o.res) + " | referência (fora da comparação): executivo do mês, faturamento " + rs(o.fatEx) + ", resultado " + rs(o.resEx)); return; }
+        L.push("  " + MES[o.m] + ": faturamento " + rs(o.fat) + " x FCST " + rs(o.fatFc) + " | resultado " + rs(o.res) + " x FCST " + rs(o.resFc) + " (diferença " + rs(o.res - o.resFc) + ") | referência (fora da comparação): executivo do mês " + rs(o.resEx) +
           (o.causas && o.causas.length ? " | explicam: " + o.causas.map(function (x) { return x[0] + (x[1] < 0 ? " piorou " : " melhorou ") + moeda(Math.abs(x[1])); }).join(", ") : ""));
       });
       var pr = fi.promessa;
@@ -1640,6 +1660,7 @@
     } catch (eF) { C.OF = null; console.warn("OS x FCST", eF); }
     var resTxtOF = C.OF ? window.NPE_RESUMO.valoresOS(C.OF).map(function (n) { return moeda(n); }).join(" ") : "";
     try { progresso("Resumindo os pareceres do mês…"); C.parecerAcao = await resumirPareceresAcao(os, mes, C); } catch (eP) { C.parecerAcao = null; console.warn("parecer resumido", eP); }
+    try { C.pautaFc = montarPauta(dados.pautaRaw, dados.custos, mes); } catch (ePf) { C.pautaFc = null; }   // 07/12/2026: custos e margem contra o FCST anterior
     var prompt = promptOS(os, ano, mes, C);
     progresso("A IA está escrevendo o book (" + Math.round(prompt.length / 1000) + " mil caracteres de dados)…");
     var temNx = C.inds.some(function (x) { return x.strip.indexOf("N") >= 0; });
@@ -2473,7 +2494,9 @@
       efet: S.rh.efet[n], adm: soma(S.rh.adm), dem: soma(S.rh.dem), he: S.rh.he[n], abs: k.absAcum, turn: k.turnAcum, demTurn: soma(S.rh.demTurn || []),
       f30: S.rh.fer30, f45: S.rh.fer45, ferTot: S.rh.ferTot, alerta: S.proj && S.proj.alerta ? S.proj.alerta.problemas : null,
       fatAno: k.fatAno, fatMeta: k.fatMeta, resAno: k.resAno, resMeta: k.resMeta, diag: (b.txt && (b.txt.diagnostico || [b.txt.situacao].concat((b.txt.positivos || []).map(function (q) { return "positivo: " + q.titulo; })).join(" "))) || "", trocas: trocasTxt(b.hist),
-      mm: (f.fc || []).map(function (o) { return [o.m, o.fat, o.res, o.fatEx, o.resEx, o.resFc, o.fatFc == null ? null : o.fatFc]; }), efetM: S.rh.efet.slice(), neg: b.neg || "", dg: S.rh && S.rh.efetEx ? diagResumo(diagEfetivo(S)) : null };
+      mm: (f.fc || []).map(function (o) { return [o.m, o.fat, o.res, o.fatEx, o.resEx, o.resFc, o.fatFc == null ? null : o.fatFc]; }), efetM: S.rh.efet.slice(), neg: b.neg || "", dg: S.rh && S.rh.efetPR ? diagResumo(diagEfetivo(S)) : null,
+      // 07/12/2026: ano e mes contra o FCST anterior (os mesmos numeros do Resumo para a RPCO da OS)
+      T: b.OF && b.OF.T ? { fa: b.OF.T.fa, fp: b.OF.T.fp, ra: b.OF.T.ra, rp: b.OF.T.rp, fm: b.OF.T.fm, fmp: b.OF.T.fmp, rm: b.OF.T.rm, rmp: b.OF.T.rmp } : null };
   }
   function agregarGrupo(books) {
     var A2 = { FR: 0, FE: 0, resReal: 0, resExec: 0, linhas: [], contas: [], receita: { perda: 0, sla: 0, nf: 0, dil: 0, perdaPR: 0 }, promessa: { res: 0, fc: 0, grupos: [], n: 0 },
@@ -2502,6 +2525,22 @@
     A2.linhasOS.forEach(function (o) { o.mm.forEach(function (x) { var t = mm[x[0]] = mm[x[0]] || [x[0], 0, 0, 0, 0, 0, 0]; t[1] += x[1] || 0; t[2] += x[2] || 0; t[3] += x[3] || 0; t[4] += x[4] || 0; if (x[5] != null) { t[5] += x[5]; t[6]++; } }); });
     A2.mesAMes = Object.keys(mm).map(function (k) { return mm[k]; }).sort(function (a, b) { return a[0] - b[0]; });
     A2.diag = somarDiag(A2.linhasOS.map(function (o) { return o.dg; }));
+    // 07/12/2026 (usuario): ponte e contas do grupo contra o FCST anterior (mes e ano), somando as linhas por conta das OSs
+    function somaK(campo) {
+      var acc = {}, ok = 0;
+      books.forEach(function (b) {
+        var ls = b.pauta && b.pauta[campo]; if (!ls) return; ok++;
+        ls.forEach(function (l) { var key = l[2] + "|" + l[3], a = acc[key] = acc[key] || { nivel: l[0], sub: l[1], conta: l[2], desc: l[3], r: 0, b: 0, oss: [] }; a.r += l[4]; a.b += l[5]; if (Math.abs(l[4] - l[5]) >= 1000) a.oss.push([nomeOS(b.os, b.desc), Math.round(l[4] - l[5])]); });
+      });
+      if (!ok) return null;
+      var rows = Object.keys(acc).map(function (k) { return acc[k]; }), P = ponteGrupos(rows);
+      if (P.vazio) return P;
+      var mapa = {}; rows.forEach(function (x) { mapa[x.desc] = x.oss.sort(function (a, b) { return a[1] - b[1]; }).slice(0, 4); });
+      P.contas.forEach(function (c) { c.push(mapa[c[0]] || []); });
+      P.nOS = ok; P.nTot = books.length;
+      return P;
+    }
+    A2.ponteMesFc = somaK("kMes"); A2.ponteAnoFc = somaK("kAno");
     return A2;
   }
 
@@ -2514,13 +2553,13 @@
     var SF = extra && extra.SF;   // 04/12/2026: superintendencia contra o FCST anterior e a meta (situacao e quadro)
     L.push("ROTEIRO, de cima para baixo, cada assunto em UM lugar só. Não existe sumário que adianta o que vem depois, e nada é recontado mais abaixo: " + (SF
       ? "(1) situacao = onde " + (ger ? "a gerência" : "a superintendência") + " está: COMECE PELO MÊS de " + MESF[mes] + " contra o FCST anterior (resultado, margem e faturamento); depois o ANO (realizado até " + MESF[mes] + " + projetado até dezembro), UMA VEZ SÓ, contra o FCST anterior e contra a meta " + (ger ? "do gerente" : "do superintendente") + "; sem causas detalhadas, sem citar OS e sem comparar com o executivo; (2) quadro = a leitura do quadro " + (ger ? "dos contratos" : "das gerências e das OSs") + " pelo bloco SITUAÇÃO E QUADRO: quem sustenta e quem puxa para baixo no mês e no ano contra o FCST anterior, e quais OSs explicam a distância para a meta, só com os nomes (os números estão nas tabelas e não se repetem); (3)"
-      : "(1) situacao = onde " + (ger ? "a gerência" : "a superintendência") + " está: só o retrato geral do grupo (faturamento, resultado e margem do ano e do mês contra executivo, o total que os FCSTs prometeram x o entregue e a projeção), sem causas e sem citar OS; (2) quadro = a leitura do quadro " + (ger ? "dos contratos" : "das gerências") + ": quem sustenta o resultado e quem puxa para baixo, só com os nomes (os números estão na tabela e não se repetem); (3)") + " positivos = o que está dando certo, com os números e as OSs, e o que manter; (4) pontos de atenção por tema, nesta ordem: receita, custos e pessoas; cada problema aparece uma única vez, com o número, a causa, as OSs que causam e se é gestão ou premissa de orçamento; (5) planos = a decisão por contrato e indicador: MANTER, AJUSTAR, TROCAR ou CRIAR o plano, citando o problema pelo nome; (6) plano = o foco do próximo mês. CADA VALOR EM R$ APARECE EM UMA SEÇÃO SÓ: nas seções seguintes, cite o assunto pelo nome sem repetir o número. O mesmo vale para o ASSUNTO: o que está nos positivos não volta nos pontos de atenção, e uma ausência (ex.: não há perdas registradas) é dita uma vez só. Cada tema fala só dele: receita = perdas, SLA, não faturáveis e faturamento; margem e custos ficam em custos.");
+      : "(1) situacao = onde " + (ger ? "a gerência" : "a superintendência") + " está: só o retrato geral do grupo (faturamento, resultado e margem do mês e do ano contra o FCST anterior, o total que os FCSTs prometeram x o entregue e a projeção), sem causas e sem citar OS; (2) quadro = a leitura do quadro " + (ger ? "dos contratos" : "das gerências") + ": quem sustenta o resultado e quem puxa para baixo, só com os nomes (os números estão na tabela e não se repetem); (3)") + " positivos = o que está dando certo, com os números e as OSs, e o que manter; (4) pontos de atenção por tema, nesta ordem: receita, custos e pessoas; cada problema aparece uma única vez, com o número, a causa, as OSs que causam e se é gestão ou premissa de orçamento; (5) planos = a decisão por contrato e indicador: MANTER, AJUSTAR, TROCAR ou CRIAR o plano, citando o problema pelo nome; (6) plano = o foco do próximo mês. CADA VALOR EM R$ APARECE EM UMA SEÇÃO SÓ: nas seções seguintes, cite o assunto pelo nome sem repetir o número. O mesmo vale para o ASSUNTO: o que está nos positivos não volta nos pontos de atenção, e uma ausência (ex.: não há perdas registradas) é dita uma vez só. Cada tema fala só dele: receita = perdas, SLA, não faturáveis e faturamento; margem e custos ficam em custos.");
     L.push("");
     L.push("REGRAS");
     L.push("- Use SOMENTE os números dos DADOS, como estão: R$ 1.500.000 (sem centavos a partir de R$ 1.000), R$ 850,00 abaixo disso, negativos entre parênteses, R$ (647.973); percentuais com duas casas, 10,00%. Nunca abrevie (nada de 'mi' ou 'mil'). Custos sempre positivos.");
     L.push("- Analise o ano mês a mês: use o MÊS A MÊS do grupo e de cada OS para mostrar quando o resultado melhorou ou piorou e por quê; os totais fecham a história.");
-    L.push("- NUNCA escreva \"proporção\" (nem \"fora da proporção\", \"passou da proporção\"): diga contra o quê, com os dois valores e a regra. Contra o faturamento: executivo ajustado = executivo × (faturamento real ÷ faturamento do executivo). Contra o efetivo: esperado pelo efetivo = executivo × (efetivo real ÷ efetivo do executivo). Por colaborador: o custo por colaborador que a margem do executivo permite = faturamento por colaborador × (1 − margem do executivo). Forma: \"<conta> R$ <real> contra R$ <referência> do executivo ajustado ao faturamento\" ou \"custo R$ <real> contra R$ <esperado> esperados pelo efetivo (<efetivo real> pessoas contra <efetivo do executivo> no executivo)\". Use só valores dos DADOS.");
-    L.push("- Volume e custo: se o faturamento cresceu além do executivo, cada conta pode crescer no mesmo percentual (executivo ajustado = executivo × faturamento real ÷ faturamento do executivo); a margem cai quando alguma conta passa do seu executivo ajustado.");
+    L.push("- NUNCA escreva \"proporção\" (nem \"fora da proporção\", \"passou da proporção\"): diga contra o quê, com os dois valores e a regra. A referência é sempre o FCST ANTERIOR (o executivo não entra na comparação). Contra o FCST: \"<conta> R$ <real> contra R$ <FCST> do FCST anterior\". Contra o efetivo: esperado pelo efetivo = FCST anterior × (efetivo real ÷ efetivo do PR). Use só valores dos DADOS.");
+    L.push("- Custos e margem SEMPRE contra o FCST ANTERIOR: no mês, realizado contra o FCST feito no mês anterior; no ano, realizado + projetado contra o FCST anterior do ano. Use as PONTES DA MARGEM e as CONTAS QUE MAIS DESCOLARAM do mês e do ano, com as OSs que mais contribuíram. Nunca escreva \"executivo ajustado\" nem compare com o executivo.");
     L.push("- Blocos de OSs (ex.: 'M00100 + M05100 - CBMM - ARAXA') têm os valores somados: cite sempre o bloco com a composição. Quando houver TROCA DE RESPONSÁVEIS NO ANO, diga quem era o anterior, até quando ficou e desde quando o novo responde.");
     L.push("- Pessoas (gerentes, gestores, superintendentes) são citadas só pelo nome como está nos DADOS; nunca presuma gênero (não use ele/ela, dele/dela, o gerente/a gerente): escreva 'a gerência de NOME' ou 'as OSs de NOME'.");
     L.push("- Toda afirmação de impacto cita as OSs que o causam" + (ger ? "." : " e a gerência delas.") + " Sempre cite a OS com código e descrição, como está nos DADOS (ex.: 'M03100 - NEXA - TRES MARIAS'), nunca só o número; isso vale também para os campos oss e acompanhar.");
@@ -2532,8 +2571,8 @@
     L.push("- Português do Brasil, tom executivo, frases curtas, sem listas dentro dos textos, parágrafos separados por linha em branco, **negrito** só para 1 ou 2 números por texto. Não invente nada; sem registro, diga que não há registro. Todo valor em R$ que você escrever tem que estar nos DADOS ou ser a soma ou a diferença de valores que você cita no mesmo trecho, com as parcelas escritas (ex.: transporte R$ 121.126 e passagens R$ 75.485, total R$ 196.611). Nunca escreva um total sem as parcelas nem um número que não venha dos DADOS.");
     L.push("");
     L.push("SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, sem ```:");
-    var saidaG = (ger ? '{"situacao":"(2 parágrafos, até 900 caracteres)","quadro":"(até 700 caracteres: quais OSs sustentam o resultado e quais puxam para baixo, só os nomes, um contrato por linha; cada OS aparece em um grupo só)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que vai bem, com o número, e o que manter)","oss":"(códigos)"}] (2 a 5 itens),"diagnostico":"(3 parágrafos, até 2000 caracteres: a história única de efetivo, faturamento e custo pelo DIAGNÓSTICO INTEGRADO: efetivo do grupo contra o executivo e a movimentação, a diferença de resultado nas três parcelas com as OSs que explicam cada uma, e o mês contra o FCST anterior)","receita":"(até 900 caracteres: SÓ perdas, SLA, não faturáveis e resultado potencial, com as OSs que causam; não repita o diagnóstico)","custos":"(até 1500 caracteres: contas acima do executivo ajustado ao faturamento, com o valor real e o ajustado, recorrências, rescisões e multa de 40%, o FCST prometido x entregue por grupo de custo, com as OSs)","pessoas":"(até 1000 caracteres: efetivo, HE, absenteísmo, turnover, férias em pessoas por contrato (efetivo, 30 dias ou mais, 45 dias ou mais) e alertas de projeção, com as OSs)","planos":"(uma linha por contrato com problema, começando pelo código e descrição da OS: para cada indicador, MANTER, AJUSTAR, TROCAR ou CRIAR o plano, citando o problema pelo nome, sem repetir valores; até 1300 caracteres)","plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores)","acompanhar":"(até 90 caracteres)","oss":"(códigos)"}] (3 a 5 itens: o foco do próximo mês)}'
-      : '{"situacao":"(2 parágrafos, até 800 caracteres)","quadro":"(até 700 caracteres: quais gerências sustentam o resultado e quais puxam para baixo, só os nomes, uma gerência por linha; cada gerência aparece em um grupo só)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 240 caracteres: o que vai bem, com o número, a gerência e as OSs, e o que manter)","oss":"(gerência e códigos)"}] (2 a 4 itens),"diagnostico":"(2 ou 3 parágrafos, até 1600 caracteres: a história única de efetivo, faturamento e custo pelo DIAGNÓSTICO INTEGRADO, com as gerências e OSs que explicam cada parcela, e o mês contra o FCST anterior)","receita":"(até 800 caracteres: SÓ perdas, SLA, não faturáveis e resultado potencial, com gerências e OSs; não repita o diagnóstico)","custos":"(até 1200 caracteres: contas acima do executivo ajustado ao faturamento, com o valor real e o ajustado, recorrências e rescisões, com gerências e OSs)","pessoas":"(até 700 caracteres: férias, absenteísmo, turnover e alertas de projeção, com gerências e OSs)","planos":"(uma linha por gerência, começando pelo nome: os contratos e indicadores em que o plano tem de ser trocado ou criado, e onde deve ser mantido ou ajustado, citando o problema pelo nome; até 1000 caracteres)","plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres)","acompanhar":"(até 90 caracteres)","oss":"(gerência e códigos)"}] (3 a 5 itens: as decisões do superintendente para o próximo mês)}');
+    var saidaG = (ger ? '{"situacao":"(2 parágrafos, até 900 caracteres)","quadro":"(até 700 caracteres: quais OSs sustentam o resultado e quais puxam para baixo, só os nomes, um contrato por linha; cada OS aparece em um grupo só)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 260 caracteres: o que vai bem, com o número, e o que manter)","oss":"(códigos)"}] (2 a 5 itens),"diagnostico":"(3 parágrafos, até 2000 caracteres: a história única de efetivo, faturamento e custo pelo DIAGNÓSTICO INTEGRADO, sempre contra o FCST anterior e o PR: o mês com as três parcelas e as OSs que explicam cada uma; depois janeiro ao mês, cada mês contra o seu FCST anterior, e a movimentação contra o PR; sem comparar com o executivo)","receita":"(até 900 caracteres: SÓ perdas, SLA, não faturáveis e resultado potencial, com as OSs que causam; não repita o diagnóstico)","custos":"(até 1500 caracteres: contas que descolaram do FCST anterior no mês e no ano, com o valor real e o do FCST anterior e as OSs que mais contribuíram, recorrências, rescisões e multa de 40%, o FCST prometido x entregue por grupo de custo, com as OSs)","pessoas":"(até 1000 caracteres: efetivo, HE, absenteísmo, turnover, férias em pessoas por contrato (efetivo, 30 dias ou mais, 45 dias ou mais) e alertas de projeção, com as OSs)","planos":"(uma linha por contrato com problema, começando pelo código e descrição da OS: para cada indicador, MANTER, AJUSTAR, TROCAR ou CRIAR o plano, citando o problema pelo nome, sem repetir valores; até 1300 caracteres)","plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres: o efeito esperado, citando o problema pelo nome, sem repetir valores)","acompanhar":"(até 90 caracteres)","oss":"(códigos)"}] (3 a 5 itens: o foco do próximo mês)}'
+      : '{"situacao":"(2 parágrafos, até 800 caracteres)","quadro":"(até 700 caracteres: quais gerências sustentam o resultado e quais puxam para baixo, só os nomes, uma gerência por linha; cada gerência aparece em um grupo só)","positivos":[{"titulo":"(até 45 caracteres)","texto":"(até 240 caracteres: o que vai bem, com o número, a gerência e as OSs, e o que manter)","oss":"(gerência e códigos)"}] (2 a 4 itens),"diagnostico":"(2 ou 3 parágrafos, até 1600 caracteres: a história única de efetivo, faturamento e custo pelo DIAGNÓSTICO INTEGRADO, com as gerências e OSs que explicam cada parcela, e o mês contra o FCST anterior)","receita":"(até 800 caracteres: SÓ perdas, SLA, não faturáveis e resultado potencial, com gerências e OSs; não repita o diagnóstico)","custos":"(até 1200 caracteres: contas que descolaram do FCST anterior no mês e no ano, com o valor real e o do FCST anterior e as gerências e OSs que mais contribuíram, recorrências e rescisões, com gerências e OSs)","pessoas":"(até 700 caracteres: férias, absenteísmo, turnover e alertas de projeção, com gerências e OSs)","planos":"(uma linha por gerência, começando pelo nome: os contratos e indicadores em que o plano tem de ser trocado ou criado, e onde deve ser mantido ou ajustado, citando o problema pelo nome; até 1000 caracteres)","plano":[{"acao":"(até 90 caracteres)","efeito":"(até 200 caracteres)","acompanhar":"(até 90 caracteres)","oss":"(gerência e códigos)"}] (3 a 5 itens: as decisões do superintendente para o próximo mês)}');
     if (SF && ger) saidaG = saidaG.replace('"situacao":"(2 parágrafos, até 900 caracteres)"', '"situacao":"(2 parágrafos, até 900 caracteres: o 1º é o mês de ' + MESF[mes] + ' contra o FCST anterior; o 2º é o ano, uma vez só, contra o FCST anterior e contra a meta do gerente)"')
       .replace('"quadro":"(até 700 caracteres: quais OSs sustentam o resultado e quais puxam para baixo', '"quadro":"(até 700 caracteres: quais OSs sustentam o resultado e quais puxam para baixo no mês e no ano contra o FCST anterior e contra a meta')
       .replace(/\}$/, ',"cobrar":"(até 220 caracteres: no máximo duas ações, separadas por ponto e vírgula, citando a OS (código e descrição) e o que corrigir, pelo bloco SITUAÇÃO E QUADRO; sem repetir os valores)"}');
@@ -2549,34 +2588,47 @@
       L.push("");
       L.push("DADOS PARA OS PONTOS DE ATENÇÃO, OS POSITIVOS E OS PLANOS (não use na situacao, no quadro nem no cobrar):");
     }
-    L.push("JAN A " + MES[mes].toUpperCase() + ": faturamento real " + rs(G.FR) + " x executivo " + rs(G.FE) + " (" + (G.FE ? fmt((G.FR / G.FE - 1) * 100, 2) + "%" : "–") + ") | resultado real " + rs(G.resReal) + " x executivo " + rs(G.resExec) + " | margem real " + pct(G.FR ? G.resReal / G.FR : null) + " x executivo " + pct(G.FE ? G.resExec / G.FE : null) + ".");
-    if (G.mesAMes && G.mesAMes.length) L.push("MÊS A MÊS DO GRUPO (faturamento real x executivo | resultado real x executivo | resultado previsto no FCST do mês anterior): " + G.mesAMes.map(function (t) { return MES[t[0]] + ": " + rs(t[1]) + " x " + rs(t[3]) + " | " + rs(t[2]) + " x " + rs(t[4]) + (t[6] ? " | FCST " + rs(t[5]) : ""); }).join(" · ") + ".");
+    // 07/12/2026 (usuario): mes e ano contra o FCST anterior (soma das OSs, mesmos numeros do Resumo para a RPCO); executivo so referencia
+    var TT = { fa: 0, fp: 0, ra: 0, rp: 0, fm: 0, fmp: 0, rm: 0, rmp: 0, n: 0 }; G.linhasOS.forEach(function (o) { if (o.T) { ["fa", "fp", "ra", "rp", "fm", "fmp", "rm", "rmp"].forEach(function (q) { TT[q] += o.T[q] || 0; }); TT.n++; } });
+    var mG = (G.mesAMes || []).filter(function (t) { return t[0] === mes; })[0];
+    if (TT.n) L.push("MÊS DE " + MES[mes].toUpperCase() + " (somando " + TT.n + " OSs, contra o FCST ANTERIOR feito no mês anterior): faturamento " + rs(TT.fm) + " x FCST anterior " + rs(TT.fmp) + " | resultado " + rs(TT.rm) + " x FCST anterior " + rs(TT.rmp) + " (diferença " + rs(TT.rm - TT.rmp) + ") | margem " + pct(TT.fm ? TT.rm / TT.fm : null) + " x FCST anterior " + pct(TT.fmp ? TT.rmp / TT.fmp : null) + ".");
+    else if (mG && mG[6]) L.push("MÊS DE " + MES[mes].toUpperCase() + " (somando as OSs com FCST, contra o FCST ANTERIOR): resultado real " + rs(mG[2]) + " x FCST anterior " + rs(mG[5]) + " (diferença " + rs(mG[2] - mG[5]) + ").");
+    if (TT.n) L.push("ANO " + ano + " (realizado até " + MES[mes] + " + projetado até dez, contra o FCST ANTERIOR do ano, somando " + TT.n + " OSs): faturamento " + rs(TT.fa) + " x FCST anterior " + rs(TT.fp) + " | resultado " + rs(TT.ra) + " x FCST anterior " + rs(TT.rp) + " (diferença " + rs(TT.ra - TT.rp) + ") | margem " + pct(TT.fa ? TT.ra / TT.fa : null) + " x FCST anterior " + pct(TT.fp ? TT.rp / TT.fp : null) + ".");
+    L.push("REFERÊNCIA (fora da comparação; não use para avaliar): executivo de janeiro a " + MES[mes] + " faturamento " + rs(G.FE) + ", resultado " + rs(G.resExec) + ".");
+    if (G.mesAMes && G.mesAMes.length) L.push("MÊS A MÊS DO GRUPO (resultado real x FCST do mês anterior | faturamento real): " + G.mesAMes.map(function (t) { return MES[t[0]] + ": " + rs(t[2]) + (t[6] ? " x FCST " + rs(t[5]) : " (sem FCST anterior)") + " | " + rs(t[1]); }).join(" · ") + ".");
     L.push("PROJEÇÃO DO ANO (real até o mês + projetado no painel até dezembro, somando as OSs): faturamento " + rs(G.kpi.fatAno) + " x meta " + rs(G.kpi.fatMeta) + " | resultado " + rs(G.kpi.resAno) + " x meta " + rs(G.kpi.resMeta) + ".");
     if (G.diag) {
-      L.push("DIAGNÓSTICO INTEGRADO EFETIVO x FATURAMENTO x CUSTO (calculado pelo app, somando as OSs; as parcelas somam a diferença de resultado contra o executivo):");
-      L.push("  GRUPO: " + diagLinhaGrupo("total", Object.assign({ n: G.diag.n, efMed: G.diag.efMed, exMed: G.diag.exMed }, G.diag)) + (G.diag.semEf ? " (" + G.diag.semEf + " OS(s) sem efetivo no executivo)" : ""));
+      L.push("DIAGNÓSTICO INTEGRADO EFETIVO x FATURAMENTO x CUSTO (calculado pelo app, somando as OSs; cada mês contra o seu FCST anterior e o PR; as parcelas somam a diferença de resultado contra o FCST anterior):");
+      L.push("  GRUPO: " + diagLinhaGrupo("total", Object.assign({ n: G.diag.n, efMed: G.diag.efMed, exMed: G.diag.exMed }, G.diag)) + (G.diag.semEf ? " (" + G.diag.semEf + " OS(s) sem efetivo no PR)" : ""));
       G.linhasOS.forEach(function (o) { L.push("  " + diagLinhaGrupo(nomeOS(o.os, o.desc) + (ger ? "" : " (gerência " + (o.ger || "–") + ")"), o.dg)); });
       L.push("  " + REGRA_DIAG + " No grupo, diga quais OSs explicam cada parcela.");
     }
-    if (an) L.push("PONTE DA MARGEM DO GRUPO (p.p. por grupo de custo; negativo = custou mais que o executivo ajustado ao faturamento): " + an.grupos.map(function (g) { return g.nome + " " + (g.pp > 0 ? "+" : "") + fmt(g.pp, 2); }).join("; ") + ".");
-    L.push("CONTAS QUE MAIS PESARAM (quanto custaram a mais que o executivo ajustado ao faturamento, somando as OSs; e as OSs que mais contribuíram): " + G.contas.slice(0, 10).map(function (c) { return c.conta + " " + dif(c.desvio) + " (" + c.oss.filter(function (o) { return o[1] < 0; }).map(function (o) { return o[0] + " " + moeda(Math.abs(o[1])); }).join(", ") + ")"; }).join("; ") + ".");
-    if (G.recorrentes.length) L.push("CUSTOS ACIMA DO EXECUTIVO DE FORMA RECORRENTE (conta: OSs): " + G.recorrentes.map(function (r) { return r.conta + ": " + r.oss.join(", "); }).join("; ") + ".");
+    var GPMp = G.ponteMesFc && !G.ponteMesFc.vazio ? G.ponteMesFc : null, GPAp = G.ponteAnoFc && !G.ponteAnoFc.vazio ? G.ponteAnoFc : null;
+    var pTxt = function (P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); };
+    var cTxt = function (P) { return P.contas.slice(0, 10).map(function (c) { return String(c[0]).replace(/^\d+\s*-\s*/, "") + " " + cu(c[1]) + " contra " + cu(c[2]) + " do FCST anterior (" + dif(c[3]) + (c[5] && c[5].length ? "; OSs: " + c[5].map(function (o) { return o[0] + " " + moeda(o[1]); }).join(", ") : "") + ")"; }).join("; "); };
+    if (GPMp) { L.push("PONTE DA MARGEM DO MÊS (" + MES[mes] + ", somando as OSs: margem FCST anterior " + pct(GPMp.mB / 100) + " → realizada " + pct(GPMp.mR / 100) + "; negativo = o grupo custou mais que o FCST anterior): " + pTxt(GPMp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO MÊS (custo realizado contra o FCST anterior; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custou mais que o FCST anterior): " + cTxt(GPMp) + "."); }
+    if (GPAp) { L.push("PONTE DA MARGEM DO ANO (somando as OSs: margem FCST anterior do ano " + pct(GPAp.mB / 100) + " → realizada + projetada " + pct(GPAp.mR / 100) + "): " + pTxt(GPAp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado contra o FCST anterior do ano; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custa mais que o FCST anterior): " + cTxt(GPAp) + "."); }
+    if (!GPMp && !GPAp) {
+      if (an) L.push("PONTE DA MARGEM DO GRUPO (p.p. por grupo de custo; negativo = custou mais que o executivo ajustado ao faturamento): " + an.grupos.map(function (g) { return g.nome + " " + (g.pp > 0 ? "+" : "") + fmt(g.pp, 2); }).join("; ") + ".");
+      L.push("CONTAS QUE MAIS PESARAM (quanto custaram a mais que o executivo ajustado ao faturamento, somando as OSs; e as OSs que mais contribuíram): " + G.contas.slice(0, 10).map(function (c) { return c.conta + " " + dif(c.desvio) + " (" + c.oss.filter(function (o) { return o[1] < 0; }).map(function (o) { return o[0] + " " + moeda(Math.abs(o[1])); }).join(", ") + ")"; }).join("; ") + ".");
+      if (G.recorrentes.length) L.push("CUSTOS ACIMA DO EXECUTIVO DE FORMA RECORRENTE (conta: OSs): " + G.recorrentes.map(function (r) { return r.conta + ": " + r.oss.join(", "); }).join("; ") + ".");
+    }
     var rc = G.receita, pot = G.resReal + rc.perda + rc.sla + rc.nf;
     L.push("RECEITA E CUSTO SEM FATURAMENTO: perdas " + rs(rc.perda) + " (" + pf(rc.perda) + ") | SLA " + rs(rc.sla) + " (" + pf(rc.sla) + ") | não faturáveis " + rs(rc.nf) + " (" + pf(rc.nf) + ") | resultado potencial (real + perdas + SLA + não faturáveis) " + rs(pot) + ", margem " + pct(G.FR ? pot / G.FR : null) + ". Diluídos, apenas informativo e fora de qualquer conta: " + rs(rc.dil) + ".");
     if (G.promessa.n) L.push("FCST: somando as OSs, os FCSTs do mês anterior prometeram " + rs(G.promessa.fc) + " e o realizado foi " + rs(G.promessa.res) + " (diferença " + rs(G.promessa.res - G.promessa.fc) + "). Por grupo: " + G.promessa.grupos.slice().sort(function (a, b) { return a.v - b.v; }).map(function (x) { return x.nome + (x.v < 0 ? " piorou " : " melhorou ") + moeda(Math.abs(x.v)); }).join("; ") + ".");
     L.push("FOLHA: rescisões e encargos rescisórios " + rs(G.resc) + ", dos quais multa de 40% do FGTS " + rs(G.multa40) + ". FÉRIAS (somando as OSs): " + feriasTxt(G.efet, G.f30, G.f45) + ".");
     if (!ger && extra.porGer) {
       L.push("");
-      L.push("POR GERÊNCIA (faturamento real x executivo | resultado real x executivo | margem real | perdas | férias | OSs com alerta de projeção):");
-      extra.porGer.forEach(function (g) { L.push("  " + g.nome + " (" + g.n + " OSs): " + rs(g.FR) + " x " + rs(g.FE) + " | " + rs(g.res) + " x " + rs(g.rex) + " | " + pct(g.FR ? g.res / g.FR : null) + " | " + rs(g.perda) + " | " + feriasTxt(g.efet, g.f30, g.f45) + " | " + (g.alertas.length ? g.alertas.join(", ") : "nenhuma")); });
+      L.push("POR GERÊNCIA (ano realizado + projetado x FCST anterior do ano: faturamento | resultado | margem; perdas | férias | OSs com alerta de projeção):");
+      extra.porGer.forEach(function (g) { L.push("  " + g.nome + " (" + g.n + " OSs): " + (g.nT ? rs(g.fa) + " x " + rs(g.fp) + " | " + rs(g.ra) + " x " + rs(g.rp) + " | " + pct(g.fa ? g.ra / g.fa : null) + " x " + pct(g.fp ? g.rp / g.fp : null) : "sem FCST anterior do ano") + " | " + rs(g.perda) + " | " + feriasTxt(g.efet, g.f30, g.f45) + " | " + (g.alertas.length ? g.alertas.join(", ") : "nenhuma")); });
     }
     L.push("");
-    L.push("POR OS (do pior para o melhor resultado contra o executivo):");
-    G.linhasOS.forEach(function (o) {
-      L.push("  " + (String(o.desc).indexOf(o.os) === 0 ? o.desc : o.os + " " + o.desc) + (ger ? "" : " [" + o.ger + "]") + " | gestor " + (o.gestor || "–") + (o.estagio ? " | estágio " + o.estagio : "") + " | faturamento " + rs(o.FR) + " x " + rs(o.FE) + " | resultado " + rs(o.res) + " x " + rs(o.rex) + " (diferença " + rs(o.gap) + ") | margem " + pct(o.FR ? o.res / o.FR : null) + " x " + pct(o.FE ? o.rex / o.FE : null) +
-        " | perdas " + rs(o.perda) + " | SLA " + rs(o.sla) + " | não faturáveis " + rs(o.nf) + " | diluídos (informativo) " + rs(o.dil) + " | HE " + (o.heDesvio < 0 ? moeda(-o.heDesvio) + " acima do executivo ajustado ao faturamento" : "dentro do executivo ajustado ao faturamento") + " | rescisões " + rs(o.rescTot) +
+    L.push("POR OS (do pior para o melhor resultado do ano contra o FCST anterior):");
+    G.linhasOS.slice().sort(function (a, b) { var ga = a.T ? a.T.ra - a.T.rp : 0, gb = b.T ? b.T.ra - b.T.rp : 0; return ga - gb; }).forEach(function (o) {
+      L.push("  " + (String(o.desc).indexOf(o.os) === 0 ? o.desc : o.os + " " + o.desc) + (ger ? "" : " [" + o.ger + "]") + " | gestor " + (o.gestor || "–") + (o.estagio ? " | estágio " + o.estagio : "") + (o.T ? " | ano (realizado + projetado x FCST anterior): faturamento " + rs(o.T.fa) + " x " + rs(o.T.fp) + " | resultado " + rs(o.T.ra) + " x " + rs(o.T.rp) + " (diferença " + rs(o.T.ra - o.T.rp) + ") | margem " + pct(o.T.fa ? o.T.ra / o.T.fa : null) + " x " + pct(o.T.fp ? o.T.rp / o.T.fp : null) + " | mês: resultado " + rs(o.T.rm) + " x FCST anterior " + rs(o.T.rmp) : " | faturamento jan a " + MES[mes] + " " + rs(o.FR) + " | resultado " + rs(o.res) + " (sem FCST anterior do ano)") +
+        " | perdas " + rs(o.perda) + " | SLA " + rs(o.sla) + " | não faturáveis " + rs(o.nf) + " | diluídos (informativo) " + rs(o.dil) + " | HE no mês " + (o.he == null ? "–" : fmt(o.he, 2) + "%") + " | rescisões " + rs(o.rescTot) +
         " | efetivo " + fmt(o.efet) + " (" + o.adm + " admissões, " + o.dem + " demissões no ano, " + o.demTurn + " contam no turnover) | absenteísmo do ano (ponderado pelo efetivo) " + pct(o.abs) + " | férias: " + feriasTxt(o.ferTot, o.f30, o.f45) + (o.alerta ? " | ALERTA DE PROJEÇÃO: " + o.alerta.join("; ") : "") + (o.trocas && o.trocas.length ? " | TROCA DE RESPONSÁVEIS NO ANO: " + o.trocas.join("; ") : ""));
-      L.push("    resultado mês a mês (real x executivo): " + o.mm.map(function (x) { return MES[x[0]] + " " + rs(x[2]) + " x " + rs(x[4]); }).join(" · "));
+      L.push("    resultado mês a mês (real x FCST anterior do mês): " + o.mm.map(function (x) { return MES[x[0]] + " " + rs(x[2]) + (x[5] != null ? " x " + rs(x[5]) : " (sem FCST)"); }).join(" · "));
       if (o.planos) { var pr0 = o.planos.filter(function (q) { return q.efeito !== "FUNCIONANDO"; }); L.push("    planos informados: " + (o.planos.length ? o.planos.map(function (q) { return q.indicador + " " + q.efeito; }).join("; ") : "todos os indicadores atenderam") + (pr0.length ? " | detalhe: " + pr0.slice(0, 5).map(function (q) { return q.indicador + ": " + String(q.acao).slice(0, 110) + " -> " + String(q.recomendacao).slice(0, 110); }).join(" / ") : "")); }
       else L.push("    planos informados: sem avaliação no book da OS");
       if (ger && o.diag) L.push("    diagnóstico da OS: " + String(o.diag).replace(/\s+/g, " ").slice(0, 420));
@@ -2626,7 +2678,7 @@
   }
   function porGerencia(linhas) {
     var g = {};
-    linhas.forEach(function (o) { var k = o.ger || "(sem gerente)"; var x = g[k] = g[k] || { nome: k, n: 0, FR: 0, FE: 0, res: 0, rex: 0, perda: 0, f30: 0, f45: 0, efet: 0, alertas: [] }; x.n++; x.FR += o.FR; x.FE += o.FE; x.res += o.res; x.rex += o.rex; x.perda += o.perda; x.f30 += o.f30 || 0; x.f45 += o.f45 || 0; x.efet += o.ferTot || 0; if (o.alerta) x.alertas.push(nomeOS(o.os, o.desc)); });
+    linhas.forEach(function (o) { var k = o.ger || "(sem gerente)"; var x = g[k] = g[k] || { nome: k, n: 0, fa: 0, fp: 0, ra: 0, rp: 0, nT: 0, FR: 0, FE: 0, res: 0, rex: 0, perda: 0, f30: 0, f45: 0, efet: 0, alertas: [] }; x.n++; if (o.T) { x.fa += o.T.fa || 0; x.fp += o.T.fp || 0; x.ra += o.T.ra || 0; x.rp += o.T.rp || 0; x.nT++; } x.FR += o.FR; x.FE += o.FE; x.res += o.res; x.rex += o.rex; x.perda += o.perda; x.f30 += o.f30 || 0; x.f45 += o.f45 || 0; x.efet += o.ferTot || 0; if (o.alerta) x.alertas.push(nomeOS(o.os, o.desc)); });
     return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return (a.res - a.rex) - (b.res - b.rex); });
   }
   async function gerarGrupo(nivel, nome, opts) {
@@ -2886,8 +2938,8 @@
     // 4. pontos de atencao
     var p4 = "";
     // 23/11/2026: o diagnostico integrado vem antes de receita e custos (book antigo sem o texto mostra so os quadros)
-    var DG = (S.rh && S.rh.efetEx) ? diagEfetivo(S) : null;   // book gravado antes de 23/11 nao tem o efetivo do executivo
-    if (DG) p4 += sub("Diagnóstico: efetivo, faturamento e custo, contra o executivo e o FCST anterior") + par(t.diagnostico) + diagHTML(DG, figura, MES[b.mes]);
+    var DG = (S.rh && S.rh.efetPR) ? diagEfetivo(S) : null;   // 07/12/2026: contra o FCST anterior e o PR (executivo fora)
+    if (DG) p4 += sub("Diagnóstico: efetivo, faturamento e custo, contra o FCST anterior") + par(t.diagnostico) + diagHTML(DG, figura, MES[b.mes]);
     var rc = c.receita, r2 = par(t.receita);
     if (rc && c.FR) {
       var perda = rc.perdaRI != null ? rc.perdaRI : rc.perdaPR, pot = c.resReal + (perda || 0) + (rc.sla || 0) + (rc.nf || 0);
@@ -2907,7 +2959,24 @@
     if ((S.anos && S.anos.length) || S.assert) r2 += '<div class="rl-duas">' + (S.anos && S.anos.length ? figura("Perda de receita por ano (PR)", "valor e % sobre o faturamento do período", chAnos(S.anos)) : "") +
       (S.assert ? figura("Assertividade do FCST do resultado", "diferença de margem real x FCST do mês anterior (p.p.) e % de meses assertivos no ano", chAssert(S.meses, S.assert)) : "") + "</div>";
     p4 += sub("Receita: o que entrou, o que se perdeu e o que custou sem faturar") + r2;
-    if (an) {
+    var XP = b.pauta, PM = XP && XP.ponteMes && !XP.ponteMes.vazio ? XP.ponteMes : null, PA = XP && XP.ponteAnoFc && !XP.ponteAnoFc.vazio ? XP.ponteAnoFc : null;
+    if (an && (PM || PA)) {
+      // 07/12/2026 (usuario): contas e ponte da margem contra o FCST anterior -- mes (realizado x FCST do mes anterior) e ano (realizado + projetado x FCST anterior do ano)
+      var mN = MES[b.mes], prF = c.promessa, fo1 = c.folha;
+      var tcM = tabContasFc(PM, "Realizado " + mN, "FCST anterior"), tcA = tabContasFc(PA, "Realizado + projetado", "FCST anterior do ano");
+      var fContasF = (tcM ? figura("As contas que mais descolaram no mês · " + mN, "realizado × FCST anterior (o FCST feito no mês anterior para " + mN + ")", tcM) : "") +
+        (tcA ? figura("As contas que mais descolaram no ano · " + b.ano, "realizado até " + mN + " + projetado × FCST anterior do ano", tcA) : "") + (tcM || tcA ? NOTA_CONTAS_FC : "");
+      var fPonteF = (PM ? figura("Ponte da margem do mês · " + mN, "do FCST anterior ao realizado: pontos de margem que cada grupo de custo tirou (vermelho) ou devolveu (verde)", chPonteFc(PM, "Margem FCST anterior", "Margem realizada", "Ponte da margem do mês")) : "") +
+        (PA ? figura("Ponte da margem do ano · " + b.ano, "do FCST anterior do ano ao realizado + projetado, por grupo de custo", chPonteFc(PA, "Margem FCST anterior", "Margem realizada + projetada", "Ponte da margem do ano"))
+          : '<p class="rl-nota">A ponte do ano contra o FCST anterior aparece quando o book desta OS for gerado de novo.</p>');
+      var fPromF = prF && prF.meses && prF.meses.length ? figura("O que os FCSTs prometeram e o que foi entregue no ano", "soma, de " + MES[prF.meses[0]] + " a " + MES[prF.meses[prF.meses.length - 1]] + ", do resultado previsto no FCST do mês anterior x o realizado, por grupo", chPromessa(prF)) : "";
+      p4 += sub("Custos e margem: o custo acompanhou o FCST anterior?") +
+        '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div><div>" + fContasF + "</div></div>" +
+        fPonteF + fPromF +
+        (fo1 ? figura("Custo provocado por demissão", "por mês · azul = conta de rescisões (aviso indenizado, 13º e férias de rescisão) · laranja = encargos rescisórios (multa de 40% e FGTS de rescisão) · acima, as demissões do mês", chResc(S.meses, fo1, S.rh)) : "") +
+        tabelaCoerencia(S, b, figura);
+    }
+    else if (an) {
       var tab = '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>Real jan–' + MES[b.mes] + '</th><th>Orçado</th><th>Executivo ajustado ao faturamento</th><th>Desvio</th></tr></thead><tbody>' +
         an.contas.slice(0, 10).map(function (x) {
           return "<tr><td>" + esc(String(x.conta).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x.real)) + "</td><td>" + (!x.exec ? "não orçado" : moeda(Math.abs(x.exec))) + "</td><td>" + moeda(Math.abs(x.prop)) +
@@ -3065,17 +3134,32 @@
     if (G.diag || (G.linhasOS || []).some(function (o) { return o.dg; })) {
       var GD = G.diag || somarDiag(G.linhasOS.map(function (o) { return o.dg; }));
       var linD = G.linhasOS.map(function (o) { return { nome: nm(o), d: o.dg }; });
-      p4 += sub("Diagnóstico: efetivo, faturamento e custo, contra o executivo e o FCST anterior") + par(t.diagnostico) +
-        (GD.n ? '<div class="rl-duas">' + figura("De onde vem a diferença de resultado contra o executivo", "jan a " + MES[b.mes] + " · soma das OSs", chDiag(GD.RE, GD, GD.RR, "Resultado executivo")) +
+      p4 += sub("Diagnóstico: efetivo, faturamento e custo, contra o FCST anterior") + par(t.diagnostico) +
+        (GD.n ? '<div class="rl-duas">' + figura("De onde vem a diferença de resultado contra o FCST anterior", "jan a " + MES[b.mes] + " · cada mês contra o seu FCST anterior · soma das OSs", chDiag(GD.RE, GD, GD.RR, "Resultado FCST anterior")) +
           (GD.mes && GD.mes.n ? figura("O mês contra o FCST anterior", MESF[b.mes] + " · soma das OSs com FCST", chDiag(GD.mes.rf, { vol: GD.mes.vol, dFat: GD.mes.dFat, dCus: GD.mes.dCus, resto: GD.mes.resto || 0 }, GD.mes.res, "Resultado no FCST")) : "") + "</div>" : "") +
-        figura("Por OS: efetivo e as três parcelas da diferença", "jan a " + MES[b.mes] + " contra o executivo; mês contra o FCST anterior", tabelaDiagGrupo(linD, "OS"));
+        figura("Por OS: efetivo e as três parcelas da diferença", "jan a " + MES[b.mes] + " e o mês, contra o FCST anterior e o PR", tabelaDiagGrupo(linD, "OS"));
     }
     var fPot = figura("Resultado potencial do grupo", "sem perdas, SLA e não faturáveis · margem real " + pct(margR) + " → potencial " + pct(G.FR ? pot / G.FR : null), chPotencial({ res: G.resReal, perda: rc.perda, sla: rc.sla, nf: rc.nf }));
     p4 += sub("Receita: perdas, SLA e não faturáveis") + '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.receita) + "</div>" + fPot + "</div>";
+    var GPM = G.ponteMesFc && !G.ponteMesFc.vazio ? G.ponteMesFc : null, GPA = G.ponteAnoFc && !G.ponteAnoFc.vazio ? G.ponteAnoFc : null;
+    if (GPM || GPA) {
+      // 07/12/2026 (usuario): contas e ponte da margem do grupo contra o FCST anterior (mes e ano), somando as OSs; executivo fora
+      var tabCG = function (P, colR, colB) {
+        return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th><th>OSs que mais contribuíram</th></tr></thead><tbody>" +
+          P.contas.slice(0, 10).map(function (x) { return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + '</td><td class="rl-cx">' + esc((x[5] || []).map(function (o) { return (MN[o[0]] || o[0]) + " " + moeda(o[1]); }).join(" · ") || "–") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      };
+      var parc = function (P) { return P.nOS < P.nTot ? " · " + P.nOS + " de " + P.nTot + " OSs (as demais aparecem quando o book da OS for gerado de novo)" : ""; };
+      p4 += sub("Custos e margem: o custo acompanhou o FCST anterior?") + '<div class="rl-txt">' + par(t.custos) + "</div>" +
+        (GPM ? figura("As contas que mais descolaram no mês · " + MES[b.mes], "realizado × FCST anterior, somando as OSs" + parc(GPM), tabCG(GPM, "Realizado " + MES[b.mes], "FCST anterior")) : "") +
+        (GPA ? figura("As contas que mais descolaram no ano · " + b.ano, "realizado até " + MES[b.mes] + " + projetado × FCST anterior do ano, somando as OSs" + parc(GPA), tabCG(GPA, "Realizado + projetado", "FCST anterior do ano")) : "") + NOTA_CONTAS_FC +
+        (GPM ? figura("Ponte da margem do mês · " + MES[b.mes], "do FCST anterior ao realizado, por grupo de custo, somando as OSs", chPonteFc(GPM, "Margem FCST anterior", "Margem realizada", "Ponte da margem do mês")) : "") +
+        (GPA ? figura("Ponte da margem do ano · " + b.ano, "do FCST anterior do ano ao realizado + projetado, por grupo de custo, somando as OSs", chPonteFc(GPA, "Margem FCST anterior", "Margem realizada + projetada", "Ponte da margem do ano")) : "");
+    } else {
     var tabC = '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>Custou a mais que o executivo ajustado ao faturamento</th><th>OSs que mais contribuíram</th></tr></thead><tbody>' +
       G.contas.filter(function (c) { return c.desvio < 0; }).slice(0, 8).map(function (c) { return "<tr><td>" + esc(String(c.conta).replace(/^\d+\s*-\s*/, "")) + '</td><td class="neg">' + moeda(-c.desvio) + '</td><td class="rl-cx">' + esc(c.oss.filter(function (o) { return o[1] < 0; }).map(function (o) { return (MN[o[0]] || o[0]) + " " + moeda(-o[1]); }).join(" · ")) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     p4 += sub("Custos e margem") + '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div>" + figura("As contas que mais pesaram", "", tabC) + "</div>" +
       (an ? figura("Ponte da margem do grupo", "pontos percentuais de margem por grupo de custo, somando as OSs", chPonte(an)) : "");
+    }
     var tabP = '<div class="rl-tab"><table><thead><tr><th>OS</th><th>Efetivo</th><th>Adm./dem. no ano</th><th>HE no mês</th><th>Absenteísmo do ano</th><th>Demissões (turnover)</th><th>Férias 30+</th><th>Férias 45+</th><th>Projeção</th></tr></thead><tbody>' +
       G.linhasOS.map(function (o) { return "<tr><td>" + esc(nm(o)) + "</td><td>" + fmt(o.efet) + "</td><td>" + o.adm + " / " + o.dem + "</td><td>" + (o.he == null ? "–" : fmt(o.he, 2) + "%") + "</td><td>" + pct(o.abs) + "</td><td>" + o.demTurn + "</td><td>" + fmt(o.f30) + (o.ferTot && o.f30 != null ? " (" + fmt(o.f30 / o.ferTot * 100, 2) + "%)" : "") + '</td><td class="' + ((o.f45 || 0) > 0 ? "neg" : "") + '">' + fmt(o.f45) + (o.ferTot && o.f45 != null ? " (" + fmt(o.f45 / o.ferTot * 100, 2) + "%)" : "") + '</td><td class="' + (o.alerta ? "neg" : "") + '">' + (o.alerta ? "corrigir" : "ok") + "</td></tr>"; }).join("") + "</tbody></table></div>";
     var al = G.linhasOS.filter(function (o) { return o.alerta; });
@@ -3121,20 +3205,45 @@
     });
     var grupos = Object.keys(G).map(function (q) { return G[q]; }).sort(function (a, b) { return Math.abs(b.pp) - Math.abs(a.pp); })
       .map(function (g) { return { g: g.g, pp: g.pp, top: g.contas.filter(function (c) { return Math.abs(c[1]) >= 0.05; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4).map(function (c) { return [c[0], c[1], Math.round(c[2]), Math.round(c[3])]; }) }; });
-    return { FR: FR, FB: FB, mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos };
+    var contas = rows.filter(function (x) { return !isFat(x) && Math.abs(x.r - x.b) >= 1000; }).sort(function (a, b) { return Math.abs(b.r - b.b) - Math.abs(a.r - a.b); }).slice(0, 12)
+      .map(function (x) { return [x.desc, Math.round(x.r), Math.round(x.b), Math.round(x.r - x.b), (x.r / FR - x.b / FB) * 100]; });
+    return { FR: FR, FB: FB, TR: TR, TB: TB, mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos, contas: contas };
   }
+  // 07/12/2026 (usuario): custos e margem do book contra o FCST anterior (mes e ano); o executivo fica so como referencia
+  function chPonteFc(P, rotBase, rotReal, tit) {
+    var gs = P.grupos.filter(function (x) { return Math.abs(x.pp) >= 0.15; }).map(function (x) { return { nome: x.g.replace(/^[\d.]+\s*/, ""), pp: x.pp }; });
+    var resto = P.grupos.filter(function (x) { return Math.abs(x.pp) < 0.15; }).reduce(function (s, x) { return s + x.pp; }, 0);
+    if (Math.abs(resto) >= 0.01) gs.push({ nome: "Demais", pp: resto });
+    return cascata([{ nome: rotBase, v: P.mB, tipo: "base" }].concat(gs.map(function (x) { return { nome: x.nome, v: x.pp, tipo: "passo" }; })).concat([{ nome: rotReal, v: P.mR, tipo: "base" }]),
+      { fBase: function (v) { return fmt(v, 2) + "%"; }, fPasso: function (v) { return fmt(v, 2); }, dEixo: 1, titulo: tit || "Ponte da margem" });
+  }
+  function tabContasFc(P, colR, colB) {
+    if (!P || P.vazio || !(P.contas || []).length) return "";
+    return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th><th>Pontos de margem</th></tr></thead><tbody>" +
+      P.contas.slice(0, 10).map(function (x) {
+        return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + "</td><td>" + (x[4] > 0 ? "+" : x[4] < 0 ? "−" : "") + fmt(Math.abs(x[4]), 2) + " p.p.</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  var NOTA_CONTAS_FC = '<p class="rl-nota">Custo em valor absoluto. Diferença no resultado = custo realizado − custo do FCST anterior: negativo = custou mais que o FCST anterior (tirou resultado), positivo = custou menos. Pontos de margem = peso da conta no faturamento do FCST anterior menos o peso no realizado. Executivo só como referência, fora da comparação. Sem encargos financeiros.</p>';
   function montarPauta(P, custos, mes) {
     if (!P || !P.t1) return null;
     var tp = String(P.t1.c || "");
     // ano: contas do ano inteiro (BASE CONSOLIDADA) x executivo do ano -- o fluxo devolve sempre o ano em K
     var pAno = ponteGrupos(P.k.map(function (x) { return { nivel: x.nivel, sub: x.sub, conta: x.conta, desc: x.desc, r: x.r, b: x.e }; }));
+    // 07/12/2026 (usuario): o comparativo do ano e contra o FCST anterior do ano (K.f = [_mCOMP ANO - FCST ANTERIOR]); executivo so referencia
+    var temFcAno = P.k.some(function (x) { return x.f != null; });
+    var rAnoFc = temFcAno ? P.k.map(function (x) { return { nivel: x.nivel, sub: x.sub, conta: x.conta, desc: x.desc, r: x.r, b: +x.f || 0 }; }) : null;
+    var pAnoFc = rAnoFc ? ponteGrupos(rAnoFc) : null;
     // mes: contas do mes do filtro, realizado x FCST anterior (consulta de custos do book)
-    var pMes = ponteGrupos((custos || []).filter(function (x) { return +x.MesNo === +mes; }).map(function (x) {
-      var dsc = String(x["C.Contabil - Descricao"] || ""); return { nivel: String(x["Nível"] || ""), sub: String(x["Sub Nível I"] || ""), conta: dsc.split(" ")[0], desc: dsc, r: +x.r || 0, b: +x.f || 0 }; }));
+    var rMes = (custos || []).filter(function (x) { return +x.MesNo === +mes; }).map(function (x) {
+      var dsc = String(x["C.Contabil - Descricao"] || ""); return { nivel: String(x["Nível"] || ""), sub: String(x["Sub Nível I"] || ""), conta: dsc.split(" ")[0], desc: dsc, r: +x.r || 0, b: +x.f || 0 }; });
+    var pMes = ponteGrupos(rMes);
+    // 07/12/2026: linhas por conta guardadas no book da OS para a gerencia/superintendencia somar (ponte e contas contra o FCST anterior)
+    var cpt = function (rows) { return rows ? rows.filter(function (x) { return Math.abs(x.r) + Math.abs(x.b) >= 1; }).map(function (x) { return [x.nivel, x.sub, x.conta, x.desc, Math.round(x.r), Math.round(x.b)]; }) : null; };
     return { tp: tp, fatAno: P.t1.r, resAno: P.t1.e, fatFcAc: P.t1.f, resFcAc: P.t1.g,
       ct: P.t2 ? { fatR: P.t2.r, resR: P.t2.e, fatE: P.t2.f, resE: P.t2.g } : null,
       ind: P.t3 ? { mes: P.t3.r, ac: P.t3.e, custo: P.t3.f, meta: P.t3.g } : null,
-      ponteMes: pMes, ponteAno: pAno, ponteAnoOk: P.kAno === true };
+      ponteMes: pMes, ponteAno: pAno, ponteAnoFc: pAnoFc, ponteAnoOk: P.kAno === true, kMes: cpt(rMes), kAno: cpt(rAnoFc) };
   }
   var PA_LIM_EXEC = 0.20;
   function paRs(v) { return v == null || !isFinite(v) ? "–" : (Math.round(v) < 0 ? "R$ (" + fmt(Math.abs(v), 0) + ")" : "R$ " + fmt(Math.abs(v), 0)); }
@@ -3814,7 +3923,7 @@
       Object.keys(bOS).forEach(function (k) {
         var bk = bOS[k].d; if (!bk || bk.mes !== mes || bk.ano !== ano || !bk.S) return;
         if (!sElD[String(bk.os || k).toUpperCase()]) return;   // 02/12: OS fora da elegibilidade do mes
-        if (!bk.S.rh || !bk.S.rh.efetEx) return;   // book da OS anterior a 23/11: sem efetivo do executivo
+        if (!bk.S.rh || !bk.S.rh.efetPR) return;   // 07/12/2026: diagnostico contra o FCST anterior e o PR
         var dg = diagResumo(diagEfetivo(bk.S)); if (!dg) return;
         var ng = String(bk.neg || "").toUpperCase(); (porNeg[ng] = porNeg[ng] || []).push({ nome: nomeOS(bk.os, bk.desc), d: dg });
       });
