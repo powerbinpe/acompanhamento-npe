@@ -2489,10 +2489,11 @@
     function med(a) { var v = a.filter(function (x) { return x != null; }); return v.length ? soma(v) / v.length / 100 : null; }
     var kpi = { fatAno: f.FR + soma(proj.map(function (x) { return x.fat; })), resAno: f.resReal + soma(proj.map(function (x) { return x.res; })),
       fatMeta: f.FE + soma((dados.projx || []).map(function (x) { return x.fe; })), resMeta: f.resExec + soma((dados.projx || []).map(function (x) { return x.re; })),
-      absAcum: absPonderado(S), turnAcum: null };
+      absAcum: absPonderado(S) == null ? null : absPonderado(S) / 100, turnAcum: null };   // 07/12/2026: fracao, igual ao book da OS (saia 584,87%)
     var bk = { v: 2, os: o.codigo, rotulo: o.rotulo || o.codigo, hist: hist, desc: (blocoCod.indexOf("|") > 0 && ct.grupo) ? ct.grupo : (ct.desc || o.desc || o.codigo), gestor: atualDe(hist.gestor) || ct.gestor || "", ger: atualDe(hist.ger) || ct.gerente || "", sup: atualDe(hist.sup) || ct.sup || "", neg: ct.neg || "", ano: ano, mes: mes, S: S, kpi: kpi };
     try { S.regua = reguaTendencia(S, dados, mes, o.codigo, ano, hier()[o.codigo] || {}); bk.base = resumoBase(S, S.regua, { os: o.codigo, nome: nomeOS(o.codigo, bk.desc), ger: bk.ger, sup: bk.sup, neg: bk.neg }); } catch (eB) { bk.base = null; }
     try { var ctO = contratoDa(o.codigo); bk.orc = orcFatos(S, ctO && ctO.monthHistory ? ctO.monthHistory[mes] || {} : {}, mes); } catch (eO) { bk.orc = []; }
+    try { bk.pauta = montarPauta(dados.pautaRaw, dados.custos, mes); } catch (eP) { bk.pauta = null; }   // 07/12/2026: contas contra o FCST anterior para o grupo
     return bk;
   }
   // Ferias contadas em pessoas: efetivo, quantas com 30+ dias (ja tem direito) e, dentro delas, quantas com 45+ (atencao).
@@ -2744,6 +2745,9 @@
     try {
       var mapaOS = await lerNivel("os", true);
       res.forEach(function (b) { var r0 = mapaOS[String(b.os).toUpperCase()]; var d0 = r0 && r0.d; if (d0 && d0.estagio) b.estagio = d0.estagio;
+        // 07/12/2026: o grupo usa os numeros contra o FCST anterior gravados no book da OS do mesmo mes (ano x FCST anterior e contas por conta);
+        // sem isso a ponte e as contas do grupo caiam na comparacao contra o executivo ajustado
+        if (d0 && d0.ano === ano && d0.mes === mes) { if (d0.OF && d0.OF.T) b.OF = d0.OF; if (d0.pauta && (d0.pauta.kMes || d0.pauta.kAno)) b.pauta = d0.pauta; }
         if (d0 && d0.ano === ano && d0.mes === mes && d0.execAval && d0.execAval.classe && b.base) b.base.exAv = { c: d0.execAval.classe, m: d0.execAval.motivo || "", d: d0.execAval.desv }; if (d0 && d0.ano === ano && d0.mes === mes && d0.txt && Array.isArray(d0.txt.planos)) b.planos = d0.txt.planos.map(function (q) { return { indicador: q.indicador || "", efeito: String(q.efeito || "").toUpperCase().trim(), acao: q.acao || "", recomendacao: q.recomendacao || "" }; }); });
     } catch (e) {}
     var G = agregarGrupo(res), extra = { semBook: semDados };
