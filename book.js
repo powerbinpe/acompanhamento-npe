@@ -685,8 +685,11 @@
   function idxOS(d) {
     var S = d.S || {}, f = S.fin || S.custos || {}, k = d.kpi || {}, X = d.pauta || {}, m = d.mes;
     var fcm = (f.fc || []).filter(function (x) { return x.m === m; })[0] || {};
+    // 07/12/2026 (usuario): ano contra o FCST anterior do ano (os numeros do Resumo para a RPCO), nao contra o executivo
+    var o = d.OF && d.OF.v >= 7 && d.OF.T ? d.OF.T : null;
+    if (o) return { mes: { fr: o.fm, rr: o.rm, fp: o.fmp, rp: o.rmp }, ano: { fr: o.fa, rr: o.ra, fp: o.fp, rp: o.rp } };
     return { mes: { fr: S.rh && S.rh.fat ? S.rh.fat[m - 1] : null, rr: S.rh && S.rh.res ? S.rh.res[m - 1] : null, fp: fcm.fatFc, rp: fcm.resFc },
-      ano: { fr: X.fatAno != null ? X.fatAno : k.fatAno, rr: X.resAno != null ? X.resAno : k.resAno, fp: k.fatMeta, rp: k.resMeta } };
+      ano: {} };
   }
   function idxSoma(lista) {
     var T = { mes: { fr: 0, rr: 0, fp: 0, rp: 0, n: 0 }, ano: { fr: 0, rr: 0, fp: 0, rp: 0, n: 0 } };
@@ -701,7 +704,7 @@
     '<li><b>IDC – Índice de desempenho Custo</b> = custo real ÷ custo relativo (acima de 1 = custo maior que o relativo). ' + idxCorTxt("ok", "verde até 1,00") + " · " + idxCorTxt("am", "amarelo de 1,00 a 1,11") + " · " + idxCorTxt("bad", "vermelho a partir de 1,11") + ".</li>" +
     '<li><b>IDMB – Índice de desempenho Margem Bruta</b> = margem real ÷ margem da base (entre 0 e 2; entre parênteses, o valor sem o limite). ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,80 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,80") + ".</li>" +
     "<li><b>Custo relativo</b> = custo da base × faturamento real ÷ faturamento da base: o custo que manteria a margem da base com o faturamento realizado. <b>Custo</b> = faturamento − resultado, sem encargos financeiros.</li>" +
-    "<li><b>Base</b>: no mês, o FCST anterior; no ano, o executivo (realizado projetado até dez). O painel compara só o acumulado com o executivo.</li></ul>";
+    "<li><b>Base</b>: no mês, o FCST anterior do mês; no ano, o FCST anterior do ano (realizado até o mês + projetado até dez), os mesmos números do Resumo para a RPCO.</li></ul>";
   var IDX_LEG = '<div class="idx-leg"><b>O que é cada índice</b> (nomes e fórmulas do Painel Indicadores de Desempenho)' + IDX_ITENS + "</div>";
   var IDX_NOTA = IDX_LEG;
   // na pauta o quadro se repete em cada OS: nomes sempre visiveis, faixas e formulas ao abrir
@@ -714,7 +717,7 @@
       return "<tr><td>" + rot + "</td>" + c("ic") + c("idr") + c("idc") + c("idmb") + "<td>" + moeda(x.cr) + "</td><td>" + moeda(x.crel) + '</td><td class="' + (x.dif > 0 ? "neg" : "pos") + '">' + idxDist(x) + "</td></tr>";
     }
     return '<h3 class="rl-sub">Índices de desempenho e custo relativo</h3><div class="rl-tab"><table><thead><tr><th>Período</th><th>IC</th><th>IDR</th><th>IDC</th><th>IDMB</th><th>Custo real</th><th>Custo relativo</th><th>Real × relativo</th></tr></thead><tbody>' +
-      lin(mesTxt + " × FCST anterior", I.M, faltaMes || "sem FCST anterior para comparar") + lin("Ano projetado × executivo", I.Y, "sem executivo do ano para comparar") + "</tbody></table>" +
+      lin(mesTxt + " × FCST anterior", I.M, faltaMes || "sem FCST anterior para comparar") + lin("Ano projetado × FCST anterior", I.Y, "sem FCST anterior do ano para comparar") + "</tbody></table>" +
       '<div class="rl-nota">' + IDX_NOTA + "</div></div>";
   }
   function paIdxBox(I, mesTxt, sub) {
@@ -725,7 +728,7 @@
       '<tr><td class="pa-l">Custo real</td>' + v(function (x) { return paRs(x.cr); }, M) + v(function (x) { return paRs(x.cr); }, Y) + "</tr>" +
       '<tr><td class="pa-l">Custo relativo</td>' + v(function (x) { return paRs(x.crel); }, M) + v(function (x) { return paRs(x.crel); }, Y) + "</tr>";
     var gap = function (x, rot) { return "<div><span>" + rot + '</span><b class="' + (!x ? "" : x.dif > 0 ? "pa-acima" : "pa-pos") + '">' + (!x ? "–" : (x.dif > 0 ? "+" : "−") + paRs(Math.abs(x.dif))) + "</b></div>"; };
-    return '<div class="pa-col"><h4>Custo relativo e índices</h4><p class="pa-sub">' + (sub || "fórmulas do Painel Indicadores de Desempenho · custo que manteria a margem da base com o faturamento real") + '</p><table class="pa-gr"><thead><tr><th></th><th>' + mesTxt + " × FCST ant.</th><th>Ano × executivo</th></tr></thead><tbody>" + linhas +
+    return '<div class="pa-col"><h4>Custo relativo e índices</h4><p class="pa-sub">' + (sub || "fórmulas do Painel Indicadores de Desempenho · custo que manteria a margem da base com o faturamento real") + '</p><table class="pa-gr"><thead><tr><th></th><th>' + mesTxt + " × FCST ant.</th><th>Ano × FCST ant.</th></tr></thead><tbody>" + linhas +
       '</tbody></table><div class="pa-gap">' + gap(M, "Custo real − relativo · " + mesTxt) + gap(Y, "Custo real − relativo · ano") + "</div>" + IDX_LEG_PA + "</div>";
   }
 
@@ -3148,7 +3151,19 @@
   function paGrade(tit, sub, cab, linhas, gaps) {
     return '<div class="pa-col"><h4>' + tit + '</h4><p class="pa-sub">' + sub + '</p><table class="pa-gr"><thead><tr><th></th>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" +
       linhas.map(function (l) { return '<tr><td class="pa-l">' + l[0] + "</td>" + l.slice(1).map(function (v, i) { return '<td class="' + (i === 0 ? "pa-rl" : i === 1 ? "pa-fc" : "pa-ex") + paNeg(v) + '">' + v + "</td>"; }).join("") + "</tr>"; }).join("") +
-      '</tbody></table><div class="pa-gap">' + gaps.map(function (g) { return "<div><span>" + g[0] + '</span><b class="' + (g[1] == null ? "" : g[1] < 0 ? "pa-neg" : "pa-pos") + '">' + paPp(g[1]) + "</b></div>"; }).join("") + "</div></div>";
+      '</tbody></table><div class="pa-gap">' + gaps.map(function (g) { return "<div><span>" + g[0] + '</span><b class="' + (g[1] == null ? "" : g[1] < 0 ? "pa-neg" : "pa-pos") + '">' + (g[2] === "rs" ? paRsSin(g[1]) : paPp(g[1])) + "</b></div>"; }).join("") + "</div></div>";
+  }
+  function paRsSin(v) { return v == null ? "–" : (Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : "") + paRs(Math.abs(v)); }
+  // 07/12/2026 (usuario): a pauta usa os MESMOS numeros do Resumo para a RPCO (d.OF, gravado pelo book da OS):
+  // mes = realizado x FCST anterior; ano = realizado + projetado x FCST anterior x meta da OS. Sem executivo e sem acumulado.
+  function paOF(d) { var o = d && d.OF; return o && o.v >= 7 && o.T ? o : null; }
+  function paValAno(d, id) {
+    var o = paOF(d); if (!o || (id !== 1 && id !== 2)) return null;
+    var T = o.T, M = o.meta, f = id === 1;
+    var real = f ? T.fa : T.ra, fc = f ? T.fp : T.rp, mt = M ? (f ? M.f : M.r) : null;
+    return "ano (realizado + projetado) " + paRs(real) + " × FCST anterior " + paRs(fc) + " (" + paRsSin(real - fc) + ")" +
+      (mt != null ? " · × meta da OS " + paRs(mt) + " (" + paRsSin(real - mt) + ")" : " · OS sem meta no cadastro") +
+      (!f && T.fa ? " · margem " + paPc(T.ra / T.fa) + (M && M.f ? " × meta " + paPc(M.r / M.f) : "") : "");
   }
   function paSemAtiv(d) { if (d.semAtiv) return d.semAtiv; var s = []; for (var m = 1; m <= d.mes; m++) if (!mesComAtividade(d.S, m)) s.push(m); return s; }
   function paCartao(d) {
@@ -3169,6 +3184,19 @@
     var desv = k.fatMeta && X.fatAno != null ? X.fatAno / k.fatMeta - 1 : null, desat = desv != null && Math.abs(desv) > PA_LIM_EXEC;
     var alerta = desat ? paExecAviso(d, X.fatAno, k.fatMeta, desv) : "";
     var ib = paIdxBox(idxCalc(idxOS(d)), MES[m]), vazio = c4 === "<div></div>";   // 02/12 (Celso): custo relativo e indices
+    var o = paOF(d);
+    if (o) {   // 07/12/2026: os mesmos numeros do Resumo para a RPCO
+      var T = o.T, M = o.meta || null, cto = o.ct;
+      var m1 = paGrade("Resultado do mês · " + MES[m], "realizado × FCST anterior (o FCST feito no mês anterior para " + MES[m] + ") · os mesmos números do Resumo para a RPCO", ["Realizado", "FCST anterior", ""],
+        [["Faturamento", paRs(T.fm), paRs(T.fmp), ""], ["Resultado", paRs(T.rm), paRs(T.rmp), ""], ["Margem", paPc(paMg(T.rm, T.fm)), paPc(paMg(T.rmp, T.fmp)), ""]],
+        [["Resultado − FCST anterior", T.rm - T.rmp, "rs"], ["Margem − FCST anterior", paDif(paMg(T.rm, T.fm), paMg(T.rmp, T.fmp))]]);
+      var m2 = paGrade("Resultado do ano" + (d.ano ? " · " + d.ano : ""), "realizado até " + MES[m] + " + projetado até dez × FCST anterior e meta da OS (cadastro) · os mesmos números do Resumo para a RPCO", ["Realizado + projetado", "FCST anterior", "Meta da OS"],
+        [["Faturamento", paRs(T.fa), paRs(T.fp), M ? paRs(M.f) : "sem meta"], ["Resultado", paRs(T.ra), paRs(T.rp), M ? paRs(M.r) : "sem meta"], ["Margem", paPc(paMg(T.ra, T.fa)), paPc(paMg(T.rp, T.fp)), M ? paPc(paMg(M.r, M.f)) : "–"]],
+        [["Resultado − FCST anterior", T.ra - T.rp, "rs"]].concat(M ? [["Resultado − meta", T.ra - M.r, "rs"], ["Margem − meta", paDif(paMg(T.ra, T.fa), paMg(M.r, M.f))]] : []));
+      var m3 = cto ? paGrade("Resultado do contrato · todos os anos", "contrato por demanda: o ano sozinho não mostra o resultado do contrato" + (Math.abs(cto.fDep || 0) >= 1000 || Math.abs(cto.rDep || 0) >= 1000 ? "; o total inclui o que vem depois de " + d.ano : ""), ["Anos anteriores", "Ano " + (d.ano || ""), "Contrato"],
+        [["Faturamento", paRs(cto.fAnt), paRs(T.fa), paRs(cto.fT)], ["Resultado", paRs(cto.rAnt), paRs(T.ra), paRs(cto.rT)], ["Margem", paPc(paMg(cto.rAnt, cto.fAnt)), paPc(paMg(T.ra, T.fa)), paPc(paMg(cto.rT, cto.fT))]], []) : "";
+      return { html: alerta + '<div class="pa-cartao">' + m1 + m2 + '</div><div class="pa-cartao">' + ib + (m3 || "<div></div>") + "</div>", desat: desat ? { fcst: X.fatAno, exec: k.fatMeta, desv: desv } : null };
+    }
     return { html: (d.pauta ? "" : '<div class="pa-alerta">Este book foi gerado antes da pauta: FCST anterior acumulado, realizado projetado, contrato e ponte da margem aparecem depois de gerar o book da OS de novo.</div>') + alerta +
       '<div class="pa-cartao">' + c1 + c2 + '</div><div class="pa-cartao">' + c3 + (vazio ? ib : c4) + "</div>" + (vazio ? "" : '<div class="pa-cartao">' + ib + "<div></div></div>"), desat: desat ? { fcst: X.fatAno, exec: k.fatMeta, desv: desv } : null };
   }
@@ -3213,9 +3241,10 @@
     ((d.S.fin || {}).contas || []).forEach(function (c) { if (c[4] != null || c[5] != null) simplesMes[c[1]] = (+c[4] || 0) - (+c[5] || 0); });
     h += X.ponteMes && !vz ? paPonteCaixa(X.ponteMes, { nome: "Margem do mês por grupo de custo · " + m, per: m + " (só o mês)", cmp: "realizado × FCST ANTERIOR (o FCST feito no mês anterior para " + m + ")", base: "FCST anterior", baseTxt: "FCST anterior", real: "realizado", semReal: semReal, simples: simplesMes })
       : '<div class="pa-box pa-larga"><h5>Margem do mês por grupo de custo · ' + m + '</h5><p class="pa-nota">' + (vz === "fat" ? "Sem faturamento realizado em " + m + ": não há margem do mês para explicar." : "Sem FCST anterior por conta para " + m + ": não há com o que comparar.") + "</p></div>";
-    if (X.ponteAno && X.ponteAno.vazio) h += '<div class="pa-box pa-larga"><h5>Margem do ano por grupo de custo · ' + (d.ano || "") + '</h5><p class="pa-nota">' + (X.ponteAno.vazio === "fat" ? "Sem faturamento no ano." : "Sem executivo do ano por conta: não há com o que comparar.") + "</p></div>";
-    else if (X.ponteAno && X.ponteAnoOk) h += paPonteCaixa(X.ponteAno, { nome: "Margem do ano por grupo de custo · " + (d.ano || ""), per: "ano " + (d.ano || "") + " inteiro, jan a dez (realizado até " + m + " + projetado)", cmp: "realizado projetado × EXECUTIVO do ano", base: "Executivo", baseTxt: "executivo", real: "realizado projetado" });
-    else if (X.ponteAno) h += '<div class="pa-alerta">A margem do ano por grupo de custo aparece depois de gerar o book desta OS de novo.</div>';
+    if (X.ponteAnoFc && X.ponteAnoFc.vazio) h += '<div class="pa-box pa-larga"><h5>Margem do ano por grupo de custo · ' + (d.ano || "") + '</h5><p class="pa-nota">' + (X.ponteAnoFc.vazio === "fat" ? "Sem faturamento no ano." : "Sem FCST anterior do ano por conta: não há com o que comparar.") + "</p></div>";
+    // 07/12/2026 (usuario): o ano por grupo de custo e contra o FCST anterior do ano (X.ponteAnoFc, do fluxo novo); a versao contra o executivo saiu
+    else if (X.ponteAnoFc && !X.ponteAnoFc.vazio) h += paPonteCaixa(X.ponteAnoFc, { nome: "Margem do ano por grupo de custo · " + (d.ano || ""), per: "ano " + (d.ano || "") + " inteiro, jan a dez (realizado até " + m + " + projetado)", cmp: "realizado projetado × FCST ANTERIOR do ano", base: "FCST anterior", baseTxt: "FCST anterior", real: "realizado projetado" });
+    else if (X.ponteAno) h += '<div class="pa-box pa-larga"><h5>Margem do ano por grupo de custo · ' + (d.ano || "") + '</h5><p class="pa-nota">A comparação do ano por grupo de custo agora é contra o FCST anterior do ano. Ela aparece quando o book desta OS for gerado de novo.</p></div>';
     return h;
   }
   function paGrafico(d, semAtiv) {
@@ -3323,7 +3352,7 @@
         var kp = I.custo ? I.ac / I.custo : null, li = I.custo ? I.meta * I.custo : null;
         dd = "indenização acumulada " + paRs(I.ac) + " = " + paPc(kp) + " do custo de obra (" + paRs(I.custo) + ") × meta " + paPc(I.meta) + " (limite " + paRs(li) + ")" + (I.mes ? "; em " + MES[m] + " " + paRs(I.mes) : "");
         return { txt: dd, acao: "explicar as indenizações" + (I.mes ? " de " + MES[m] + " (" + paRs(I.mes) + ")" : "") + " e trazer o acumulado de " + paPc(kp) + " para a meta de " + paPc(I.meta) + " do custo de obra" }; }
-      default: return { txt: String(x.val || ""), acao: String(x.nome || "").toLowerCase() + ": " + String(x.val || "") };
+      default: { var va = paValAno(d, x.id) || String(x.val || ""); return { txt: va, acao: String(x.nome || "").toLowerCase() + ": " + va }; }
     }
   }
   function paPlanoDe(d, id) { var p = ((d.txt && d.txt.planos) || []).filter(function (q) { return new RegExp("#" + id + "\\b").test(q.indicador); })[0]; return p ? String(p.efeito || "").toUpperCase() : null; }
@@ -3335,12 +3364,13 @@
     var ok = d.inds.filter(function (x) { return stDe(x) === "A" && !cob[x.id]; }), sa = d.inds.filter(function (x) { return stDe(x) === "-" && !cob[x.id]; });
     var rod = '<p class="pa-nota">' + (ok.length ? "Atenderam em " + MES[d.mes] + " e ficaram fora da lista (" + ok.length + "): " + ok.map(function (x) { return "#" + x.id + " " + esc(x.nome); }).join(", ") + "." : "") +
       (sa.length ? (ok.length ? " " : "") + (semAtiv.indexOf(d.mes) >= 0 ? "Sem atividade em " : "Sem apuração em ") + MES[d.mes] + " (" + sa.length + "): " + sa.map(function (x) { return "#" + x.id + " " + esc(x.nome); }).join(", ") + "." : "") + "</p>";
+    if (paOF(d) && lista.some(function (x) { return x.id === 1 || x.id === 2; })) rod += '<p class="pa-nota">#1 e #2: o “não atendeu” vem da apuração da Aba 1; o valor ao lado é o ano contra o FCST anterior e a meta da OS, os mesmos números do Resumo para a RPCO.</p>';
     if (!lista.length) return '<p class="pa-nota">Nenhum indicador fora em ' + MES[d.mes] + ".</p>" + rod;
-    return '<table class="pa-ind"><colgroup><col class="pa-c-ind"><col class="pa-c-strip"><col class="pa-c-sit"><col class="pa-c-val"><col class="pa-c-cob"></colgroup><thead><tr><th>Indicador</th><th>jan → ' + MES[d.mes] + "</th><th>" + MES[d.mes] + "</th><th>Valor do mês</th><th>" + (d.parecerAcao ? "Parecer do setor de Performance" : "Cobrança do mês") + "</th></tr></thead><tbody>" +
+    return '<table class="pa-ind"><colgroup><col class="pa-c-ind"><col class="pa-c-strip"><col class="pa-c-sit"><col class="pa-c-val"><col class="pa-c-cob"></colgroup><thead><tr><th>Indicador</th><th>jan → ' + MES[d.mes] + "</th><th>" + MES[d.mes] + "</th><th>Valor apurado</th><th>" + (d.parecerAcao ? "Parecer do setor de Performance" : "Cobrança do mês") + "</th></tr></thead><tbody>" +
       lista.map(function (x) {
         var strip = String(x.strip || "").split("").map(function (ch, k) { return semAtiv.indexOf(k + 1) >= 0 ? "-" : ch; }).join(""), st = strip.charAt(i), co = cob[x.id];
         var pill = st === "A" ? '<span class="pa-pill pa-ok">atendeu</span>' : st === "N" ? '<span class="pa-pill pa-bad">não atendeu</span>' : st === "-" ? '<span class="pa-pill pa-x">' + (semAtiv.indexOf(d.mes) >= 0 ? "sem atividade" : "sem apuração") + "</span>" : '<span class="pa-pill pa-na">não avaliado</span>';
-        var val = st === "-" ? "–" : String((x.vals && x.vals[i]) || x.val || "");
+        var val = st === "-" ? "–" : (paValAno(d, x.id) || String((x.vals && x.vals[i]) || x.val || ""));   // 07/12: #1/#2 = ano x FCST anterior e meta (numeros do Resumo para a RPCO)
         var viroN = (d._divAba1 || []).some(function (v) { return v.id === x.id && v.mes === d.mes && v.aba1 === "NAO_ADERENTE"; });
         return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="pa-strip">' + strip.split("").map(function (ch, k) { return '<i class="' + (M[ch] || "") + '" title="' + MES[k + 1] + '"></i>'; }).join("") + "</span></td><td>" + pill + "</td><td>" + esc(val) + (d.parecerAcao
           ? '</td><td class="' + (d.parecerAcao[x.id] && !viroN ? "pa-cob" : "pa-sem") + '">' + (viroN ? "Marcado como não aderente na Aba 1 depois do book: refaça o book para ter o parecer." : d.parecerAcao[x.id] ? esc(d.parecerAcao[x.id]) : "–") + "</td></tr>"
@@ -3417,7 +3447,7 @@
       return nomePrev + " previa " + paRs(Math.abs(prev)) + ((real || 0) * prev < 0 ? (prev < 0 ? " de custo recebido" : " de custo repassado") : "") + (Math.round(dif) === 0 ? " (igual ao previsto)" : " (" + paRs(Math.abs(dif)) + (dif > 0 ? " a menos de custo que o previsto)" : " a mais de custo que o previsto)"));
     };
     var bmsiLin = [[MES[d.mes], esc(bmsiV(b.mes) + " · " + bmsiCmp(b.mes, b.fcst, "FCST anterior"))],
-      ["Jan a " + MES[d.mes], esc(bmsiV(b.v) + " no saldo do período · " + bmsiCmp(b.v, b.exec, "executivo"))]];
+      ["Jan a " + MES[d.mes], esc(bmsiV(b.v) + " no saldo do período")]];   // 07/12/2026: sem comparacao com o executivo
     var outroMes = d.mes !== mesPauta ? '<div class="pa-alerta">Book de ' + MES[d.mes] + ", não de " + MES[mesPauta] + ": gere o book desta OS para o mês do filtro.</div>" : "";
     return '<section class="pa-os" id="pa-os-' + esc(d.os) + '"><header><span class="pa-n">' + (n + 1) + "</span><div><h2>" + esc(d.desc || d.os) + "</h2><p>Responsável <b>" + esc(d.gestor || "–") + "</b> · Estágio <b>" + esc(d.estagio || "–") + "</b>" +
       (semAtiv.length ? " · Sem atividade <b>" + semAtiv.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + (semTrat.length ? " · Sem tratativa <b>" + semTrat.map(function (m) { return MES[m]; }).join(", ") + "</b>" : "") + "</p></div></header>" +
@@ -3430,7 +3460,21 @@
       (function () { var outros = ac.filter(function (a) { return a[0].charAt(0) !== "#"; });
         return outros.length ? '<div class="pa-box pa-larga pa-acoes"><h5>O que a OS precisa fazer além dos indicadores <span class="pa-cnt">' + outros.length + "</span></h5>" + paLista(outros, ["Item", "Situação em " + MES[d.mes], "O que fazer"]) + "</div>" : ""; })() + "</section>";
   }
-  function renderPauta(nivel, nome, oss, mapaOS, mesPauta) {
+  // 07/12/2026 (usuario): resultado do grupo pelos totais do book da gerencia/superintendencia (o mesmo Resumo para a RPCO
+  // do grupo): mes x FCST anterior; ano x FCST anterior x meta do gerente/superintendente. Sem book do grupo: soma das OSs, sem meta.
+  function paRegCartoes(ds, grupo, nreg, mesPauta, anoR) {
+    var SF = grupo && grupo.SF && grupo.SF.T ? grupo.SF : null, T, M = null, rotM = "Meta";
+    if (SF) { T = SF.T; M = SF.meta && (SF.meta.f || SF.meta.r) ? SF.meta : null; rotM = grupo.nivel === "sup" ? "Meta do superintendente" : "Meta do gerente"; }
+    else { T = { fm: 0, fmp: 0, rm: 0, rmp: 0, fa: 0, fp: 0, ra: 0, rp: 0 }; ds.forEach(function (d) { var o = paOF(d); if (o) Object.keys(T).forEach(function (k) { T[k] += +o.T[k] || 0; }); }); }
+    var orig = SF ? "os mesmos números do Resumo para a RPCO do grupo" : "somando as OSs (o book do grupo ainda não foi gerado)";
+    return '<div class="pa-cartao">' + paGrade("Resultado do mês " + nreg + " · " + MES[mesPauta], "realizado × FCST anterior · " + orig, ["Realizado", "FCST anterior", ""],
+        [["Faturamento", paRs(T.fm), paRs(T.fmp), ""], ["Resultado", paRs(T.rm), paRs(T.rmp), ""], ["Margem", paPc(paMg(T.rm, T.fm)), paPc(paMg(T.rmp, T.fmp)), ""]],
+        [["Resultado − FCST anterior", T.rm - T.rmp, "rs"], ["Margem − FCST anterior", paDif(paMg(T.rm, T.fm), paMg(T.rmp, T.fmp))]]) +
+      paGrade("Resultado do ano " + nreg + anoR, "realizado até " + MES[mesPauta] + " + projetado até dez × FCST anterior e meta · " + orig, ["Realizado + projetado", "FCST anterior", M ? rotM : ""],
+        [["Faturamento", paRs(T.fa), paRs(T.fp), M ? paRs(M.f) : ""], ["Resultado", paRs(T.ra), paRs(T.rp), M ? paRs(M.r) : ""], ["Margem", paPc(paMg(T.ra, T.fa)), paPc(paMg(T.rp, T.fp)), M ? paPc(paMg(M.r, M.f)) : ""]],
+        [["Resultado − FCST anterior", T.ra - T.rp, "rs"]].concat(M ? [["Resultado − meta", T.ra - M.r, "rs"]] : [])) + "</div>";
+  }
+  function renderPauta(nivel, nome, oss, mapaOS, mesPauta, grupo) {
     var books = oss.map(function (c) { var r = mapaOS[String(c).toUpperCase()]; return r && r.d && r.d.v >= 2 ? r.d : null; });
     var falta = oss.filter(function (c, i) { return !books[i]; });
     var ds = books.filter(Boolean).sort(function (a, b) { return porCodigoOS(a.os, b.os); });
@@ -3442,16 +3486,17 @@
     ds.forEach(function (d) { var f = d.S.fin || {}, X = d.pauta || {}, k = d.kpi || {}; T.FR += f.FR || 0; T.FE += f.FE || 0; T.RR += f.resReal || 0; T.RE += f.resExec || 0; T.fa += X.fatAno || 0; T.ra += X.resAno || 0; T.fm += k.fatMeta || 0; T.rm += k.resMeta || 0; var b = paBmsi(d).v; T.bm += b; if (b > 0) T.cr++; });
     var nreg = nivel === "ger" ? "da regional" : "da superintendência", anoR = ds[0].ano ? " · " + ds[0].ano : "";
     var reg = '<section class="pa-os" id="pa-regional"><header><span class="pa-n">R</span><div><h2>Resultado da ' + (nivel === "ger" ? "regional" : "superintendência") + "</h2><p>" + esc(nome) + " · " + ds.length + " OSs · jan a " + MES[mesPauta] + "</p></div></header>" +
-      '<div class="pa-cartao">' + paGrade("Resultado acumulado " + nreg + " · jan–" + MES[mesPauta], "somando as OSs", ["Realizado", "Executivo", ""], [["Faturamento", paRs(T.FR), paRs(T.FE), ""], ["Resultado", paRs(T.RR), paRs(T.RE), ""], ["Margem", paPc(paMg(T.RR, T.FR)), paPc(paMg(T.RE, T.FE)), ""]], [["Realizado − executivo", paDif(paMg(T.RR, T.FR), paMg(T.RE, T.FE))]]) +
-      paGrade("Projeção do ano " + nreg + anoR, "realizado projetado somando as OSs", ["Realizado projetado", "Executivo", ""], [["Faturamento", paRs(T.fa), paRs(T.fm), ""], ["Resultado", paRs(T.ra), paRs(T.rm), ""], ["Margem", paPc(paMg(T.ra, T.fa)), paPc(paMg(T.rm, T.fm)), ""]], [["Realizado projetado − executivo", paDif(paMg(T.ra, T.fa), paMg(T.rm, T.fm))]]) + "</div>" +
+      paRegCartoes(ds, grupo, nreg, mesPauta, anoR) +
       (function () {   // 02/12 (Celso): custo relativo e indices do grupo (soma das OSs) e as OSs com IC do ano abaixo de 1,00
         var bs = ds.map(idxOS), I = idxCalc(idxSoma(bs));
         var baixo = ds.map(function (d, i) { return { d: d, x: idxCalc(bs[i]).Y }; }).filter(function (o) { return o.x && o.x.ic < 1; }).sort(function (a, b2) { return a.x.ic - b2.x.ic; });
         return '<div class="pa-cartao">' + paIdxBox(I, MES[mesPauta], "somando as OSs · fórmulas do Painel Indicadores de Desempenho") +
           '<div class="pa-box"><h5>OSs com IC do ano abaixo de 1,00</h5>' + (baixo.length ? paLista(baixo.map(function (o) { return [esc(o.d.desc || o.d.os), "IC " + fmt(o.x.ic, 2) + " · custo " + (o.x.dif > 0 ? paRs(o.x.dif) + " acima" : paRs(-o.x.dif) + " abaixo") + " do relativo"]; })) : '<p class="pa-nota">Todas as OSs com IC do ano a partir de 1,00.</p>') + "</div></div>";
       })() +
-      '<h3>Resultado por OS</h3><table class="pa-ind pa-reg"><thead><tr><th>OS</th><th>Faturamento</th><th>Resultado</th><th>Margem</th><th>Realizado projetado</th><th>Executivo ano</th><th>BMSI</th></tr></thead><tbody>' +
-      ds.map(function (d) { var f = d.S.fin || {}, X = d.pauta || {}, b = paBmsi(d).v; return "<tr><td>" + esc(d.desc || d.os) + "</td><td>" + paRs(f.FR) + '</td><td class="' + (f.resReal < 0 ? "pa-neg" : "") + '">' + paRs(f.resReal) + "</td><td>" + paPc(paMg(f.resReal, f.FR)) + "</td><td>" + paRs(X.fatAno) + "</td><td>" + paRs(d.kpi && d.kpi.fatMeta) + "</td><td>" + (b ? (b < 0 ? "débito " + paRs(-b) : "crédito " + paRs(b)) : "–") + "</td></tr>"; }).join("") + "</tbody></table>" +
+      // 07/12/2026 (usuario): por OS, o ano contra o FCST anterior e a meta (numeros do Resumo para a RPCO), sem executivo
+      '<h3>Resultado do ano por OS</h3><table class="pa-ind pa-reg"><thead><tr><th>OS</th><th>Faturamento (real + proj.)</th><th>Resultado (real + proj.)</th><th>Margem</th><th>FCST anterior</th><th>Meta da OS</th><th>BMSI</th></tr></thead><tbody>' +
+      ds.map(function (d) { var o = paOF(d), b = paBmsi(d).v; if (!o) return "<tr><td>" + esc(d.desc || d.os) + '</td><td colspan="6">book sem o resumo da RPCO: gere o book desta OS de novo</td></tr>';
+        var T = o.T, M = o.meta; return "<tr><td>" + esc(d.desc || d.os) + "</td><td>" + paRs(T.fa) + "</td><td>" + paRs(T.ra) + "</td><td>" + paPc(paMg(T.ra, T.fa)) + "</td><td>" + paRs(T.rp) + " (" + paRsSin(T.ra - T.rp) + ")</td><td>" + (M ? paRs(M.r) + " (" + paRsSin(T.ra - M.r) + ")" : "sem meta") + "</td><td>" + (b ? (b < 0 ? "débito " + paRs(-b) : "crédito " + paRs(b)) : "–") + "</td></tr>"; }).join("") + "</tbody></table>" +
       '<div class="pa-box pa-larga"><h5>BMSI ' + nreg + '</h5>' + paLista([["Saldo", (T.bm < 0 ? "Débito de " + paRs(-T.bm) : "Crédito de " + paRs(T.bm)) + (T.bm && !T.cr ? ". Nenhuma OS do grupo tem crédito: a contrapartida está em OSs de outras regionais." : "")]]) + "</div></section>";
     return '<div class="pa"><div class="pa-top"><h1>Pauta da reunião · ' + (nivel === "ger" ? "Gerência " : "Superintendência ") + esc(nome) + "</h1><p>" + MES[mesPauta] + "/" + anoAtivo() + " · " + ds.length + " OSs · começa pelas OSs; o resultado do grupo fica no fim · todos os valores sem encargos financeiros</p>" +
       (falta.length ? '<div class="pa-alerta">Sem book gerado: ' + esc(falta.join(", ")) + ". Use “☁ Gerar pela nuvem” para gerar os books que faltam.</div>" : "") + "</div>" +
@@ -3827,7 +3872,10 @@
   function secIdxDir(D, b) {
     var idxNeg = D.map(function (z) {
       var e = (z.mm || []).filter(function (x) { return x[0] === b.mes; })[0];
-      return { mes: e && e.length > 6 && e[5] != null && e[6] != null ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: { fr: z.fatAno, rr: z.resAno, fp: z.fatMeta, rp: z.resMeta } };
+      // 07/12/2026 (usuario): mes e ano contra o FCST anterior, com os totais do negocio do Resumo para a RPCO (b.E.N); sem executivo
+      var nE = b.E && b.E.N ? (Array.isArray(b.E.N) ? b.E.N.filter(function (q) { return q.neg === z.neg; })[0] : b.E.N[z.neg]) : null, A0 = nE && nE.A;
+      if (A0) return { mes: A0.fmp || A0.rmp ? { fr: A0.fm, rr: A0.rm, fp: A0.fmp, rp: A0.rmp } : {}, ano: A0.fp || A0.rp ? { fr: A0.fa, rr: A0.ra, fp: A0.fp, rp: A0.rp } : {} };
+      return { mes: e && e.length > 6 && e[5] != null && e[6] != null ? { fr: e[1], rr: e[2], fp: e[6], rp: e[5] } : {}, ano: {} };
     });
     var semMesD = !D.some(function (z) { return (z.mm || []).some(function (x) { return x.length > 6; }); });
     var tabIdxNeg = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>IC ' + MES[b.mes] + '</th><th>IC ano</th><th>IDC ano</th><th>IDMB ano</th><th>Custo real × relativo · ano</th></tr></thead><tbody>' +
@@ -3985,7 +4033,7 @@
           var dv = await conferirAba1(r.d); if (dv === null) { semConf.push(k); return; } if (dv.length) mapaP[k] = Object.assign({}, r, { d: aplicarAba1(r.d, dv) }); }));
         // 03/12/2026 (usuario): o resumo para a RPCO do grupo (o mesmo texto que vai para a pagina RPCO) no topo da pauta
         var rsG = reg && reg.d ? resumoGrupoHTML(reg.d) : "";
-        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + (rsG ? '<article class="rl" style="margin-bottom:18px">' + rsG + "</article>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes); pintarNeg(c3); }
+        var c3 = el("bkConteudo"); if (c3) c3.innerHTML = (semConf.length ? '<div class="bk-prog">Não consegui conferir com a Aba 1: ' + esc(semConf.join(", ")) + ".</div>" : "") + (rsG ? '<article class="rl" style="margin-bottom:18px">' + rsG + "</article>" : "") + renderPauta(nivel, sel, gr0.oss, mapaP, mesAtivo() || mes, reg && reg.d); pintarNeg(c3); }
       catch (e) { var c4 = el("bkConteudo"); if (c4) c4.innerHTML = '<p class="bk-vazio">Não consegui montar a pauta: ' + esc(e.message || e) + "</p>"; }
       return;
     }
