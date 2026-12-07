@@ -924,6 +924,18 @@
   function difZ(v) { return v == null ? "–" : Math.round(v) === 0 ? "igual (sem revisão)" : dif(v); }
   // 07/12/2026 (usuario): separar no ano a diferenca do mes e a revisao dos meses seguintes
   function REGRA_SPLIT(P) { var m = MES[P.sp.m], r = restoNome(P.sp.m); return "Nas contas do ano, a diferença = parte de " + m + " (realizado contra o FCST anterior do mês) + revisão de " + r + " (FCST novo contra o FCST anterior nesses meses). Quando a revisão é igual (sem revisão), a diferença do ano é a mesma de " + m + ": não a apresente como um fato novo do ano; diga que o FCST novo manteve " + r + " e que o ano repete " + m + ". Quando há revisão, diga o que foi revisto em " + r + "."; }
+  // 07/12/2026 (usuario): ponte para a IA com o valor do custo de cada grupo (realizado | FCST anterior | diferenca) e o custo total
+  function ponteValTxt(P) {
+    var gs = P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05 || (g.r != null && Math.abs(g.r - g.b) >= 1000); }).map(function (g) {
+      var s = g.r != null ? splitGrupo(P, g.g, g.r - g.b) : null;
+      return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p." +
+        (g.r != null ? " (custo " + cu(g.r) + " contra " + cu(g.b) + " do FCST anterior, " + dif(g.r - g.b) + (s ? "; " + MES[P.sp.m] + " " + difZ(s[0]) + "; revisão " + restoNome(P.sp.m) + " " + difZ(s[1]) : "") + ")" : "");
+    }).join("; ");
+    if (P.CR == null) return gs;
+    var st = splitCusto(P);
+    return gs + ". CUSTO TOTAL " + cu(P.CR) + " contra " + cu(P.CB) + " do FCST anterior (" + dif(P.CR - P.CB) + (st ? "; " + MES[P.sp.m] + " " + difZ(st[0]) + "; revisão " + restoNome(P.sp.m) + " " + difZ(st[1]) : "") + "). " + REGRA_VALORES;
+  }
+  var REGRA_VALORES = "Ao falar de custo, cite o valor do custo (realizado ou realizado + projetado) e o do FCST anterior, e só depois a diferença: só a diferença não deixa ver o tamanho do custo e, no ano, parece o mês.";
   function fatSplitTxt(P) { var s = splitFat(P); if (!s) return ""; return " Diferença do faturamento do ano: " + MES[P.sp.m] + " " + moeda(s[0]) + " | revisão de " + restoNome(P.sp.m) + " " + (Math.round(s[1]) === 0 ? "igual (sem revisão)" : moeda(s[1])) + "."; }
   // 16/11/2026 (usuario): faturamento e custo tem que acompanhar o efetivo. Faturamento por pessoa estavel; quando
   // o efetivo cai, o custo cai junto -- so no mes das demissoes o custo pode subir, pelas rescisoes, e isso e
@@ -1321,7 +1333,7 @@
       L.push("REFERÊNCIA (fora da comparação; não use para avaliar o contrato): executivo de janeiro a " + MES[mes] + " faturamento " + rs(fi.FE) + ", resultado " + rs(fi.resExec) + ".");
     }
     if (!C.OF) L.push("PROJEÇÃO DO ANO (caixas #1 e #2: real até o mês + FCST até dezembro): faturamento " + rs(k.fatAno) + " x meta " + rs(k.fatMeta) + " | resultado " + rs(k.resAno) + " x meta " + rs(k.resMeta) + ".");
-    function ponteTxtFc(P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); }
+    function ponteTxtFc(P) { return ponteValTxt(P); }
     function contasTxtFc(P, rot) { L.push(rot); P.contas.slice(0, 12).forEach(function (x) { var s = splitConta(P, x[0], x[3]); L.push("  " + String(x[0]).replace(/^\d+\s*-\s*/, "") + ": " + cu(x[1]) + " | " + cu(x[2]) + " | " + dif(x[3]) + (s ? " | " + MES[P.sp.m] + " " + difZ(s[0]) + " | revisão " + restoNome(P.sp.m) + " " + difZ(s[1]) : "")); }); }
     if (PMx || PAx) {
       L.push("");
@@ -2629,7 +2641,7 @@
       L.push("  " + REGRA_DIAG + " No grupo, diga quais OSs explicam cada parcela.");
     }
     var GPMp = G.ponteMesFc && !G.ponteMesFc.vazio ? G.ponteMesFc : null, GPAp = G.ponteAnoFc && !G.ponteAnoFc.vazio ? G.ponteAnoFc : null;
-    var pTxt = function (P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); };
+    var pTxt = function (P) { return ponteValTxt(P); };
     var cTxt = function (P) { return P.contas.slice(0, 10).map(function (c) { var s = splitConta(P, c[0], c[3]); return String(c[0]).replace(/^\d+\s*-\s*/, "") + " " + cu(c[1]) + " contra " + cu(c[2]) + " do FCST anterior (" + dif(c[3]) + (s ? "; " + MES[P.sp.m] + " " + difZ(s[0]) + "; revisão " + restoNome(P.sp.m) + " " + difZ(s[1]) : "") + (c[5] && c[5].length ? "; OSs: " + c[5].map(function (o) { return o[0] + " " + moeda(o[1]); }).join(", ") : "") + ")"; }).join("; "); };
     if (GPMp) { L.push("PONTE DA MARGEM DO MÊS (" + MES[mes] + ", somando as OSs: margem FCST anterior " + pct(GPMp.mB / 100) + " → realizada " + pct(GPMp.mR / 100) + "; negativo = o grupo custou mais que o FCST anterior): " + pTxt(GPMp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO MÊS (custo realizado contra o FCST anterior; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custou mais que o FCST anterior): " + cTxt(GPMp) + "."); }
     if (GPAp) { L.push("PONTE DA MARGEM DO ANO (somando as OSs: margem FCST anterior do ano " + pct(GPAp.mB / 100) + " → realizada + projetada " + pct(GPAp.mR / 100) + "): " + pTxt(GPAp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado contra o FCST anterior do ano; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custa mais que o FCST anterior): " + cTxt(GPAp) + "." + fatSplitTxt(GPAp)); if (GPAp.sp) L.push(REGRA_SPLIT(GPAp)); }
@@ -2981,20 +2993,23 @@
     if ((S.anos && S.anos.length) || S.assert) r2 += '<div class="rl-duas">' + (S.anos && S.anos.length ? figura("Perda de receita por ano (PR)", "valor e % sobre o faturamento do período", chAnos(S.anos)) : "") +
       (S.assert ? figura("Assertividade do FCST do resultado", "diferença de margem real x FCST do mês anterior (p.p.) e % de meses assertivos no ano", chAssert(S.meses, S.assert)) : "") + "</div>";
     p4 += sub("Receita: o que entrou, o que se perdeu e o que custou sem faturar") + r2;
-    var XP = b.pauta, PM = XP && XP.ponteMes && !XP.ponteMes.vazio ? XP.ponteMes : null, PA = XP && XP.ponteAnoFc && !XP.ponteAnoFc.vazio ? XP.ponteAnoFc : null;
+    var XP = b.pauta, PM = XP && XP.ponteMes && !XP.ponteMes.vazio ? comValores(XP.ponteMes, XP.kMes, null) : null, PA = XP && XP.ponteAnoFc && !XP.ponteAnoFc.vazio ? comValores(XP.ponteAnoFc, XP.kAno, XP.kMes) : null;
     if (an && (PM || PA)) {
       // 07/12/2026 (usuario): contas e ponte da margem contra o FCST anterior -- mes (realizado x FCST do mes anterior) e ano (realizado + projetado x FCST anterior do ano)
       var mN = MES[b.mes], prF = c.promessa, fo1 = c.folha;
       var tcM = tabContasFc(PM, "Realizado " + mN, "FCST anterior"), tcA = tabContasFc(PA, "Realizado + projetado", "FCST anterior do ano");
       var fContasF = (tcM ? figura("As contas que mais descolaram no mês · " + mN, "realizado × FCST anterior (o FCST feito no mês anterior para " + mN + ")", tcM) : "") +
         (tcA ? figura("As contas que mais descolaram no ano · " + b.ano, "realizado até " + mN + " + projetado × FCST anterior do ano", tcA) : "") + (tcM || tcA ? NOTA_CONTAS_FC : "");
+      var tgM = tabGruposFc(PM, "Realizado " + mN, "FCST anterior"), tgA = tabGruposFc(PA, "Realizado + projetado", "FCST anterior do ano");
+      var fValF = (tgM ? figura("O mês em valores · " + mN, "faturamento, custo por grupo e resultado: realizado × FCST anterior (o FCST feito no mês anterior para " + mN + ")", tgM) : "") +
+        (tgA ? figura("O ano em valores · " + b.ano, "faturamento, custo por grupo e resultado do ano inteiro: realizado até " + mN + " + projetado até dez × FCST anterior do ano", tgA) : "") + (tgM || tgA ? NOTA_VAL_FC : "");
       var fPonteF = (PM ? figura("Ponte da margem do mês · " + mN, "do FCST anterior ao realizado: pontos de margem que cada grupo de custo tirou (vermelho) ou devolveu (verde)", chPonteFc(PM, "Margem FCST anterior", "Margem realizada", "Ponte da margem do mês")) : "") +
         (PA ? figura("Ponte da margem do ano · " + b.ano, "do FCST anterior do ano ao realizado + projetado, por grupo de custo", chPonteFc(PA, "Margem FCST anterior", "Margem realizada + projetada", "Ponte da margem do ano"))
           : '<p class="rl-nota">A ponte do ano contra o FCST anterior aparece quando o book desta OS for gerado de novo.</p>');
       var fPromF = prF && prF.meses && prF.meses.length ? figura("O que os FCSTs prometeram e o que foi entregue no ano", "soma, de " + MES[prF.meses[0]] + " a " + MES[prF.meses[prF.meses.length - 1]] + ", do resultado previsto no FCST do mês anterior x o realizado, por grupo", chPromessa(prF)) : "";
       p4 += sub("Custos e margem: o custo acompanhou o FCST anterior?") +
         '<div class="rl-duas rl-duas-txt"><div class="rl-txt">' + par(t.custos) + "</div><div>" + fContasF + "</div></div>" +
-        fPonteF + fPromF +
+        fValF + fPonteF + fPromF +
         (fo1 ? figura("Custo provocado por demissão", "por mês · azul = conta de rescisões (aviso indenizado, 13º e férias de rescisão) · laranja = encargos rescisórios (multa de 40% e FGTS de rescisão) · acima, as demissões do mês", chResc(S.meses, fo1, S.rh)) : "") +
         tabelaCoerencia(S, b, figura);
     }
@@ -3167,6 +3182,8 @@
       p4 += sub("Custos e margem: o custo acompanhou o FCST anterior?") + '<div class="rl-txt">' + par(t.custos) + "</div>" +
         (GPM ? figura("As contas que mais descolaram no mês · " + MES[b.mes], "realizado × FCST anterior, somando as OSs" + parc(GPM), tabCG(GPM, "Realizado " + MES[b.mes], "FCST anterior")) : "") +
         (GPA ? figura("As contas que mais descolaram no ano · " + b.ano, "realizado até " + MES[b.mes] + " + projetado × FCST anterior do ano, somando as OSs" + parc(GPA), tabCG(GPA, "Realizado + projetado", "FCST anterior do ano")) : "") + NOTA_CONTAS_FC +
+        (GPM && GPM.CR != null ? figura("O mês em valores · " + MES[b.mes], "faturamento, custo por grupo e resultado: realizado × FCST anterior, somando as OSs" + parc(GPM), tabGruposFc(GPM, "Realizado " + MES[b.mes], "FCST anterior")) : "") +
+        (GPA && GPA.CR != null ? figura("O ano em valores · " + b.ano, "ano inteiro: realizado até " + MES[b.mes] + " + projetado até dez × FCST anterior do ano, somando as OSs" + parc(GPA), tabGruposFc(GPA, "Realizado + projetado", "FCST anterior do ano")) : "") + (GPM || GPA ? NOTA_VAL_FC : "") +
         (GPM ? figura("Ponte da margem do mês · " + MES[b.mes], "do FCST anterior ao realizado, por grupo de custo, somando as OSs", chPonteFc(GPM, "Margem FCST anterior", "Margem realizada", "Ponte da margem do mês")) : "") +
         (GPA ? figura("Ponte da margem do ano · " + b.ano, "do FCST anterior do ano ao realizado + projetado, por grupo de custo, somando as OSs", chPonteFc(GPA, "Margem FCST anterior", "Margem realizada + projetada", "Ponte da margem do ano")) : "");
     } else {
@@ -3214,27 +3231,42 @@
     if (!FR || !FB) return { vazio: !FR ? "fat" : "base" };
     var G = {};
     rows.filter(function (x) { return !isFat(x); }).forEach(function (x) {
-      var g = /^3\./.test(x.nivel) ? "3.1.1. DEDUCOES DA RECEITA" : x.nivel, o = G[g] = G[g] || { g: g, pp: 0, contas: [] };
+      var g = grpK(x), o = G[g] = G[g] || { g: g, pp: 0, r: 0, b: 0, contas: [] };
       var pp = (x.r / FR - x.b / FB) * 100;
-      o.pp += pp; o.contas.push([x.desc, pp, x.r - x.b * FR / FB, x.r - x.b]);
+      o.pp += pp; o.r += x.r; o.b += x.b; o.contas.push([x.desc, pp, x.r - x.b * FR / FB, x.r - x.b, x.r, x.b]);
     });
+    // 07/12/2026 (usuario): alem da diferenca, o valor do custo (realizado/projetado e FCST anterior) por grupo e por conta
     var grupos = Object.keys(G).map(function (q) { return G[q]; }).sort(function (a, b) { return Math.abs(b.pp) - Math.abs(a.pp); })
-      .map(function (g) { return { g: g.g, pp: g.pp, top: g.contas.filter(function (c) { return Math.abs(c[1]) >= 0.05; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4).map(function (c) { return [c[0], c[1], Math.round(c[2]), Math.round(c[3])]; }) }; });
+      .map(function (g) { return { g: g.g, pp: g.pp, r: Math.round(g.r), b: Math.round(g.b), top: g.contas.filter(function (c) { return Math.abs(c[1]) >= 0.05; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4).map(function (c) { return [c[0], c[1], Math.round(c[2]), Math.round(c[3]), Math.round(c[4]), Math.round(c[5])]; }) }; });
     var contas = rows.filter(function (x) { return !isFat(x) && Math.abs(x.r - x.b) >= 1000; }).sort(function (a, b) { return Math.abs(b.r - b.b) - Math.abs(a.r - a.b); }).slice(0, 12)
       .map(function (x) { return [x.desc, Math.round(x.r), Math.round(x.b), Math.round(x.r - x.b), (x.r / FR - x.b / FB) * 100]; });
-    return { FR: FR, FB: FB, TR: TR, TB: TB, mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos, contas: contas };
+    return { FR: FR, FB: FB, TR: TR, TB: TB, CR: Math.round(TR - FR), CB: Math.round(TB - FB), mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos, contas: contas };
   }
   // 07/12/2026 (usuario): no ano, cada conta separa a diferenca do mes e a revisao dos meses seguintes. Quando o FCST novo
   // repete nov-dez do anterior, a diferenca do ano e so a do mes (caso M03500/out: salarios 53.794 no mes e no ano).
   function isFatK(x) { return /^3\.1\.1\.[15]/.test(x.sub) || x.conta === "31131006" || x.conta === "31131010"; }
+  function grpK(x) { return /^3\./.test(x.nivel) ? "3.1.1. DEDUCOES DA RECEITA" : x.nivel; }
   function anexarSplit(PA, rowsMes, mes) {
     if (!PA || PA.vazio || !rowsMes || !(mes >= 1 && mes < 12)) return PA;
-    var c = {}, f = 0;
-    rowsMes.forEach(function (x) { var d = (+x.r || 0) - (+x.b || 0); if (isFatK(x)) f += d; else c[x.desc] = (c[x.desc] || 0) + d; });
+    var c = {}, g = {}, f = 0, t = 0;
+    rowsMes.forEach(function (x) { var d = (+x.r || 0) - (+x.b || 0); if (isFatK(x)) f += d; else { c[x.desc] = (c[x.desc] || 0) + d; g[grpK(x)] = (g[grpK(x)] || 0) + d; t += d; } });
     var u = {}; Object.keys(c).forEach(function (k) { if (Math.abs(c[k]) >= 0.5) u[k] = Math.round(c[k]); });
-    PA.sp = { m: mes, fat: Math.round(f), c: u };
+    var ug = {}; Object.keys(g).forEach(function (k) { ug[k] = Math.round(g[k]); });
+    PA.sp = { m: mes, fat: Math.round(f), c: u, g: ug, cus: Math.round(t) };
     return PA;
   }
+  // book gravado antes de 07/12 22h: a ponte nao tinha o valor do custo por grupo; refaz pelas linhas por conta guardadas no book
+  function linK(ls) { return (ls || []).map(function (l) { return { nivel: l[0], sub: l[1], conta: l[2], desc: l[3], r: +l[4] || 0, b: +l[5] || 0 }; }); }
+  function comValores(P, lsAno, lsMes) {
+    if (!P || P.vazio) return P;
+    var N = P;
+    if (P.CR == null && lsAno && lsAno.length) { var R = ponteGrupos(linK(lsAno)); if (!R.vazio) { R.sp = P.sp; if (P.nOS != null) { R.nOS = P.nOS; R.nTot = P.nTot; } N = R; } }
+    if (N.sp && !N.sp.g && lsMes && lsMes.length) anexarSplit(N, linK(lsMes), N.sp.m);
+    return N;
+  }
+  // diferenca do grupo / do custo total no ano separada em [mes, revisao dos meses seguintes]
+  function splitGrupo(P, g, vAno) { if (!P || !P.sp || !P.sp.g) return null; var dm = P.sp.g[g] || 0, r = Math.round(vAno) - dm; return [dm, Math.abs(r) <= 2 ? 0 : r]; }
+  function splitCusto(P) { if (!P || !P.sp || P.sp.cus == null) return null; var dm = P.sp.cus, r = Math.round(P.CR - P.CB) - dm; return [dm, Math.abs(r) <= 2 ? 0 : r]; }
   function restoNome(m) { return m === 11 ? MES[12] : MES[m + 1] + "–" + MES[12]; }
   // diferenca da conta no ano separada em [mes, revisao dos meses seguintes]; null sem os dados do mes
   function splitConta(PA, desc, vAno) { if (!PA || !PA.sp) return null; var dm = PA.sp.c[desc] || 0, r = Math.round(vAno) - dm; return [dm, Math.abs(r) <= 2 ? 0 : r]; }
@@ -3257,12 +3289,30 @@
         return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + "</td>" + tdsSplit(P, x) + "<td>" + (x[4] > 0 ? "+" : x[4] < 0 ? "−" : "") + fmt(Math.abs(x[4]), 2) + " p.p.</td></tr>";
       }).join("") + "</tbody></table></div>" + notaSplit(P);
   }
+  // 07/12/2026 (usuario): o ano em valores -- faturamento, custo por grupo, custo total e resultado, realizado (+ projetado)
+  // x FCST anterior, com a diferenca; so a diferenca dava a impressao de que o ano era o mes
+  function tdDif(v) { return '<td class="' + (Math.round(v) < 0 ? "neg" : Math.round(v) > 0 ? "pos" : "") + '">' + moeda(v) + "</td>"; }
+  function tabGruposFc(P, colR, colB) {
+    if (!P || P.vazio || P.CR == null) return "";
+    var sp = !!(P.sp && P.sp.g), vazio = sp ? "<td></td><td></td>" : "";
+    var tdS = function (s) { return s ? tdDif(s[0]) + tdSplit(s[1]) : vazio; };
+    var pp = function (v) { var z = Math.abs(v) < 0.005; return '<td class="' + (!z && v < 0 ? "neg" : "") + '">' + (z ? "" : v > 0 ? "+" : "−") + fmt(Math.abs(v), 2) + " p.p.</td>"; };
+    var gs = P.grupos.slice().sort(function (a, b) { return Math.abs(b.r - b.b) - Math.abs(a.r - a.b); });
+    var tdV = function (v, neg) { return '<td class="' + (neg ? "neg" : "") + '"><b>' + v + "</b></td>"; };
+    var lin = "<tr><td><b>Faturamento</b></td>" + tdV(moeda(P.FR), P.FR < 0) + tdV(moeda(P.FB), P.FB < 0) + tdDif(P.FR - P.FB) + tdS(splitFat(P)) + "<td></td></tr>" +
+      gs.map(function (g) { return "<tr><td>" + esc(g.g.replace(/^[\d.]+\s*/, "")) + "</td><td>" + moeda(Math.abs(g.r)) + "</td><td>" + moeda(Math.abs(g.b)) + "</td>" + tdDif(g.r - g.b) + tdS(splitGrupo(P, g.g, g.r - g.b)) + pp(g.pp) + "</tr>"; }).join("") +
+      "<tr><td><b>Custo total</b></td>" + tdV(moeda(Math.abs(P.CR))) + tdV(moeda(Math.abs(P.CB))) + tdDif(P.CR - P.CB) + tdS(splitCusto(P)) + pp(P.mR - P.mB) + "</tr>" +
+      "<tr><td><b>Resultado</b></td>" + tdV(moeda(P.TR), P.TR < 0) + tdV(moeda(P.TB), P.TB < 0) + tdDif(P.TR - P.TB) + vazio + "<td></td></tr>" +
+      "<tr><td><b>Margem</b></td>" + tdV(fmt(P.mR, 2) + "%", P.mR < 0) + tdV(fmt(P.mB, 2) + "%", P.mB < 0) + pp(P.mR - P.mB) + vazio + "<td></td></tr>";
+    return '<div class="rl-tab"><table><thead><tr><th></th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th>" + (sp ? "<th>· em " + MES[P.sp.m] + "</th><th>· revisão " + restoNome(P.sp.m) + "</th>" : "") + "<th>Pontos de margem</th></tr></thead><tbody>" + lin + "</tbody></table></div>";
+  }
   function notaSplit(P) {
     if (!P || !P.sp) return "";
     var sf = splitFat(P), r = restoNome(P.sp.m), m = MES[P.sp.m];
     return '<p class="rl-nota">Ano = diferença de ' + m + " (realizado × FCST anterior do mês) + revisão de " + r + " (FCST novo × FCST anterior nesses meses). Sem revisão, a diferença do ano é a mesma de " + m + "." +
       (sf ? " Faturamento: " + m + " " + moeda(sf[0]) + "; revisão de " + r + " " + (Math.round(sf[1]) === 0 ? "sem revisão" : moeda(sf[1])) + "." : "") + "</p>";
   }
+  var NOTA_VAL_FC = '<p class="rl-nota">Custo em valor absoluto; faturamento, resultado e as diferenças com sinal. Diferença no resultado: negativo = tirou resultado (faturou menos ou custou mais que o FCST anterior), positivo = deu resultado. O ano soma o realizado de janeiro até o mês e o projetado até dezembro (BASE CONSOLIDADA), contra o ano inteiro do FCST anterior. Sem encargos financeiros.</p>';
   var NOTA_CONTAS_FC = '<p class="rl-nota">Custo em valor absoluto. Diferença no resultado = custo realizado − custo do FCST anterior: negativo = custou mais que o FCST anterior (tirou resultado), positivo = custou menos. Pontos de margem = peso da conta no faturamento do FCST anterior menos o peso no realizado. Executivo só como referência, fora da comparação. Sem encargos financeiros.</p>';
   function montarPauta(P, custos, mes) {
     if (!P || !P.t1) return null;
@@ -3365,10 +3415,13 @@
     var semReal = o.semReal || {}, nSR = 0;
     var linhas = P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) {
       var sr = semReal[g.g]; if (sr) nSR++;
-      return [esc(g.g.replace(/^[\d.]+\s*/, "")) + (sr ? '<br><small class="pa-prov">sem lançamento real no mês · ' + o.baseTxt + " previa " + paRs(-sr) + "</small>" : ""), '<span class="pa-ppv ' + (g.pp < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(g.pp) + "</span>",
+      // 07/12/2026 (usuario): o valor do custo do grupo (realizado e FCST anterior) junto com a diferenca
+      var gv = g.r != null ? '<br><small>custo ' + paRs(Math.abs(g.r)) + " × " + paRs(Math.abs(g.b)) + " · " + paSpDir(g.r - g.b, false) + "</small>" : "";
+      return [esc(g.g.replace(/^[\d.]+\s*/, "")) + (sr ? '<br><small class="pa-prov">sem lançamento real no mês · ' + o.baseTxt + " previa " + paRs(-sr) + "</small>" : ""), '<span class="pa-ppv ' + (g.pp < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(g.pp) + "</span>" + gv,
         g.top.map(function (c) {
           var sp = c[3] != null ? c[3] : (o.simples && o.simples[c[0]] != null ? o.simples[c[0]] : null), v = sp != null ? sp : c[2];
           var dif = Math.round(v) === 0 ? "igual ao " + o.baseTxt : (v < 0 ? paRs(-v) + " acima" : paRs(v) + " abaixo") + " do " + o.baseTxt + (sp != null ? "" : " corrigido pelo faturamento");
+          if (c[4] != null && sp != null && Math.abs((c[4] - c[5]) - sp) <= 2) dif = paRs(Math.abs(c[4])) + " × " + paRs(Math.abs(c[5])) + ": " + dif;
           var spc = sp != null ? splitConta(P, c[0], sp) : null;
           if (spc) dif += ": " + MES[P.sp.m] + " " + paSpDir(spc[0], false) + "; " + restoNome(P.sp.m) + " " + (Math.round(spc[1]) === 0 ? "sem revisão" : paSpDir(spc[1], false));
           return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + dif + ")</small>"; }).join("<br>")];
@@ -3376,6 +3429,9 @@
     return '<div class="pa-box pa-larga pa-ponte"><h5>' + o.nome + "</h5>" +
       '<p class="pa-esc"><span><b>Período:</b> ' + o.per + '</span><span><b>Comparação:</b> ' + o.cmp + '</span><span>sem encargos financeiros</span></p>' +
       '<p class="pa-ponte-res">' + o.base + ' <b>' + paPc(P.mB / 100) + "</b> → " + o.real + " <b>" + paPc(P.mR / 100) + '</b> = <span class="' + (dm < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(dm) + "</span></p>" +
+      (P.CR != null ? '<p class="pa-ponte-res">Custo total ' + o.real + " <b>" + paRs(Math.abs(P.CR)) + "</b> × " + o.baseTxt + " <b>" + paRs(Math.abs(P.CB)) + '</b> = ' + paSpDir(P.CR - P.CB, false) + (Math.round(P.CR - P.CB) === 0 ? "" : " do " + o.baseTxt) +
+        (splitCusto(P) ? " <small>(" + MES[P.sp.m] + " " + paSpDir(splitCusto(P)[0], false) + "; " + restoNome(P.sp.m) + " " + (Math.round(splitCusto(P)[1]) === 0 ? "sem revisão" : paSpDir(splitCusto(P)[1], false)) + ")</small>" : "") +
+        ' · resultado <span class="' + paNeg(paRs(P.TR)) + '">' + paRs(P.TR) + '</span> × <span class="' + paNeg(paRs(P.TB)) + '">' + paRs(P.TB) + "</span></p>" : "") +
       '<p class="pa-nota">Faturamento ' + paRs(P.FR) + " × " + o.baseTxt + " " + paRs(P.FB) + " (" + (dF >= 0 ? "+" : "−") + paPc(Math.abs(dF / P.FB)) +
       (splitFat(P) ? ": " + MES[P.sp.m] + " " + paSpDir(splitFat(P)[0], true) + "; " + restoNome(P.sp.m) + " " + (Math.round(splitFat(P)[1]) === 0 ? "sem revisão" : paSpDir(splitFat(P)[1], true)) : "") +
       ")." + (P.sp ? " <b>Ano</b> = diferença de " + MES[P.sp.m] + " + revisão de " + restoNome(P.sp.m) + " (FCST novo × FCST anterior nesses meses); sem revisão, a diferença do ano é a mesma de " + MES[P.sp.m] + "." : "") + " <b>Pontos de margem</b> = peso do custo no faturamento do " + o.baseTxt + " menos o peso no " + o.real + ": (+) o grupo aumentou a margem, (−) reduziu. <b>R$</b> = custo " + o.real + " menos o custo do " + o.baseTxt + ", conta a conta" + (o.simples ? " (o mesmo valor da página COMPARATIVO)" : "") + "; onde aparece \"corrigido pelo faturamento\", o custo do " + o.baseTxt + " foi ajustado ao faturamento " + o.real + ".</p>" +
@@ -3383,7 +3439,8 @@
       (linhas.length ? paLista(linhas, ["Grupo de custo", "Pontos de margem", "Principais contas"]) : '<p class="pa-nota">Nenhum grupo moveu a margem em 0,05 p.p. ou mais.</p>') + "</div>";
   }
   function paPonte(d) {
-    var X = d.pauta; if (!X) return "";
+    var X0 = d.pauta; if (!X0) return "";
+    var X = Object.assign({}, X0, { ponteMes: X0.ponteMes && !X0.ponteMes.vazio ? comValores(X0.ponteMes, X0.kMes, null) : X0.ponteMes, ponteAnoFc: X0.ponteAnoFc && !X0.ponteAnoFc.vazio ? comValores(X0.ponteAnoFc, X0.kAno, X0.kMes) : X0.ponteAnoFc });
     if (!X.ponteMes && !X.ponteAno) return X.ponte ? '<div class="pa-alerta">A explicação da margem por grupo de custo agora é do mês (× FCST anterior) e do ano (× executivo): gere o book desta OS de novo para aparecer.</div>' : "";
     var m = MES[d.mes], h = "";
     var vz = X.ponteMes && X.ponteMes.vazio;
