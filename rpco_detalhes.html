@@ -28,10 +28,13 @@ td:last-child,th:last-child{border-right:none}
 th{border-bottom:1px solid var(--line)}
 td.red{}   /* acima da meta: sem fundo nem cor propria; vermelho so o negativo (td.n) */
 /* 03/12 (usuario): perda e sempre negativa -> linhas de perda em vermelho mesmo com valor positivo;
-   % de perda acima da referencia (4%) em vermelho e negrito, ate 4% vermelho sem negrito */
-tr.perda td:not(:first-child),tr.g1 td:not(:first-child),tr.g2 td:not(:first-child){color:var(--neg)}
+   % de perda acima da referencia (4%) em vermelho e negrito, ate 4% vermelho sem negrito.
+   07/12/2026: vermelho só para negativo; aviso no fundo -> a linha de perda ganha fundo claro e o numero
+   fica na cor normal; % acima da referencia (td.fora) em negrito com fundo de alerta mais forte */
+tr.perda td,tr.g1 td,tr.g2 td,tr.nwr.perda td{background:#FDEEEE}
 tr.perda td.z{color:#9aa4b2}
 td.fora{font-weight:800}
+tr.perda td.fora{background:#F9D7D7}
 tr.nwr td{background:#fff}
 /* 01/12: DIFERENCA PR - RECEITA IDEAL no mesmo peso das demais linhas (usuario) */
 td.ok{color:var(--ok);font-weight:700}

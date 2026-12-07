@@ -23,7 +23,9 @@ html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:13px/1.25 "
 .c small{display:block;font-size:8.5px;font-weight:700;color:var(--ink);line-height:11px;height:22px;overflow:hidden;letter-spacing:-.15px}
 .c b{display:block;font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums}
 .c em{display:block;font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.f-ref{color:var(--ref)}.f-con{color:var(--con)}.f-rec{color:var(--rec)}.f-cri{color:var(--cri)}.f-sem{color:var(--sem)}
+/* 07/12/2026: vermelho só para negativo; aviso no fundo (a faixa vira fundo claro, o número fica na cor normal) */
+.f-ref,.f-con,.f-rec,.f-cri{color:var(--ink)}.f-ref{background:#E9F7F3}.f-con{background:#EAF1FB}.f-rec{background:#FFF4D6}.f-cri{background:#FDEEEE}.f-sem{color:var(--sem)}
+b.f-ref,b.f-con,b.f-rec,b.f-cri{display:inline-block;vertical-align:top;padding:0 8px;border-radius:6px}i.f-ref,i.f-con,i.f-rec,i.f-cri{border-radius:4px}
 .msg{display:grid;place-items:center;color:var(--muted);font-size:12px;padding:8px;text-align:center}
 </style>
 </head>

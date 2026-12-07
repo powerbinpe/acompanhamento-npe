@@ -692,8 +692,9 @@ function htmlLinhasPainelRH(id, m, cor) {
   if (!ls.length) return "";
   return '<div style="border: 2px solid ' + (cor || "#0f2b5c") + '; border-radius: 8px; overflow: hidden; margin-top: 6px;"><table style="width: 100%; border-collapse: collapse; background: #ffffff; table-layout: fixed;"><tbody>' +
     ls.map(function (l, i) {
+      // 07/12/2026: vermelho só para negativo; aviso no fundo (número na cor normal, faixa no fundo da célula)
       return '<tr style="background:' + (i % 2 ? "#f8fafc" : "#ffffff") + ';"><td style="padding: 7px 10px; font-size: 0.8rem; color: #475569; font-weight: 700;">' + l.label +
-        '</td><td style="padding: 7px 10px; font-size: 0.92rem; font-weight: 800; text-align: right; width: 34%; color:' + (l.ruim === true ? "#b91c1c" : l.ruim === false ? "#15803d" : "#0f2b5c") + ';">' + l.val + "</td></tr>";
+        '</td><td style="padding: 7px 10px; font-size: 0.92rem; font-weight: 800; text-align: right; width: 34%; color:#0f2b5c;' + (l.ruim === true ? " background:#FDEEEE;" : l.ruim === false ? " background:#E9F7F3;" : "") + '">' + l.val + "</td></tr>";
     }).join("") + '</tbody></table><div style="font-size: 0.7rem; color: #64748b; padding: 4px 10px 6px;">N\u00famero do painel RH. A ader\u00eancia continua sendo a marca\u00e7\u00e3o do M\u00e1ster.</div></div>';
 }
 
@@ -2554,7 +2555,7 @@ function hydrateFromPowerBI() {
     function getLineColor(topic, line, rawVal) {
       if (!rawVal || rawVal === "-" || rawVal === "0" || rawVal === "R$ 0" || rawVal === "0 casos" || rawVal === "0h" || rawVal === "0 pax") {
         if (topic.id === 6 || topic.id === 8 || topic.id === 15 || topic.id === 16) {
-          return "#15803d"; // Zero losses/indemnities/accidents is GOOD (Green)
+          return fxFundo("#15803d"); // Zero losses/indemnities/accidents is GOOD (Green) -- 07/12/2026: no fundo
         }
         return "#0f172a";
       }
@@ -2575,7 +2576,7 @@ function hydrateFromPowerBI() {
           var numVal = parseFloat(s.replace("%", "").replace(",", ".").replace("+", ""));
           if (!isNaN(numVal)) {
             var fxA = faixaAssertiv(numVal);
-            return fxA === "META" ? "#15803d" : (fxA === "TOL" ? "#b45309" : "#b91c1c");
+            return fxFundo(fxA === "META" ? "#15803d" : (fxA === "TOL" ? "#b45309" : "#b91c1c"));   // 07/12/2026: faixa no fundo
           }
         }
         if (label.indexOf("assertividade calculada") !== -1 || label.indexOf("status") !== -1) {
@@ -2584,14 +2585,14 @@ function hydrateFromPowerBI() {
         if (label.indexOf("assertividade acumulada") !== -1) {
           var numAcum = parseFloat(s.replace("%", "").replace(",", ".").replace("+", ""));
           if (!isNaN(numAcum)) {
-            return (numAcum >= (_tol("MIN_ASSERTIV_ACUM", 0.80) * 100)) ? "#15803d" : "#b91c1c";
+            return fxFundo((numAcum >= (_tol("MIN_ASSERTIV_ACUM", 0.80) * 100)) ? "#15803d" : "#b91c1c");
           }
         }
       }
 
       // Indicators where HIGHER is BAD (Perda, Indenização, SAF, CAF)
       if (topic.id === 6 || topic.id === 8 || topic.id === 15 || topic.id === 16) {
-        return "#b91c1c"; // Any loss/incident > 0 is RED
+        return fxFundo("#b91c1c"); // Any loss/incident > 0 -- 07/12/2026: vermelho só para negativo; aviso no fundo
       }
 
       // Satisfação do Cliente (Compare to reference/meta -- maior é melhor)
@@ -2601,7 +2602,7 @@ function hydrateFromPowerBI() {
         var metaLine17 = (topic.lines || []).find(function(l) { return /referência|meta/i.test(l.label || ""); });
         var metaValColor = metaLine17 ? parseFloat(String(metaLine17.val).replace("%", "").replace(",", ".")) : NaN;
         if (!isNaN(satValColor) && !isNaN(metaValColor)) {
-          return (satValColor >= metaValColor) ? "#15803d" : "#b91c1c";
+          return fxFundo((satValColor >= metaValColor) ? "#15803d" : "#b91c1c");
         }
       }
 
@@ -2615,7 +2616,7 @@ function hydrateFromPowerBI() {
           _mAbsV = contract.absenteismoMetaPct * 100;
         }
         if (!isNaN(absVal) && !isNaN(_mAbsV)) {
-          return (absVal <= _mAbsV) ? "#15803d" : "#b91c1c";
+          return fxFundo((absVal <= _mAbsV) ? "#15803d" : "#b91c1c");
         }
       }
       if (topic.id === 12) {
@@ -2627,7 +2628,7 @@ function hydrateFromPowerBI() {
           _mTurnV = contract.turnoverMetaPct * 100;
         }
         if (!isNaN(turnVal) && !isNaN(_mTurnV)) {
-          return (turnVal <= _mTurnV) ? "#15803d" : "#b91c1c";
+          return fxFundo((turnVal <= _mTurnV) ? "#15803d" : "#b91c1c");
         }
       }
 
@@ -2781,7 +2782,7 @@ function hydrateFromPowerBI() {
 
         var assColor = (finalAss.indexOf("Não") !== -1 || finalAss.indexOf("nao") !== -1) ? "#b91c1c" : "#15803d";
         if (finalAss === autoAss && fxAss === "TOL") assColor = "#b45309";
-        var difMargemColor = fxAss === "META" ? "#15803d" : (fxAss === "TOL" ? "#b45309" : "#b91c1c");
+        var difMargemColor = fxFundo(fxAss === "META" ? "#15803d" : (fxAss === "TOL" ? "#b45309" : "#b91c1c"));   // 07/12/2026: vermelho só para negativo; aviso no fundo
 
         var resFcstProjVal = (mh.resMesAntV !== undefined && mh.resMesAntV !== null) ? fmtMo(mh.resMesAntV) : (mh.fatMesAntV !== null ? fmtMo(0) : "-");
         var resRealMesVal = (mh.resMesAtualV !== undefined && mh.resMesAtualV !== null) ? fmtMo(mh.resMesAtualV) : "-";
@@ -2825,14 +2826,14 @@ function hydrateFromPowerBI() {
         if (!mh || mh.absenteismoPct === null) return semDados();
         var absOk = (mh.absenteismoMetaPct !== null) ? (mh.absenteismoPct <= mh.absenteismoMetaPct) : null;
         lines = [
-          { label: "Taxa Absenteísmo Mês (%)", val: fmtPct(mh.absenteismoPct), color: absOk === null ? "#0f172a" : (absOk ? "#15803d" : "#b91c1c") },
+          { label: "Taxa Absenteísmo Mês (%)", val: fmtPct(mh.absenteismoPct), color: absOk === null ? "#0f172a" : fxFundo(absOk ? "#15803d" : "#b91c1c") },   // 07/12/2026: aviso no fundo
           { label: "Referência", val: mh.absenteismoMetaPct === null ? "-" : fmtPct(mh.absenteismoMetaPct), color: "#0f172a" }
         ];
       } else if (topic.id === 12) { // Turnover
         if (!mh || mh.turnoverPct === null) return semDados();
         var turnOk = (mh.turnoverMetaPct !== null) ? (mh.turnoverPct <= mh.turnoverMetaPct) : null;
         lines = [
-          { label: "Taxa TurnOver Mês (%)", val: fmtPct(mh.turnoverPct), color: turnOk === null ? "#0f172a" : (turnOk ? "#15803d" : "#b91c1c") },
+          { label: "Taxa TurnOver Mês (%)", val: fmtPct(mh.turnoverPct), color: turnOk === null ? "#0f172a" : fxFundo(turnOk ? "#15803d" : "#b91c1c") },   // 07/12/2026: aviso no fundo
           { label: "Referência", val: mh.turnoverMetaPct === null ? "-" : fmtPct(mh.turnoverMetaPct), color: "#0f172a" }
         ];
       } else if (topic.id === 15) { // SAF
@@ -2882,7 +2883,7 @@ function hydrateFromPowerBI() {
         var rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
         tblHTML += '<tr style="background-color:' + rowBg + '; border-bottom:1px solid #e2e8f0;">' +
           '<td style="padding:4px 7px; font-size:0.73rem; line-height:1.25; color:#334155; font-weight:700; width:64%;">' + l.label + ':</td>' +
-          '<td style="padding:4px 8px; font-size:0.79rem; color:' + valColor + '; font-weight:800; text-align:right; width:36%; white-space:nowrap;">' + rawVal + '</td>' +
+          '<td style="padding:4px 8px; font-size:0.79rem; ' + cssValorLinha(valColor) + ' font-weight:800; text-align:right; width:36%; white-space:nowrap;">' + rawVal + '</td>' +
           '</tr>';
       });
 
@@ -3474,7 +3475,7 @@ function hydrateFromPowerBI() {
             var rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
             linesHTML += '<tr style="background-color: ' + rowBg + '; border-bottom: 1.5px solid #cbd5e1;">' +
               '<td style="padding: 7px 10px; font-size: 0.92rem; color: #334155; font-weight: 700; width: 56%;">' + l.label + ':</td>' +
-              '<td style="padding: 7px 12px; font-size: 1.05rem; color: ' + valColor + '; font-weight: 800; text-align: right; width: 44%; white-space: nowrap;">' + rawVal + '</td>' +
+              '<td style="padding: 7px 12px; font-size: 1.05rem; ' + cssValorLinha(valColor) + ' font-weight: 800; text-align: right; width: 44%; white-space: nowrap;">' + rawVal + '</td>' +
               '</tr>';
           });
 
@@ -3662,10 +3663,11 @@ function hydrateFromPowerBI() {
           // todo mês é avaliado. Nos numéricos o denominador ignora PENDENTE, então marcar
           // um único mês como Aderente mostraria "100%" -- leitura enganosa.
           var qualAccumPct = computeQualAccumPct(activeOS, qualKey, monthNum);
+          // 07/12/2026: vermelho só para negativo; aviso no fundo (vale também para Pontualidade e Preenchimento Acum.)
           if (QUALITATIVE_TOPIC_IDS.indexOf("t" + topic.id) !== -1)
           extraValueBlockHTML += '<div style="margin-top:10px; background:#f8fafc; padding:8px 14px; border-radius:8px; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:space-between;">' +
             '<span style="font-weight:800; color:#0f2b5c; font-size:0.88rem;">Aderência Acum. Ano</span>' +
-            '<span style="font-weight:800; font-size:0.95rem; color:' + (qualAccumPct === null ? '#64748b' : (qualAccumPct >= 0.8 ? '#15803d' : '#b91c1c')) + ';">' + (qualAccumPct === null ? '-' : (qualAccumPct * 100).toFixed(0) + '%') + '</span>' +
+            '<span style="font-weight:800; font-size:0.95rem; ' + (qualAccumPct === null ? 'color:#64748b;' : 'color:#0f172a; padding:0 6px; border-radius:6px; background:' + (qualAccumPct >= 0.8 ? '#E9F7F3' : '#FDEEEE') + ';') + '">' + (qualAccumPct === null ? '-' : (qualAccumPct * 100).toFixed(0) + '%') + '</span>' +
           '</div>';
         }
 
@@ -3713,7 +3715,7 @@ function hydrateFromPowerBI() {
           var prazoAccumPct = computePrazoAccumPct(activeOS, monthNum);
           extraValueBlockHTML += '<div style="margin-top:10px; background:#f8fafc; padding:8px 14px; border-radius:8px; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:space-between;">' +
             '<span style="font-weight:800; color:#0f2b5c; font-size:0.88rem;">Pontualidade Acum. Ano</span>' +
-            '<span style="font-weight:800; font-size:0.95rem; color:' + (prazoAccumPct === null ? '#64748b' : (prazoAccumPct >= 0.8 ? '#15803d' : '#b91c1c')) + ';">' + (prazoAccumPct === null ? '-' : (prazoAccumPct * 100).toFixed(0) + '%') + '</span>' +
+            '<span style="font-weight:800; font-size:0.95rem; ' + (prazoAccumPct === null ? 'color:#64748b;' : 'color:#0f172a; padding:0 6px; border-radius:6px; background:' + (prazoAccumPct >= 0.8 ? '#E9F7F3' : '#FDEEEE') + ';') + '">' + (prazoAccumPct === null ? '-' : (prazoAccumPct * 100).toFixed(0) + '%') + '</span>' +
           '</div>';
         }
 
@@ -3735,7 +3737,7 @@ function hydrateFromPowerBI() {
           var preenchAccumPct = computePreenchimentoAccumPct(activeOS, monthNum);
           extraValueBlockHTML += '<div style="margin-top:10px; background:#f8fafc; padding:8px 14px; border-radius:8px; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:space-between;">' +
             '<span style="font-weight:800; color:#0f2b5c; font-size:0.88rem;">Preenchimento Acum. Ano</span>' +
-            '<span style="font-weight:800; font-size:0.95rem; color:' + (preenchAccumPct === null ? '#64748b' : (preenchAccumPct >= 0.8 ? '#15803d' : '#b91c1c')) + ';">' + (preenchAccumPct === null ? '-' : (preenchAccumPct * 100).toFixed(0) + '%') + '</span>' +
+            '<span style="font-weight:800; font-size:0.95rem; ' + (preenchAccumPct === null ? 'color:#64748b;' : 'color:#0f172a; padding:0 6px; border-radius:6px; background:' + (preenchAccumPct >= 0.8 ? '#E9F7F3' : '#FDEEEE') + ';') + '">' + (preenchAccumPct === null ? '-' : (preenchAccumPct * 100).toFixed(0) + '%') + '</span>' +
           '</div>' + adesaoBlocoAba1(activeOS, monthNum);
         }
 
@@ -3822,10 +3824,11 @@ function hydrateFromPowerBI() {
               var satNum = parseFloat(String(sat).replace("%", "").replace(",", "."));
               var metaNum = parseFloat(String(meta).replace("%", "").replace(",", "."));
               var okAno = (!isNaN(satNum) && !isNaN(metaNum)) ? (satNum >= metaNum) : null;
-              var corAno = okAno === null ? "#334155" : (okAno ? "#15803d" : "#b91c1c");
+              // 07/12/2026: vermelho só para negativo; aviso no fundo (corAno agora é o estilo inteiro da célula)
+              var corAno = okAno === null ? "color:#334155;" : "color:#0f172a; background:" + (okAno ? "#E9F7F3" : "#FDEEEE") + ";";
               var satMetricsHTML = '<div style="border:1.5px solid #0f2b5c; border-radius:6px; overflow:hidden; background:#ffffff;">' +
                 '<table style="width:100%; border-collapse:collapse; font-size:0.80rem; table-layout:fixed;"><tbody>' +
-                '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px 7px; font-size:0.73rem; color:#334155; font-weight:700; width:64%;">Satisfação do Cliente:</td><td style="padding:4px 8px; font-size:0.79rem; color:' + corAno + '; font-weight:800; text-align:right; width:36%;">' + sat + '</td></tr>' +
+                '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px 7px; font-size:0.73rem; color:#334155; font-weight:700; width:64%;">Satisfação do Cliente:</td><td style="padding:4px 8px; font-size:0.79rem; ' + corAno + ' font-weight:800; text-align:right; width:36%;">' + sat + '</td></tr>' +
                 '<tr style="background:#f8fafc;"><td style="padding:4px 7px; font-size:0.73rem; color:#334155; font-weight:700;">Referência:</td><td style="padding:4px 8px; font-size:0.79rem; color:#0f172a; font-weight:800; text-align:right;">' + meta + '</td></tr>' +
                 '</tbody></table></div>';
               tHtml += '<div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:11px 14px; display:grid; grid-template-columns:300px 1.5fr 1fr; gap:14px; align-items:start; margin-bottom:8px;">' +
@@ -3941,8 +3944,10 @@ function hydrateFromPowerBI() {
     // Texto da faixa a partir da meta cadastrada -- antes os numeros estavam escritos a
     // mao na legenda e desencontravam da classificacao assim que a meta mudava.
     // Toda pastilha passa por aqui: quem nao define cor propria usa a clara de sempre.
+    // 07/12/2026: vermelho só para negativo; aviso no fundo -- no Crítico a pastilha fica com fundo vermelho
+    // claro (bg) e texto escuro; a nota é positiva e não pode sair em letra vermelha.
     function corPastilha(tier) {
-      return { fundo: tier.chipBg || tier.bg, texto: tier.chipText || tier.dark,
+      return { fundo: tier.chipBg || tier.bg, texto: tier.chipText || (tier.key === "CRITICO" ? "#1E293B" : tier.dark),
                borda: tier.chipBg ? tier.chipBg : tier.border };
     }
 
@@ -4519,7 +4524,7 @@ function hydrateFromPowerBI() {
               '<div style="height:' + BAR_MAX_H + 'px; display:flex; align-items:flex-end; justify-content:center; background:linear-gradient(180deg,#f8fafc,#eef2f7); border-radius:5px 5px 0 0;">' +
                 '<div style="width:92%; height:' + alturaPx + 'px; background:' + tier.main + '; border-radius:5px 5px 0 0; box-shadow:inset 0 -2px 0 rgba(0,0,0,0.08);"></div>' +
               '</div>' +
-              '<div style="font-size:1.29rem; font-weight:900; color:' + tier.dark + '; margin-top:4px;">' + valorTopo + '</div>' + rotulo +
+              '<div style="margin-top:4px;"><span style="display:inline-block; font-size:1.29rem; font-weight:900; color:#0f172a; background:' + tier.bg + '; border-radius:6px; padding:0 4px;">' + valorTopo + '</span></div>' + rotulo +   // 07/12/2026: vermelho só para negativo; faixa no fundo do número
             '</div>';
         });
 
@@ -4597,7 +4602,7 @@ function hydrateFromPowerBI() {
           } else {
             var tier = scoreTier(t.pctAvg);
             var pillBg = t.okCount === t.totalCount ? '#dcfce7' : (t.okCount === 0 ? '#fee2e2' : '#fef9c3');
-            var pillFg = t.okCount === t.totalCount ? '#15803d' : (t.okCount === 0 ? '#b91c1c' : '#b45309');
+            var pillFg = t.okCount === t.totalCount ? '#15803d' : (t.okCount === 0 ? '#1E293B' : '#b45309');   // 07/12/2026: vermelho só para negativo; aviso no fundo (pillBg)
             body =
               '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">' +
                 '<div style="flex:1; height:34px; background:' + corPastilha(tier).fundo + '; border:1.5px solid ' + corPastilha(tier).borda + '; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;" title="Classifica\u00e7\u00e3o: ' + tier.label + ' \u2014 ' + tier.desc + '">' +
@@ -4948,7 +4953,9 @@ function hydrateFromPowerBI() {
       var fatSub =
         (fatDifRaw === "-" ? "Sem meta cadastrada" :
           (fatIsUp ? "▲ " : "▼ ") + "R$ " + fatDifRaw + " (" + fatPctRaw + ") vs Meta");
-      var fatSubColor = (fatDifRaw === "-" ? "#64748b" : (fatIsUp ? "#15803d" : "#b91c1c"));
+      // 07/12/2026: vermelho só para negativo -- a linha "▼ ..." fica na cor normal; o valor negativo dela
+      // (R$ -X, R$ (X), -Y%) é pintado de vermelho pelo negativo_vermelho.js
+      var fatSubColor = (fatDifRaw === "-" ? "#64748b" : (fatIsUp ? "#15803d" : "#334155"));
 
       var resDifRaw = currentParams.get("ResDifAno") || "-";
       var resIsUp = resDifRaw.indexOf("-") === -1 && resDifRaw.indexOf("(") === -1 && resDifRaw !== "-";
@@ -4956,7 +4963,7 @@ function hydrateFromPowerBI() {
       var resSub =
         (resDifRaw === "-" ? "Sem meta cadastrada" :
           (resIsUp ? "▲ " : "▼ ") + "R$ " + resDifRaw + " vs Meta (Margem " + (currentParams.get("MargReal") || "-") + ")");
-      var resSubColor = (resDifRaw === "-" ? "#64748b" : (resIsUp ? "#15803d" : "#b91c1c"));
+      var resSubColor = (resDifRaw === "-" ? "#64748b" : (resIsUp ? "#15803d" : "#334155"));
 
       var efVal = currentParams.get("EfetivoReal") || "-";
       var efSub = "Orçado: " + (currentParams.get("EfetivoPR") || "-");
@@ -5158,11 +5165,12 @@ function hydrateFromPowerBI() {
             (quote ? '<div style="font-size:0.76rem; color:#57534e; margin-top:3px;">💬 "' + quote + '"</div>' : '') +
           '</div>';
         }).join("");
-        var safetyBadge = isSafety ? '<span style="background:#fee2e2; color:#b91c1c; font-weight:800; font-size:0.70rem; padding:3px 8px; border-radius:10px; border:1px solid #fca5a5;">🚨 SAF ' + (c.safCount || 0) + ' / CAF ' + (c.cafCount || 0) + '</span>' : '';
+        // 07/12/2026: vermelho só para negativo; aviso no fundo (contagem SAF/CAF e nota do mês com texto escuro sobre fundo claro)
+        var safetyBadge = isSafety ? '<span style="background:#fee2e2; color:#1E293B; font-weight:800; font-size:0.70rem; padding:3px 8px; border-radius:10px; border:1px solid #fca5a5;">🚨 SAF ' + (c.safCount || 0) + ' / CAF ' + (c.cafCount || 0) + '</span>' : '';
         return '<div style="background:#ffffff; border:1.5px solid #fecaca; border-left:5px solid #dc2626; border-radius:10px; padding:14px 16px; box-shadow:0 1px 4px rgba(15,43,92,0.06);">' +
           '<div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">' +
             '<span style="font-weight:800; color:#0f2b5c; font-size:0.95rem;">' + c.name + '</span>' +
-            '<div style="display:flex; gap:6px; align-items:center;">' + safetyBadge + '<span style="font-weight:800; color:#b91c1c; font-size:0.95rem;">' + sc.monthScore.toFixed(1) + ' pts</span></div>' +
+            '<div style="display:flex; gap:6px; align-items:center;">' + safetyBadge + '<span style="font-weight:800; color:#0f2b5c; background:#FDEEEE; border-radius:6px; padding:1px 8px; font-size:0.95rem;">' + sc.monthScore.toFixed(1) + ' pts</span></div>' +
           '</div>' +
           '<div style="font-size:0.76rem; color:#64748b; margin:2px 0 4px;">' + c.negocio + ' &middot; ' + c.superintendencia + ' &middot; Gestor: ' + c.gestor + '</div>' +
           (weakRows || '<div style="font-size:0.78rem; color:#64748b;">Sem tópicos críticos identificados neste mês.</div>') +
@@ -5463,7 +5471,12 @@ function hydrateFromPowerBI() {
     function tolFatMesPct() { return Math.abs(_tol("TOL_FAT_MES", -0.054)) * 100; }
     function faixaFatMes(difPct) { var a = Math.abs(difPct); return a <= META_FAT_MES_PCT + 1e-9 ? "META" : (a <= tolFatMesPct() + 1e-9 ? "TOL" : "FORA"); }
     function txtTolFatMes() { return tolFatMesPct().toFixed(2).replace(".", ","); }
-    function corFaixa(fx) { return fx === "META" ? "#15803d" : (fx === "TOL" ? "#b45309" : "#b91c1c"); }
+    // 07/12/2026: vermelho só para negativo; aviso no fundo. A faixa (meta/tolerância/fora, acima da meta) volta como
+    // "fundo:<cor>": o número fica na cor normal e a faixa pinta o fundo da célula (cssValorLinha). Negativo segue vermelho.
+    var FX_FUNDO = { "#15803d": "fundo:#E9F7F3", "#b45309": "fundo:#FFF4D6", "#b91c1c": "fundo:#FDEEEE" };
+    function fxFundo(c) { return FX_FUNDO[c] || c; }
+    function cssValorLinha(c) { c = String(c || "#0f172a"); return c.indexOf("fundo:") === 0 ? "color:#0f172a; background:" + c.slice(6) + ";" : "color:" + c + ";"; }
+    function corFaixa(fx) { return fxFundo(fx === "META" ? "#15803d" : (fx === "TOL" ? "#b45309" : "#b91c1c")); }
     function txtTolAssertiv() { return tolAssertivPP().toFixed(2).replace(".", ","); }
     function _metaGeral() {
       var v = META.desemp ? parseFloat(META.desemp.META_GERAL) : NaN;
@@ -6324,9 +6337,13 @@ function hydrateFromPowerBI() {
     }
 
     function tab5Cartao(rotulo, valor, cor, fundo) {
+      // 07/12/2026: vermelho só para negativo; aviso no fundo -- cartão de alerta (cor vermelha) mantém a borda,
+      // ganha fundo vermelho claro e o número fica na cor normal
+      var alerta = cor === "#b91c1c", corNum = alerta ? "#0f2b5c" : cor;
+      if (alerta) fundo = "#FDEEEE";
       return '<div style="flex:1; min-width:160px; background:' + fundo + '; border:1.5px solid ' + cor +
              '33; border-radius:12px; padding:16px 18px; box-shadow:0 1px 4px rgba(0,0,0,0.04);">' +
-        '<div style="font-size:2.2rem; font-weight:900; color:' + cor + '; line-height:1;">' + valor + '</div>' +
+        '<div style="font-size:2.2rem; font-weight:900; color:' + corNum + '; line-height:1;">' + valor + '</div>' +
         '<div style="font-size:0.88rem; color:#475569; font-weight:800; text-transform:uppercase; margin-top:8px; letter-spacing:0.3px;">' + rotulo + '</div>' +
       '</div>';
     }
@@ -6480,7 +6497,7 @@ function hydrateFromPowerBI() {
         if (!valPorOS || !meses.length) return "";
         var v = valPorOS[codigo] || {};
         var n = meses.filter(function(mm) { return v[mm]; }).length;
-        var cor = n === 0 ? "#b91c1c" : (n === meses.length ? "#15803d" : "#b45309");
+        var cor = n === 0 ? "#1E293B" : (n === meses.length ? "#15803d" : "#b45309");   // 07/12/2026: vermelho só para negativo; aviso no fundo (bg)
         var bg = n === 0 ? "#fee2e2" : (n === meses.length ? "#dcfce7" : "#fef3c7");
         return '<span title="Meses com os 23 indicadores validados -- s\u00f3 estes entram na nota" style="display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:0.78rem; font-weight:800; background:' + bg + '; color:' + cor + ';">' +
           n + ' de ' + meses.length + ' validados</span>';
@@ -9353,9 +9370,11 @@ function hydrateFromPowerBI() {
         var pend = linhas.filter(function(l) { return l.estado === "pendente"; }).length;
         var parc = total - prontas - pend;
         function cartao(rot, val, cor) {
-          return '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 12px; min-width:130px;">' +
+          // 07/12/2026: vermelho só para negativo; aviso no fundo (cartão de pendência: fundo e borda vermelhos claros, número na cor normal)
+          var al = cor === "#991b1b";
+          return '<div style="background:' + (al ? "#FDEEEE" : "#f8fafc") + '; border:1px solid ' + (al ? "#F3B4B4" : "#e2e8f0") + '; border-radius:8px; padding:6px 12px; min-width:130px;">' +
             '<div style="font-size:0.74rem; color:#64748b; font-weight:700;">' + rot + '</div>' +
-            '<div style="font-size:1.25rem; font-weight:800; color:' + cor + ';">' + val + '</div></div>';
+            '<div style="font-size:1.25rem; font-weight:800; color:' + (al ? "#0f2b5c" : cor) + ';">' + val + '</div></div>';
         }
         fundo.querySelector("[data-k]").innerHTML =
           cartao("OSs elegíveis", total, "#0f2b5c") + cartao("Prontas", prontas, "#166534") +
@@ -10982,6 +11001,8 @@ function hydrateFromPowerBI() {
     function elegEsc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function elegPct(v) { return v === null || v === undefined ? "—" : (Math.round(v * 1000) / 10).toFixed(1).replace(".", ",") + "%"; }
     function elegCorPct(v) { return v === null ? "#64748b" : (v >= 0.9 ? "#15803d" : (v >= 0.7 ? "#0369a1" : (v >= 0.5 ? "#b45309" : "#b91c1c"))); }
+    // 07/12/2026: vermelho só para negativo; aviso no fundo (adesão abaixo de 50%: número na cor normal, fundo claro)
+    function elegCssPct(v) { var c = elegCorPct(v); return c === "#b91c1c" ? "color:#0f172a; background:#FDEEEE; border-radius:6px; padding:0 6px;" : "color:" + c + ";"; }
     var ELEG_MES_ABREV = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
     function elegRotuloAM(am) { am = parseInt(am, 10); return am ? ELEG_MES_ABREV[(am % 100) - 1] + "/" + String(Math.floor(am / 100)).slice(2) : ""; }
     // Chave da adesao: o bloco do app (mesmo cadastro do modelo); sem bloco, a ancora do modelo.
@@ -11051,7 +11072,7 @@ function hydrateFromPowerBI() {
       return '<div style="margin-top:8px; background:#f8fafc; padding:8px 14px; border-radius:8px; border:1.5px solid #cbd5e1;">' +
         '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
           '<span style="font-weight:800; color:#0f2b5c; font-size:0.88rem;">Adesão ao Acompanhamento (jan–' + ELEG_MES_ABREV[ate - 1].toLowerCase() + ')</span>' +
-          '<span style="font-weight:800; font-size:0.95rem; color:' + elegCorPct(ad.pct) + ';">' + elegPct(ad.pct) + '</span>' +
+          '<span style="font-weight:800; font-size:0.95rem; ' + elegCssPct(ad.pct) + '">' + elegPct(ad.pct) + '</span>' +
         '</div>' +
         '<div style="font-size:0.76rem; color:#475569; margin-top:3px;">Participou em ' + ad.part + ' de ' + ad.tot + ' meses elegíveis' +
           (ad.faltou.length ? ' · sem nenhuma justificativa em ' + ad.faltou.join(", ") : '') + '</div>' +
@@ -11084,11 +11105,11 @@ function hydrateFromPowerBI() {
       h += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">' + ad.meses.map(function (x) {
         return '<div title="' + x.part + ' de ' + x.eleg + ' OSs elegíveis participaram" style="flex:1; min-width:74px; background:#fff; border:1.5px solid #e2e8f0; border-radius:8px; padding:5px 6px; text-align:center;">' +
           '<div style="font-size:0.70rem; font-weight:800; color:#64748b;">' + ELEG_MES_ABREV[x.mes - 1] + '</div>' +
-          '<div style="font-size:0.95rem; font-weight:900; color:' + elegCorPct(x.pct) + ';">' + elegPct(x.pct) + '</div>' +
+          '<div style="font-size:0.95rem; font-weight:900; ' + elegCssPct(x.pct) + '">' + elegPct(x.pct) + '</div>' +
           '<div style="font-size:0.68rem; color:#94a3b8;">' + x.part + '/' + x.eleg + '</div></div>';
       }).join("") + '</div>';
       h += '<div style="margin-bottom:22px;">' +
-        '<button type="button" onclick="TAB5_ADESAO_ABERTO=!TAB5_ADESAO_ABERTO; renderTab5();" style="background:none; border:none; padding:0; color:#b91c1c; font-weight:800; font-size:0.86rem; cursor:pointer;">' +
+        '<button type="button" onclick="TAB5_ADESAO_ABERTO=!TAB5_ADESAO_ABERTO; renderTab5();" style="background:none; border:none; padding:0; color:#0f2b5c; font-weight:800; font-size:0.86rem; cursor:pointer;">' +   // 07/12/2026: contagem fora do vermelho
           (TAB5_ADESAO_ABERTO ? "▾" : "▸") + ' Não participaram em ' + rotMes + ' (' + ult.nao.length + ')</button>' +
         (TAB5_ADESAO_ABERTO ? '<div style="margin-top:8px; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:4px 14px;">' +
           ult.nao.map(function (x) { return '<div style="font-size:0.82rem; color:#334155; padding:3px 0; border-bottom:1px solid #f1f5f9;">' + elegEsc(x.desc || x.chave) + '</div>'; }).join("") + '</div>' : '') +
@@ -12652,7 +12673,7 @@ function hydrateFromPowerBI() {
   
     </script>
   <script src="resumo_rpco.js?v=2026-12-07_0900"></script>
-  <script src="book.js?v=2026-12-07_1200"></script>
+  <script src="book.js?v=2026-12-07_1500"></script>
 <script src="negativo_vermelho.js?v=2026-12-07"></script>
 </body>
 </html>

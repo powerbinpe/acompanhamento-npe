@@ -395,7 +395,8 @@ function kpis(itens) {
            ["ADESÃO", eleg ? ades + "%" : "—", "preencheram ÷ elegíveis no mês", "#1F6FD1"],
            ["NÃO ELEGÍVEIS", c.nao, "marcadas pelo Master (com motivo)", "#7C5CFC"]];
   document.getElementById("kpis").innerHTML = k.map(function (x) {
-    return "<div class='card kb' style='border-left-color:" + x[3] + "'><div class='kl'>" + x[0] + "</div><div class='kv' style='color:" + x[3] + "'>" + x[1] + "</div><div class='ks'>" + x[2] + "</div></div>";
+    var al = x[3] === "#E5484D";   // 07/12/2026: vermelho só para negativo; aviso no fundo (contagem vermelha: número na cor normal, cartão com fundo claro)
+    return "<div class='card kb' style='border-left-color:" + x[3] + (al ? ";background:#FDEEEE" : "") + "'><div class='kl'>" + x[0] + "</div><div class='kv' style='color:" + (al ? "#14204A" : x[3]) + "'>" + x[1] + "</div><div class='ks'>" + x[2] + "</div></div>";
   }).join("");
 }
 function mudar(i, campo, v) { linhas[i][campo] = v; if (campo === "nao" && !v) linhas[i].motivo = ""; linhas[i].sujo = true; render(); }

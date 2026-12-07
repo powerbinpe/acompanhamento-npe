@@ -676,8 +676,9 @@
     if (q === "idc") return v <= 1.0001 ? "ok" : (v >= 1.11 ? "bad" : "am");
     return v >= 0.99 ? "ok" : (v >= 0.8 ? "am" : "bad");   // IDR e IDMB
   }
-  var IDX_HEX = { ok: "#6CB36F", am: "#F39C12", bad: "#C0392B", na: "#64748B" };
-  function idxVal(q, x) { return '<b style="color:' + IDX_HEX[idxCor(q, x[q])] + ';font-weight:700;white-space:nowrap">' + idxN(x, q) + "</b>"; }
+  // 07/12/2026: vermelho só para negativo; aviso no fundo (a faixa vira selo de fundo claro, o número fica na cor normal)
+  var IDX_HEX = { ok: "#E9F7F3", am: "#FFF4D6", bad: "#FDEEEE", na: "#EEF1F5" };
+  function idxVal(q, x) { return '<b style="background:' + IDX_HEX[idxCor(q, x[q])] + ';color:#1E293B;font-weight:700;white-space:nowrap;padding:0 6px;border-radius:6px">' + idxN(x, q) + "</b>"; }
   function idxN(x, q) { if (!x) return "–"; var v = x[q], b = q === "idr" ? x.idrB : q === "idmb" ? x.idmbB : v; return fmt(v, 2) + (Math.abs(b - v) > 0.005 ? " (" + fmt(b, 2) + ")" : ""); }
   function idxDist(x) { if (!x) return "–"; var d = Math.round(x.dif); return d === 0 ? "igual" : moeda(Math.abs(d)) + (d > 0 ? " acima" : " abaixo"); }
   function proxFech(mes, ano) { mes = +mes; ano = +ano; return mes >= 12 ? MESF[1] + "/" + (ano + 1) : MESF[mes + 1] + "/" + ano; }
@@ -698,7 +699,7 @@
     return T;
   }
   function idxCalc(b) { return { M: idxIC(b.mes.fr, b.mes.rr, b.mes.fp, b.mes.rp), Y: idxIC(b.ano.fr, b.ano.rr, b.ano.fp, b.ano.rp), nM: b.mes.n, nY: b.ano.n }; }
-  function idxCorTxt(k, t) { return '<b style="color:' + IDX_HEX[k] + '">' + t + "</b>"; }
+  function idxCorTxt(k, t) { return '<b style="background:' + IDX_HEX[k] + ';color:#1E293B;padding:0 6px;border-radius:6px;white-space:nowrap">' + t + "</b>"; }
   var IDX_ITENS = '<ul><li><b>IC – Índice de Contrato</b> = (IDR + 1/IDC + 4 × IDMB) ÷ 6. Meta 1,00. ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,985 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,985") + ".</li>" +
     '<li><b>IDR – Índice de desempenho Receita</b> = faturamento real ÷ faturamento da base (teto 2; entre parênteses, o valor sem o teto). ' + idxCorTxt("ok", "verde a partir de 0,99") + " · " + idxCorTxt("am", "amarelo de 0,80 a 0,99") + " · " + idxCorTxt("bad", "vermelho abaixo de 0,80") + ".</li>" +
     '<li><b>IDC – Índice de desempenho Custo</b> = custo real ÷ custo relativo (acima de 1 = custo maior que o relativo). ' + idxCorTxt("ok", "verde até 1,00") + " · " + idxCorTxt("am", "amarelo de 1,00 a 1,11") + " · " + idxCorTxt("bad", "vermelho a partir de 1,11") + ".</li>" +
@@ -3504,6 +3505,7 @@
       ds.map(function (d, i) { return paBlocoOS(d, i, mesPauta); }).join("") + reg + "</div>";
   }
   // 04/12: legenda dos indices (vale no relatorio e na pauta; PA_CSS entra no head depois do CSS do book)
+  // 07/12/2026: vermelho só para negativo; aviso no fundo (td.pa-cob e .pa-cnt com texto normal sobre fundo claro)
   var PA_CSS = "\n.idx-leg{margin-top:10px;font-size:16px;line-height:1.45;color:#24324D}.idx-leg ul{margin:4px 0 0;padding-left:20px}.idx-leg li{margin:2px 0}.idx-leg summary{cursor:pointer;color:#1F4E9A;margin-top:4px}.pa .idx-leg{font-size:16.5px;color:var(--pa-mut)}" + "\n.pa{--pa-ink:#16233F;--pa-mut:#24324D;--pa-line:#E2E7F0;--pa-bg:#F4F6FA;--pa-navy:#14204A;--pa-ok:#0B7A55;--pa-okb:#E3F4EC;--pa-bad:#B4232A;--pa-badb:#FBE7E8;--pa-na:#7A5B00;--pa-nab:#FFF4D6;color:var(--pa-ink);font-size:20.5px;line-height:1.45}" +
     ".pa-top h1{font-size:31px;margin:0 0 2px;color:var(--pa-navy)}.pa-top p{margin:0 0 8px;color:var(--pa-mut)}" +
     ".pa-idx{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.pa-idx a{flex:1 1 210px;display:grid;grid-template-columns:42px 1fr;gap:0 8px;background:#fff;border:1px solid var(--pa-line);border-radius:10px;padding:8px 10px;color:var(--pa-ink);text-decoration:none}.pa-idx small{grid-column:2;color:var(--pa-mut)}.pa-idx em{color:var(--pa-navy);font-style:normal;font-weight:700}" +
@@ -3516,12 +3518,12 @@
     ".pa-fig{margin:12px 0 0;display:block}.pa-fig figcaption{font-size:17.5px;color:var(--pa-mut)}.pa-fig svg{width:100%;height:140px;display:block}.pa-ax{stroke:#AAB4C5}.pa-bpos{fill:#2F8F6B}.pa-bneg{fill:#C2434A}.pa-mfc{stroke:#334155;stroke-width:3}.pa-mex{fill:#fff;stroke:var(--pa-navy);stroke-width:2}.pa-tx{font-size:17px;fill:var(--pa-mut)}" +
     ".pa h3{margin:16px 0 6px;font-size:18.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--pa-navy)}" +
     ".pa-ind{width:100%;border-collapse:collapse;table-layout:fixed;font-size:18.5px}.pa-ind th{text-align:left;color:var(--pa-mut);font-weight:600;border-bottom:1px solid var(--pa-line);padding:4px 6px}.pa-ind td{border-bottom:1px solid var(--pa-line);padding:5px 6px;vertical-align:middle;line-height:1.35}.pa-ind td:nth-child(2),.pa-ind td:nth-child(3){white-space:nowrap}" +
-    "col.pa-c-ind{width:17%}col.pa-c-strip{width:170px}col.pa-c-sit{width:150px}col.pa-c-val{width:27%}col.pa-c-cob{width:34%}td.pa-cob{color:var(--pa-bad);font-weight:600}td.pa-sem{color:#475569}.pa-reg{margin-top:12px}.pa-reg{table-layout:auto}.pa-reg td:not(:first-child),.pa-reg th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" +
+    "col.pa-c-ind{width:17%}col.pa-c-strip{width:170px}col.pa-c-sit{width:150px}col.pa-c-val{width:27%}col.pa-c-cob{width:34%}td.pa-cob{background:#FDEEEE;font-weight:600}td.pa-sem{color:#475569}.pa-reg{margin-top:12px}.pa-reg{table-layout:auto}.pa-reg td:not(:first-child),.pa-reg th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" +
     ".pa-strip{display:inline-flex;gap:2px;vertical-align:middle}.pa-strip i{width:14px;height:14px;border-radius:2px;background:#E2E6EE}.pa-strip i.pa-sa{background:#2F8F6B}.pa-strip i.pa-sn{background:#C2434A}.pa-strip i.pa-sv{background:#E3C766}" +
     ".pa-pill{display:inline-block;border-radius:10px;padding:0 7px;font-size:17px;font-weight:700;white-space:nowrap}.pa-ok{background:var(--pa-okb);color:var(--pa-ok)}.pa-bad{background:var(--pa-badb);color:var(--pa-bad)}.pa-na{background:var(--pa-nab);color:var(--pa-na)}.pa-x{background:#EEF1F5;color:#334155}" +
     ".pa-duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pa-box{border:1px solid var(--pa-line);border-radius:10px;padding:8px 12px;min-width:0}.pa-box.pa-larga{margin-top:12px}.pa-box h5{margin:0 0 4px;font-size:18.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--pa-navy)}.pa-esc{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.pa-esc span{background:var(--pa-bg);border:1px solid var(--pa-line);border-radius:6px;padding:2px 8px;font-size:17px;color:var(--pa-ink)}.pa-ponte-res{margin:0 0 4px;font-size:21.5px}.pa-prov{color:#7C2D12;font-weight:600}.pa-ponte-res span{font-weight:700}" +
     ".pa-std{width:100%;border-collapse:collapse;table-layout:fixed}.pa-std col.pa-cn{width:48px}.pa-std col.pa-clab{width:340px}.pa-std col.pa-c3{width:34%}.pa-std th{text-align:left;font-size:17px;color:var(--pa-mut);font-weight:600;padding:3px 6px;border-bottom:1px solid var(--pa-line)}.pa-std td{padding:6px;border-top:1px solid var(--pa-line);vertical-align:top;line-height:1.4}.pa-std td.pa-num{color:var(--pa-mut);text-align:right;padding-right:10px}.pa-std td.pa-lab{font-weight:700;color:var(--pa-navy)}" +
-    ".pa-acoes em{color:var(--pa-navy);font-style:normal;font-weight:700;text-decoration:underline}.pa-cnt{background:var(--pa-badb);color:var(--pa-bad);border-radius:10px;padding:0 7px;font-size:18px}.pa-nota{font-size:17px;color:var(--pa-mut);margin:4px 0 0}.pa-ponte .pa-std col.pa-c3{width:auto}.pa-ponte .pa-std.pa-t4 col:nth-child(3){width:190px}.pa-ppv{font-size:23px;font-weight:700}.pa-ponte td small{color:var(--pa-mut)}" +
+    ".pa-acoes em{color:var(--pa-navy);font-style:normal;font-weight:700;text-decoration:underline}.pa-cnt{background:var(--pa-badb);color:inherit;border-radius:10px;padding:0 7px;font-size:18px}.pa-nota{font-size:17px;color:var(--pa-mut);margin:4px 0 0}.pa-ponte .pa-std col.pa-c3{width:auto}.pa-ponte .pa-std.pa-t4 col:nth-child(3){width:190px}.pa-ppv{font-size:23px;font-weight:700}.pa-ponte td small{color:var(--pa-mut)}" +
     ".bk-vista{display:inline-flex;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;margin-left:8px}.bk-vista button{border:0;background:#fff;padding:6px 12px;font-size:18.5px;cursor:pointer;color:#14204A}.bk-vista button.on{background:#14204A;color:#fff}" +
     ".pa-farol{display:inline-block;background:#B4232A;color:#fff;border-radius:10px;padding:0 9px;margin-right:8px;font-weight:700;font-size:17px}" +
     // 03/12/2026 (usuario): caixas se perdiam no branco. Fundo azul-acinzentado na pauta, cada OS num cartao com faixa

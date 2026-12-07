@@ -403,9 +403,10 @@
           <div id="slaKpiPartialCount" style="font-size:1.20rem; font-weight:900; color:#b45309;">0 OSs</div>
           <div style="font-size:0.68rem; color:#b45309;">Em Andamento</div>
         </div>
-        <div style="background:#ffffff; border:1px solid #fca5a5; border-radius:8px; padding:10px 14px; text-align:center;">
+        <!-- 07/12/2026: vermelho só para negativo; aviso no fundo (contagem na cor normal, cartão com fundo claro) -->
+        <div style="background:#FDEEEE; border:1px solid #fca5a5; border-radius:8px; padding:10px 14px; text-align:center;">
           <div style="font-size:0.72rem; color:#b91c1c; font-weight:700; text-transform:uppercase;">Pendentes</div>
-          <div id="slaKpiPendingCount" style="font-size:1.20rem; font-weight:900; color:#b91c1c;">68 OSs</div>
+          <div id="slaKpiPendingCount" style="font-size:1.20rem; font-weight:900; color:#0f2b5c;">68 OSs</div>
           <div style="font-size:0.68rem; color:#b91c1c;">Sem Registros</div>
         </div>
         <div style="background:#ffffff; border:1px solid #93c5fd; border-radius:8px; padding:10px 14px; text-align:center;">
@@ -2372,10 +2373,15 @@ function hydrateFromPowerBI() {
     // 6. ABA 1: RENDER ROWS (23 TÓPICOS COM CORES E REGRAS CORRETAS)
     // =========================================================================
     
+    // 07/12/2026: vermelho só para negativo; aviso no fundo. As regras de faixa (meta, acima da meta, > 0) voltam como
+    // "fundo:<cor>": o número fica na cor normal e a faixa pinta o fundo da célula (cssValorLinha). Negativo segue vermelho.
+    var FX_FUNDO = { "#15803d": "fundo:#E9F7F3", "#b45309": "fundo:#FFF4D6", "#b91c1c": "fundo:#FDEEEE" };
+    function fxFundo(c) { return FX_FUNDO[c] || c; }
+    function cssValorLinha(c) { c = String(c || "#0f172a"); return c.indexOf("fundo:") === 0 ? "color:#0f172a; background:" + c.slice(6) + ";" : "color:" + c + ";"; }
     function getLineColor(topic, line, rawVal) {
       if (!rawVal || rawVal === "-" || rawVal === "0" || rawVal === "R$ 0" || rawVal === "0 casos" || rawVal === "0h" || rawVal === "0 pax") {
         if (topic.id === 6 || topic.id === 8 || topic.id === 15 || topic.id === 16) {
-          return "#15803d"; // Zero losses/indemnities/accidents is GOOD (Green)
+          return fxFundo("#15803d"); // Zero losses/indemnities/accidents is GOOD (Green) -- 07/12/2026: no fundo
         }
         return "#0f172a";
       }
@@ -2389,7 +2395,7 @@ function hydrateFromPowerBI() {
         if (label.indexOf("diferença na margem") !== -1 || label.indexOf("dif") !== -1) {
           var numVal = parseFloat(s.replace("%", "").replace(",", ".").replace("+", ""));
           if (!isNaN(numVal)) {
-            return (Math.abs(numVal) <= 5.0) ? "#15803d" : "#b91c1c";
+            return fxFundo((Math.abs(numVal) <= 5.0) ? "#15803d" : "#b91c1c");
           }
         }
         if (label.indexOf("assertividade calculada") !== -1 || label.indexOf("status") !== -1) {
@@ -2398,24 +2404,24 @@ function hydrateFromPowerBI() {
         if (label.indexOf("assertividade acumulada") !== -1) {
           var numAcum = parseFloat(s.replace("%", "").replace(",", ".").replace("+", ""));
           if (!isNaN(numAcum)) {
-            return (numAcum >= 80.0) ? "#15803d" : "#b91c1c";
+            return fxFundo((numAcum >= 80.0) ? "#15803d" : "#b91c1c");
           }
         }
       }
 
       // Indicators where HIGHER is BAD (Perda, Indenização, SAF, CAF)
       if (topic.id === 6 || topic.id === 8 || topic.id === 15 || topic.id === 16) {
-        return "#b91c1c"; // Any loss/incident > 0 is RED
+        return fxFundo("#b91c1c"); // Any loss/incident > 0 -- 07/12/2026: vermelho só para negativo; aviso no fundo
       }
 
       // Absenteismo & Turnover (Compare to meta)
       if (topic.id === 11 && label.indexOf("absenteísmo") !== -1 && label.indexOf("meta") === -1) {
         var absVal = parseFloat(s.replace("%", "").replace(",", "."));
-        return (!isNaN(absVal) && absVal <= 2.90) ? "#15803d" : "#b91c1c";
+        return fxFundo((!isNaN(absVal) && absVal <= 2.90) ? "#15803d" : "#b91c1c");
       }
       if (topic.id === 12 && label.indexOf("turnover") !== -1 && label.indexOf("meta") === -1) {
         var turnVal = parseFloat(s.replace("%", "").replace(",", "."));
-        return (!isNaN(turnVal) && turnVal <= 2.50) ? "#15803d" : "#b91c1c";
+        return fxFundo((!isNaN(turnVal) && turnVal <= 2.50) ? "#15803d" : "#b91c1c");
       }
 
       // General Differences (Revenue, Result, Margin, Headcount, HHT)
@@ -2591,7 +2597,7 @@ function hydrateFromPowerBI() {
         var rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
         tblHTML += '<tr style="background-color:' + rowBg + '; border-bottom:1px solid #e2e8f0;">' +
           '<td style="padding:4px 8px; font-size:0.78rem; color:#334155; font-weight:700; width:58%;">' + l.label + ':</td>' +
-          '<td style="padding:4px 8px; font-size:0.82rem; color:' + valColor + '; font-weight:800; text-align:right; width:40%;">' + rawVal + '</td>' +
+          '<td style="padding:4px 8px; font-size:0.82rem; ' + cssValorLinha(valColor) + ' font-weight:800; text-align:right; width:40%;">' + rawVal + '</td>' +
           '</tr>';
       });
 
@@ -2740,7 +2746,7 @@ function hydrateFromPowerBI() {
             var rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
             linesHTML += '<tr style="background-color: ' + rowBg + '; border-bottom: 1.5px solid #cbd5e1;">' +
               '<td style="padding: 7px 10px; font-size: 0.95rem; color: #334155; font-weight: 700; width: 40%;">' + l.label + ':</td>' +
-              '<td style="padding: 7px 12px; font-size: 1.05rem; color: ' + valColor + '; font-weight: 800; text-align: right; width: 60%; white-space: nowrap;">' + rawVal + '</td>' +
+              '<td style="padding: 7px 12px; font-size: 1.05rem; ' + cssValorLinha(valColor) + ' font-weight: 800; text-align: right; width: 60%; white-space: nowrap;">' + rawVal + '</td>' +
               '</tr>';
           });
 
@@ -2954,7 +2960,8 @@ function hydrateFromPowerBI() {
           earnedSum += t.earned;
           maxSum += t.max;
           var ok = t.earned >= t.max - 0.01;
-          cells += '<td style="padding:6px; font-size:0.75rem; text-align:center; font-weight:700; color:' + (ok ? '#15803d' : '#b91c1c') + ';">' + t.earned.toFixed(1) + '</td>';
+          // 07/12/2026: vermelho só para negativo; aviso no fundo
+          cells += '<td style="padding:6px; font-size:0.75rem; text-align:center; font-weight:700; color:#0f172a; background:' + (ok ? '#E9F7F3' : '#FDEEEE') + ';">' + t.earned.toFixed(1) + '</td>';
         });
         var accumText = hasAny ? (earnedSum.toFixed(1) + ' / ' + maxSum.toFixed(1)) : '-';
         cells += '<td style="padding:6px 12px; font-size:0.78rem; text-align:center; font-weight:800; color:#1e3a8a; background:#eff6ff;">' + accumText + '</td>';
@@ -2976,9 +2983,10 @@ function hydrateFromPowerBI() {
                 '<td colspan="2" style="padding:10px 14px; font-size:0.85rem; color:#94a3b8; text-align:center; font-style:italic;">Sem dado apurado no ano</td></tr>';
             }
 
-            var pctColor = t.pctAvg >= 80 ? '#15803d' : (t.pctAvg >= 50 ? '#b45309' : '#b91c1c');
+            // 07/12/2026: vermelho só para negativo; aviso no fundo (pctColor agora é o fundo da célula)
+            var pctColor = t.pctAvg >= 80 ? '#E9F7F3' : (t.pctAvg >= 50 ? '#FFF4D6' : '#FDEEEE');
             return '<tr style="background:' + rowBg + '; border-bottom:1px solid #e2e8f0;">' + nameCell +
-              '<td style="padding:10px 14px; font-size:0.92rem; text-align:center; font-weight:700; color:' + pctColor + ';">' + t.earnedSum.toFixed(1) + ' / ' + t.maxSum.toFixed(1) + ' pts (' + t.pctAvg.toFixed(0) + '%)</td>' +
+              '<td style="padding:10px 14px; font-size:0.92rem; text-align:center; font-weight:700; color:#0f172a; background:' + pctColor + ';">' + t.earnedSum.toFixed(1) + ' / ' + t.maxSum.toFixed(1) + ' pts (' + t.pctAvg.toFixed(0) + '%)</td>' +
               '<td style="padding:10px 14px; font-size:0.92rem; text-align:center; color:#64748b;">' + t.okCount + ' de ' + t.totalCount + ' meses conforme</td></tr>';
           }).join("");
 
@@ -3202,7 +3210,9 @@ function hydrateFromPowerBI() {
       var fatSub = isMultiOS ? "+9,08% vs Executivo" :
         (fatDifRaw === "-" ? "Sem comparativo Executivo" :
           (fatIsUp ? "▲ " : "▼ ") + "R$ " + fatDifRaw + " (" + fatPctRaw + ") vs Executivo");
-      var fatSubColor = isMultiOS ? "#15803d" : (fatDifRaw === "-" ? "#64748b" : (fatIsUp ? "#15803d" : "#b91c1c"));
+      // 07/12/2026: vermelho só para negativo -- a linha "▼ ..." fica na cor normal; o valor negativo dela
+      // (R$ -X, R$ (X), -Y%) é pintado de vermelho pelo negativo_vermelho.js
+      var fatSubColor = isMultiOS ? "#15803d" : (fatDifRaw === "-" ? "#64748b" : (fatIsUp ? "#15803d" : "#334155"));
 
       var resDifRaw = currentParams.get("ResDifAno") || "-";
       var resIsUp = resDifRaw.indexOf("-") === -1 && resDifRaw.indexOf("(") === -1 && resDifRaw !== "-";
@@ -3210,7 +3220,7 @@ function hydrateFromPowerBI() {
       var resSub = isMultiOS ? "Margem Real: 5,27%" :
         (resDifRaw === "-" ? "Sem comparativo Executivo" :
           (resIsUp ? "▲ " : "▼ ") + "R$ " + resDifRaw + " vs Executivo (Margem " + (currentParams.get("MargReal") || "-") + ")");
-      var resSubColor = isMultiOS ? "#15803d" : (resDifRaw === "-" ? "#64748b" : (resIsUp ? "#15803d" : "#b91c1c"));
+      var resSubColor = isMultiOS ? "#15803d" : (resDifRaw === "-" ? "#64748b" : (resIsUp ? "#15803d" : "#334155"));
 
       var efVal = isMultiOS ? "1.842 pax" : (currentParams.get("EfetivoReal") || "194 pax");
       var efSub = isMultiOS ? "Alocação operacional ativa" : ("Orçado: " + (currentParams.get("EfetivoPR") || "116 pax"));

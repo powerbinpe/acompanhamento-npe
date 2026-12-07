@@ -396,7 +396,8 @@ function visiveis() {
 var CLASSE_ORI = { R: "t-rot", E: "t-esc", C: "t-cad" };
 function linhaOS(x) {
   var l = x.l, i = x.i, ed = !!sessao;
-  var qual = l.qd ? esc(l.qc) + " · " + isoParaBr(l.qd) + (l.qn != null ? " · <span class='nota' style='color:" + (l.qn < META ? "#E5484D" : "#1F6FD1") + "'>" + pct(l.qn) + "</span>" : "") : "—";
+  // 07/12/2026: vermelho só para negativo; aviso no fundo (nota Qualiex abaixo da meta)
+  var qual = l.qd ? esc(l.qc) + " · " + isoParaBr(l.qd) + (l.qn != null ? " · <span class='nota' style='" + (l.qn < META ? "background:#FDEEEE;border-radius:4px;padding:0 4px" : "color:#1F6FD1") + "'>" + pct(l.qn) + "</span>" : "") : "—";
   var el = ed ? "<input type='checkbox' " + (l.el ? "checked" : "") + " onchange='mudar(" + i + ",\"el\",this.checked)'>"
               : "<span class='tag " + (l.el ? "t-sim" : "t-nao") + "'>" + (l.el ? "SIM" : "NÃO") + "</span>";
   var dt = ed ? "<input type='text' class='data' maxlength='10' placeholder='dd/mm/aaaa' value='" + isoParaBr(l.data) + "' oninput='mascara(this)' onchange='mudarData(" + i + ",this)'>"
@@ -441,7 +442,8 @@ function kpis(itens) {
            ["PLANOS EM DIA", c.ok, "concluídos ou no prazo · de " + c.pl + " planos", "#1F6FD1"],
            ["PLANOS ATRASADOS", c.atr, "data limite vencida, abaixo de 100%", "#E5484D"]];
   document.getElementById("kpis").innerHTML = k.map(function (x) {
-    return "<div class='card kb' style='border-left-color:" + x[3] + "'><div class='kl'>" + x[0] + "</div><div class='kv' style='color:" + x[3] + "'>" + x[1] + "</div><div class='ks'>" + x[2] + "</div></div>";
+    var al = x[3] === "#E5484D";   // 07/12/2026: vermelho só para negativo; aviso no fundo (contagem vermelha: número na cor normal, cartão com fundo claro)
+    return "<div class='card kb' style='border-left-color:" + x[3] + (al ? ";background:#FDEEEE" : "") + "'><div class='kl'>" + x[0] + "</div><div class='kv' style='color:" + (al ? "#14204A" : x[3]) + "'>" + x[1] + "</div><div class='ks'>" + x[2] + "</div></div>";
   }).join("");
 }
 
@@ -475,13 +477,14 @@ function calendario(itens) {
 
 function planos(itens) {
   // menor avanço primeiro; a cor é o prazo (concluído, no prazo, atrasado, sem data limite)
+  // 07/12/2026: vermelho só para negativo; aviso no fundo (% de plano atrasado com fundo claro, a barra segue a cor do prazo)
   var ls = itens.map(function (x) { return x.l; }).filter(function (l) { return prazo(l); })
                 .sort(function (a, b) { return (a.av || 0) - (b.av || 0) || (a.os < b.os ? -1 : 1); });
   document.getElementById("tituloPlanos").textContent = "PLANOS DE AÇÃO · AVANÇO E PRAZO · " + ls.length;
   document.getElementById("graficoPlanos").innerHTML = ls.length ? ls.map(function (l) {
     var p = prazo(l), v = l.av || 0;
     return "<div class='pl' title='" + esc(l.os + " · " + l.desc) + "'><div class='os'>" + esc(l.os) + "</div><div class='trilho'><i style='width:" + Math.min(100, v) + "%;background:" + p.cor + "'></i></div>" +
-      "<div class='v' style='color:" + p.cor + "'>" + v.toFixed(2).replace(".", ",") + "%</div><small>" + p.k + (l.dl ? " · limite " + isoParaBr(l.dl) : "") + "</small></div>";
+      "<div class='v' style='" + (p.k === "ATRASADO" ? "background:#FDEEEE;border-radius:4px;padding:0 4px" : "color:" + p.cor) + "'>" + v.toFixed(2).replace(".", ",") + "%</div><small>" + p.k + (l.dl ? " · limite " + isoParaBr(l.dl) : "") + "</small></div>";
   }).join("") : "<div class='vazio'>Nenhum plano de ação informado.</div>";
 }
 
