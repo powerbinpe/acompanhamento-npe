@@ -360,8 +360,18 @@
   // 16/11/2026 (usuario): a situacao vem SEMPRE da apuracao real (o score do app com os numeros do mes),
   // nao da conclusao do parecer. O parecer e o comentario do gestor entram so como contexto para a IA;
   // a primeira linha do parecer so e usada quando o mes nao tem apuracao.
+  // 07/12/2026 (usuario): no RELATORIO o #1/#2 e contra o FCST anterior do ano SEM tolerancia
+  // (na Aba 1 a tolerancia continua). fatAnoExecV/resAnoExecV trazem o FCST anterior desde 07/12.
+  function statusAnoSemTol(contract, m, id) {
+    var md = contract && contract.monthHistory ? contract.monthHistory[m] : null;
+    if (!md || typeof md.fatAnoRealV !== "number" || typeof md.fatAnoExecV !== "number" || !md.fatAnoExecV) return "";
+    if (id === 1) return md.fatAnoRealV >= md.fatAnoExecV ? "ok" : "bad";
+    if (typeof md.resAnoRealV !== "number" || typeof md.resAnoExecV !== "number" || !md.fatAnoRealV) return "";
+    return (md.resAnoRealV / md.fatAnoRealV - md.resAnoExecV / md.fatAnoExecV) >= 0 ? "ok" : "bad";
+  }
   function statusApurado(contract, m, id) {
     var sc = SCORE[id]; if (!sc) return "";
+    if (id === 1 || id === 2) { var st0 = statusAnoSemTol(contract, m, id); if (st0) return st0; }
     try {
       var tp = (window.calculateOSScoreDados || window.calculateOSScore)(contract, m).topics[sc];   // 17/11: todo mes pelos valores do sistema
       if (!tp) return "";
@@ -378,7 +388,11 @@
   function valorApurado(contract, m, id) {
     try {
       var md = contract && contract.monthHistory ? contract.monthHistory[m] : null;
-      return A.buildTopicDetailLine ? String(A.buildTopicDetailLine("t" + id, md, contract, m) || "").replace(/\s+/g, " ").trim() : "";
+      var tx = A.buildTopicDetailLine ? String(A.buildTopicDetailLine("t" + id, md, contract, m) || "").replace(/\s+/g, " ").trim() : "";
+      // 07/12/2026: no relatorio o #1/#2 nao tem tolerancia (a Aba 1 mostra a dela)
+      if (id === 1 && tx && /FCST ant\./.test(tx) && tx.indexOf("sem toler") < 0) tx += " (sem tolerância)";
+      if (id === 2 && tx) tx = tx.replace(/; tolerância [^)]*\)/, "; sem tolerância)");
+      return tx;
     } catch (e) { return ""; }
   }
 

@@ -4389,14 +4389,15 @@ function hydrateFromPowerBI() {
       }
       if (!monthData) return "";
       switch (topicId) {
-        case "t1": return formatCompactBRL(monthData.fatAnoRealV) + " · FCST ant. " + formatCompactBRL(monthData.fatAnoExecV) + " (sem tolerância)";
+        case "t1": return formatCompactBRL(monthData.fatAnoRealV) + " · FCST ant. " + formatCompactBRL(monthData.fatAnoExecV);
         // 02/12/2026 (Celso): o #2 e apurado pela MARGEM do ano (19/11); o texto so mostrava R$ e parecia contradizer a situacao.
         case "t2": {
           var t2 = formatCompactBRL(monthData.resAnoRealV) + " · FCST ant. " + formatCompactBRL(monthData.resAnoExecV);
           if (monthData.fatAnoRealV && monthData.fatAnoExecV && typeof monthData.resAnoRealV === "number" && typeof monthData.resAnoExecV === "number") {
             var mr2 = monthData.resAnoRealV / monthData.fatAnoRealV, mx2 = monthData.resAnoExecV / monthData.fatAnoExecV, d2 = mr2 - mx2;
             var p2 = function (v) { return (v * 100).toFixed(2).replace(".", ","); };
-            t2 += " · margem do ano " + p2(mr2) + "% x " + p2(mx2) + "% do FCST anterior (" + (d2 >= 0 ? "+" : "\u2212") + p2(Math.abs(d2)) + " p.p.; sem tolerância)";
+            var tl2 = typeof _tol === "function" ? _tol("TOL_RES_ANO", -0.01) : -0.01;
+            t2 += " · margem do ano " + p2(mr2) + "% x " + p2(mx2) + "% do FCST anterior (" + (d2 >= 0 ? "+" : "\u2212") + p2(Math.abs(d2)) + " p.p.; tolerância " + (tl2 < 0 ? "\u2212" : "") + p2(Math.abs(tl2)) + " p.p.)";
           }
           return t2;
         }
@@ -7232,23 +7233,22 @@ function hydrateFromPowerBI() {
       addBinary("preenchimento", TOPIC_WEIGHTS.preenchimento, true, comp.status === "OK");
 
       // --- 1/2. Faturamento Ano / Resultado Ano (total bruto do ano vs Meta do ano da META_FINANCEIRA, margem de -5%) ---
-      // (historico) Era contra o Executivo com 5% de tolerancia. Desde 07/12/2026 (usuario): contra o FCST
-      // anterior do ano, sem tolerancia -- igual ou acima e aderente; ficar acima nunca penaliza.
-      // 07/12/2026 (usuario): #1 e #2 contra o FCST ANTERIOR do ano, SEM tolerancia (executivo e meta so referencia).
+      // 07/12/2026 (usuario): #1 e #2 contra o FCST ANTERIOR do ano (era o executivo); executivo e meta so referencia.
+      // Na ABA 1 a tolerancia continua (TOL_FAT_ANO / TOL_RES_ANO). SEM tolerancia e so no relatorio (book.js, statusAnoSemTol).
       // A medida _mOSMonthHistory passou a mandar o FCST anterior nos campos fatAnoExecV/resAnoExecV (nomes mantidos).
       var mh1 = contractRaw.monthHistory ? contractRaw.monthHistory[monthNum] : null;
       if (mh1 && typeof mh1.fatAnoRealV === "number" && typeof mh1.fatAnoExecV === "number" && mh1.fatAnoExecV) {
-        addBinary("t1", TOPIC_WEIGHTS.t1, true, mh1.fatAnoRealV >= mh1.fatAnoExecV);
+        addBinary("t1", TOPIC_WEIGHTS.t1, true, (mh1.fatAnoRealV - mh1.fatAnoExecV) / Math.abs(mh1.fatAnoExecV) >= _tol("TOL_FAT_ANO", -0.05));
       } else {
-        addBinary("t1", TOPIC_WEIGHTS.t1, typeof contract.fatDifAnoPct === "number", contract.fatDifAnoPct >= 0);
+        addBinary("t1", TOPIC_WEIGHTS.t1, typeof contract.fatDifAnoPct === "number", contract.fatDifAnoPct >= _tol("TOL_FAT_ANO", -0.05));
       }
-      // 19/11/2026 (usuario): o #2 e apurado pela MARGEM do ano -- margem real menos a margem da meta (executivo)
+      // 19/11/2026 (usuario): o #2 e apurado pela MARGEM do ano -- margem real menos a margem do FCST anterior (desde 07/12; antes o executivo)
       // aderente se positiva ou ate TOL_RES_ANO (-1 p.p.). Antes olhava o resultado em R$ contra o executivo e dava
       // aderente com a margem 2,70 p.p. abaixo (M01400 set).
       var mh2 = contractRaw.monthHistory ? contractRaw.monthHistory[monthNum] : null;
       var marg2 = (mh2 && mh2.fatAnoRealV && mh2.fatAnoExecV && typeof mh2.resAnoRealV === "number" && typeof mh2.resAnoExecV === "number")
         ? (mh2.resAnoRealV / mh2.fatAnoRealV - mh2.resAnoExecV / mh2.fatAnoExecV) : null;
-      addBinary("t2", TOPIC_WEIGHTS.t2, marg2 !== null, marg2 !== null && marg2 >= 0);   // 07/12/2026: sem tolerancia, contra a margem do FCST anterior
+      addBinary("t2", TOPIC_WEIGHTS.t2, marg2 !== null, marg2 !== null && marg2 >= _tol("TOL_RES_ANO", -0.01));
 
       // --- 3/4. Faturamento Mês / Assertividade Mês (FCST Atual vs FCST Anterior, margem de -5%) ---
       // Dois sentidos: faturar muito acima do previsto tambem e erro de previsao. O abs() na
@@ -8349,8 +8349,8 @@ function hydrateFromPowerBI() {
     function regraAderenciaTexto(tid) {
       function pc(k, fb) { return (Math.abs(_tol(k, fb)) * 100).toFixed(2).replace(".", ",").replace(",00", ""); }
       var R = {
-        1: "aderente se o faturamento do ano ficar igual ou acima do FCST anterior do ano, SEM toler\u00e2ncia (qualquer valor abaixo \u00e9 n\u00e3o aderente); o executivo e a meta s\u00e3o s\u00f3 refer\u00eancia",
-        2: "aderente se a MARGEM do ano ficar igual ou acima da margem do FCST anterior do ano, SEM toler\u00e2ncia; o resultado em R$ e o executivo/meta s\u00e3o s\u00f3 refer\u00eancia",
+        1: "aderente se o faturamento do ano ficar acima do FCST anterior do ano ou at\u00e9 " + pc("TOL_FAT_ANO", -0.05) + "% abaixo; o executivo e a meta s\u00e3o s\u00f3 refer\u00eancia",
+        2: "aderente se a MARGEM do ano ficar acima da margem do FCST anterior do ano ou at\u00e9 " + pc("TOL_RES_ANO", -0.01) + " p.p. abaixo; o resultado em R$ e o executivo/meta s\u00e3o s\u00f3 refer\u00eancia",
         3: "meta: faturamento do m\u00eas a at\u00e9 5,00% do FCST, para mais ou para menos; toler\u00e2ncia: at\u00e9 " + txtTolFatMes() + "%. M\u00eas entre 5,00% e " + txtTolFatMes() + "% \u00e9 aderente PELA TOLER\u00c2NCIA: diga que ficou fora da meta e dentro da toler\u00e2ncia",
         4: "meta: margem do m\u00eas a at\u00e9 5,00 p.p. da margem do FCST, para mais ou para menos; toler\u00e2ncia: at\u00e9 " + txtTolAssertiv() + " p.p. M\u00eas entre 5,00 e " + txtTolAssertiv() + " \u00e9 aderente PELA TOLER\u00c2NCIA: diga que ficou fora da meta e dentro da toler\u00e2ncia",
         6: "n\u00e3o se aplica a contrato CD. Nos demais, vale o valor do painel de Receita Ideal; perda no PR diferente do painel = n\u00e3o aderente; qualquer perda sem a\u00e7\u00e3o registrada = n\u00e3o aderente; perda acima de 4% do faturamento s\u00f3 \u00e9 aderente se caiu contra o m\u00eas anterior e tem a\u00e7\u00e3o registrada",
@@ -12698,7 +12698,7 @@ function hydrateFromPowerBI() {
   
     </script>
   <script src="resumo_rpco.js?v=2026-12-07_2000"></script>
-  <script src="book.js?v=2026-12-07_2200"></script>
+  <script src="book.js?v=2026-12-07_2300"></script>
 <script src="negativo_vermelho.js?v=2026-12-07"></script>
 </body>
 </html>
