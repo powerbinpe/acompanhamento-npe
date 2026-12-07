@@ -772,7 +772,7 @@
     }
     var itens = String(cobrarTxt || "").split(/;\s*/).map(function (s) { return s.trim().replace(/\.$/, ""); }).filter(Boolean);
     if (itens.length) { B.push({ t: "h", x: "O que cobrar" }); itens.forEach(function (s) { B.push({ t: "ol", x: cap(s) + "." }); }); }
-    B.push({ t: "nota", x: "Mês e ano contra o FCST anterior; faturamento, o que pesou, o que ajudou e as demais contas somam a diferença do mês. OSs da CTT " + quemM + (S.loc ? " e o negócio LOCACOES inteiro" : "") + "." + (mt ? " A meta " + quemM + " (OSs ativas e atuais) aparece só como referência, fora da comparação." : "") + " Quando o contrato atravessa o ano, o resultado do contrato aparece junto. Valores sem encargos financeiros." });
+    B.push({ t: "nota", x: "Mês e ano contra o FCST anterior; faturamento, o que pesou, o que ajudou e as demais contas somam a diferença do mês. OSs da CTT " + quemM + (S.loc ? " e o negócio LOCACOES inteiro" : "") + "." + " Cada OS soma todos os centros de custo ligados a ela pela OS relacionada da CTT, inclusive os que a CTT atribui a outro gestor regional: o total pode diferir da página RPC filtrada pelo gestor regional e bate com ela filtrada pela OS relacionada." + (mt ? " A meta " + quemM + " (OSs ativas e atuais) aparece só como referência, fora da comparação." : "") + " Quando o contrato atravessa o ano, o resultado do contrato aparece junto. Valores sem encargos financeiros." });
     return B;
   }
   // 05/12/2026 (usuario): book da OS no mesmo modelo da gerencia e da superintendencia -- mes contra o FCST anterior,

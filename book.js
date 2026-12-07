@@ -26,6 +26,8 @@
 
   // 13/11/2026 (decisao do usuario): o Book usa sempre o resultado SEM os encargos financeiros (tipo de saldo
   // ENC. FINANCEIROS, fixo nas consultas do NPE-Ler-Dados-Book), igual ao segmentador da RPC. Nota no rodape.
+  // 07/12/2026 (usuario): book soma pela OS relacionada (F25xxx da Gerdau entram na OS mesmo com gestor regional REGINALDO na CTT)
+  var NOTA_OSREL = "Cada OS soma todos os centros de custo ligados a ela pela OS relacionada da CTT, inclusive os que a CTT atribui a outro gestor regional: o total pode diferir da página RPC filtrada pelo gestor regional e bate com ela filtrada pela OS relacionada. ";
   var NOTA_ENC = "<b>Resultados sem os encargos financeiros</b> (despesas financeiras e provisão de IRPJ/CSLL, tipo de saldo ENC. FINANCEIROS), como na RPC. ";
   var CSS = "#tabBook{background:#F3F5FA;padding:16px;color:#0F172A}\n.bk-wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px;font-family:'Segoe UI',system-ui,Arial,sans-serif;font-size:19px;line-height:1.5}\n.bk-wrap svg{width:100%;height:auto;display:block}\n.bk-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.bk-marca{font-weight:800;letter-spacing:3px;color:#14204A;font-size:18.5px}\n.bk-tabs{display:flex;background:#fff;border:1px solid #E3E8F2;border-radius:10px;padding:3px}\n.bk-tabs button{border:0;background:none;padding:6px 14px;border-radius:8px;font:inherit;font-weight:600;color:#24324D;cursor:pointer}\n.bk-tabs button.on{background:#14204A;color:#fff}.bk-tabs button:disabled{opacity:.5;cursor:default}\n.bk-sel{display:flex;gap:6px;align-items:center;color:#24324D;font-size:17px}\n.bk-sel select{border:1px solid #E3E8F2;border-radius:8px;padding:6px 10px;font:inherit;font-weight:600;color:#0F172A;background:#fff;max-width:420px}\n.bk-acoes{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}\n.bk-bt{border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#22367A,#14204A);color:#fff}\n.bk-bt.sec{background:#E2E8F0;color:#334155}.bk-bt:disabled{opacity:.55;cursor:default}\n.bk-bt:focus-visible,.bk-tabs button:focus-visible,.bk-sel select:focus-visible{outline:2px solid #1F6FD1;outline-offset:2px}\n.bk-prog{background:#FFF8E6;border:1px solid #E0B24A;color:#7A5300;border-radius:10px;padding:8px 14px;font-weight:600}\n.bk-vazio{background:#fff;border:1px dashed #C5CEDC;border-radius:12px;padding:18px;color:#24324D}\n.bk-capa{background:linear-gradient(120deg,#14204A 0%,#22367A 100%);color:#fff;border-radius:16px;padding:22px 26px;display:grid;grid-template-columns:1.4fr 1fr;gap:22px}\n.bk-eyebrow{font-size:15.5px;letter-spacing:2.5px;text-transform:uppercase;opacity:.75}\n.bk-capa h1{font-size:32.5px;line-height:1.15;margin:4px 0 10px;color:#fff;text-wrap:balance}\n.bk-chips{display:flex;flex-wrap:wrap;gap:6px}.bk-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:2px 10px;font-size:16.5px}\n.bk-periodo{margin-top:12px;font-size:17px;background:rgba(255,255,255,.1);border-radius:8px;padding:6px 10px}\n.bk-ficha{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:18px;align-content:start;margin:0}.bk-ficha dt{opacity:.7}.bk-ficha dd{font-weight:600;margin:0}\n.bk-card{background:#fff;border:1px solid #E3E8F2;border-radius:14px}.bk-sec{padding:18px 20px}\n.bk-sec h2{font-size:22.5px;color:#14204A;display:flex;align-items:baseline;gap:10px;margin:0 0 10px}.bk-sec h2 .sub{font-size:17px;color:#24324D;font-weight:500}\n.bk-lead{font-size:20.5px;line-height:1.65;margin:0}.bk-lead b,.bk-texto b{color:#14204A}\n.bk-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}\n.bk-kpi{border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}\n.bk-kpi .l{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#24324D;font-weight:700}.bk-kpi .v{font-size:28.5px;font-weight:700;font-variant-numeric:tabular-nums}.bk-kpi .s{font-size:16.5px;color:#24324D}\n.bk-kpi.bad .v{color:#B42318}.bk-kpi.ok .v{color:#0B7A6C}.bk-kpi.warn .v{color:#9A5B00}.bk-spark{max-width:140px;margin-top:4px}\n.bk-prior{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.bk-prior>div{border-radius:12px;padding:12px 14px;background:#EEF2FA}\n.bk-prior h3{font-size:18.5px;color:#14204A;margin:0 0 4px}.bk-prior p{font-size:18px;color:#334155;margin:0}.bk-prior .rank{font-size:15.5px;font-weight:700;color:#E5484D;letter-spacing:1px}\n.bk-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bk-g3{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}\n.bk-chart{border:1px solid #E3E8F2;border-radius:12px;padding:12px 14px}.bk-chart h4{font-size:18px;color:#14204A;margin:0 0 2px}.bk-chart .cap{font-size:16.5px;color:#24324D;margin-bottom:6px}\n.bk-leg{display:flex;flex-wrap:wrap;gap:10px;font-size:15.5px;color:#24324D;margin-top:4px}.bk-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}\n.bk-texto{font-size:19px;line-height:1.65;color:#1E293B;margin:12px 0 0}\n.bk-acum{display:flex;flex-direction:column;gap:10px}.bk-acum div{background:#EEF2FA;border-radius:12px;padding:12px 14px}\n.bk-acum .l{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#24324D;font-weight:700;display:block}.bk-acum b{display:block;font-size:31px;color:#B42318;font-variant-numeric:tabular-nums}.bk-acum span{font-size:17px;color:#334155}\n.bk-ferias{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bk-ferias div{background:#EEF2FA;border-radius:10px;padding:10px 12px}\n.bk-ferias b{font-size:25.5px;color:#14204A;display:block}.bk-ferias span{font-size:16.5px;color:#24324D}\n.bk-cat h3{font-size:18.5px;letter-spacing:1.5px;text-transform:uppercase;color:#24324D;margin:14px 0 8px}\n.bk-inds{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}\n.bk-ind{border:1px solid #E3E8F2;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-left:4px solid #E3E8F2}\n.bk-ind.wide{grid-column:1/-1}.bk-ind.ok{border-left-color:#12A594}.bk-ind.bad{border-left-color:#E5484D}.bk-ind.na{border-left-color:#C5CEDC}\n.bk-ind .top{display:flex;align-items:center;gap:8px}.bk-ind .nome{font-weight:700;color:#14204A;font-size:19px}.bk-ind .id{font-size:15.5px;color:#24324D;font-weight:600}\n.bk-pill{margin-left:auto;font-size:15px;font-weight:700;border-radius:999px;padding:2px 9px;letter-spacing:.4px;white-space:nowrap}\n.bk-pill.ok{background:#E3F6F2;color:#0B7A6C}.bk-pill.bad{background:#FDE8E8;color:#B42318}.bk-pill.na{background:#EEF1F6;color:#24324D}\n.bk-ind .val{font-size:18px;color:#334155;font-variant-numeric:tabular-nums}\n.bk-strip{display:flex;gap:3px;align-items:center}.bk-strip span{width:20px;height:8px;border-radius:2px;background:#E6EAF1}\n.bk-strip span.ok{background:#12A594}.bk-strip span.bad{background:#E5484D}.bk-strip span.na{background:#CBD3E0}.bk-strip em{font-style:normal;font-size:15px;color:#24324D;margin-left:6px}\n.bk-ind .bl{font-size:18px;line-height:1.55;color:#1E293B}.bk-ind .bl strong{color:#14204A;font-size:15.5px;letter-spacing:.8px;text-transform:uppercase;display:block;margin-bottom:1px}\n.bk-ind .bl.cam strong{color:#12A594}.bk-ind.bad .bl.cam strong{color:#E5484D}\n.bk-ind .duo{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}.bk-ind .duo .txts{display:flex;flex-direction:column;gap:8px}\n.bk-orc{border:2px solid #14204A;border-radius:14px;background:linear-gradient(180deg,#F5F7FD,#FFFFFF)}\n.bk-orc .tag{display:inline-block;background:#14204A;color:#fff;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;border-radius:999px;padding:2px 10px;margin-bottom:6px}\n.bk-orcgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.bk-orci{border:1px solid #E3E8F2;border-radius:10px;padding:10px 12px;background:#fff}\n.bk-orci h4{font-size:18px;color:#14204A;display:flex;justify-content:space-between;gap:8px;margin:0}.bk-orci h4 span{font-variant-numeric:tabular-nums;color:#B42318;text-align:right}.bk-orci p{font-size:18px;color:#334155;margin:3px 0 0}\n.bk-fontes{font-size:15.5px;color:#24324D;padding:4px}\n.bk-modal{position:fixed;inset:0;background:rgba(11,26,58,.6);z-index:99999999;display:flex;align-items:flex-start;justify-content:center;padding-top:80px}\n.bk-modal-box{background:#fff;border-radius:14px;padding:20px 22px;width:420px;max-width:92vw;font-family:'Segoe UI',Arial,sans-serif}\n.bk-modal-box h3{margin:0 0 6px;color:#14204A}.bk-modal-box p{margin:0 0 12px;color:#334155;font-size:18.5px}\n.bk-modal-box input{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;font:inherit}\n.bk-modal-bt{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}\n@media (max-width:900px){.bk-capa,.bk-g2,.bk-g3,.bk-inds,.bk-orcgrid,.bk-prior,.bk-ind .duo{grid-template-columns:1fr}.bk-kpis{grid-template-columns:repeat(2,1fr)}.bk-ferias{grid-template-columns:1fr}}";
   CSS += "\n.bk-dd{position:relative;display:flex;align-items:center;gap:6px}\n.bk-dd-rot{color:#24324D;font-size:17px}\n.bk-dd-btn{min-width:340px;max-width:460px;text-align:left;border:1px solid #CBD5E1;border-radius:8px;padding:7px 30px 7px 10px;background:#fff;font:inherit;font-weight:600;color:#0F172A;cursor:pointer;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.bk-dd-btn:after{content:'';position:absolute;right:11px;top:50%;margin-top:-2px;border:5px solid transparent;border-top-color:#24324D}\n.bk-dd-btn:focus-visible{outline:2px solid #1F6FD1;outline-offset:2px}\n.bk-dd-pan{position:absolute;top:100%;left:22px;margin-top:4px;z-index:2000;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 10px 28px rgba(20,32,74,.18);width:440px;max-width:90vw;max-height:380px;flex-direction:column;overflow:hidden}\n.bk-dd-pan input{border:0;border-bottom:1px solid #E3E8F2;padding:9px 12px;font:inherit;outline:none}\n.bk-dd-lista{overflow:auto;padding:4px}\n.bk-dd-it{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:6px;font:inherit;color:#0F172A;cursor:pointer}\n.bk-dd-it:hover,.bk-dd-it:focus-visible{background:#EEF2FA;outline:none}.bk-dd-it.on{background:#14204A;color:#fff}\n.bk-dd-vazio{padding:10px;color:#24324D;margin:0}\n.bk-dica{font-size:17px;color:#24324D;margin-top:-6px}";
@@ -919,6 +921,10 @@
   function rs(v) { return moeda(v); }
   function cu(v) { return v == null ? "–" : moeda(Math.abs(v)); }
   function dif(v) { return v == null ? "–" : moeda(Math.abs(v)) + (v < 0 ? " a mais" : " a menos"); }
+  function difZ(v) { return v == null ? "–" : Math.round(v) === 0 ? "igual (sem revisão)" : dif(v); }
+  // 07/12/2026 (usuario): separar no ano a diferenca do mes e a revisao dos meses seguintes
+  function REGRA_SPLIT(P) { var m = MES[P.sp.m], r = restoNome(P.sp.m); return "Nas contas do ano, a diferença = parte de " + m + " (realizado contra o FCST anterior do mês) + revisão de " + r + " (FCST novo contra o FCST anterior nesses meses). Quando a revisão é igual (sem revisão), a diferença do ano é a mesma de " + m + ": não a apresente como um fato novo do ano; diga que o FCST novo manteve " + r + " e que o ano repete " + m + ". Quando há revisão, diga o que foi revisto em " + r + "."; }
+  function fatSplitTxt(P) { var s = splitFat(P); if (!s) return ""; return " Diferença do faturamento do ano: " + MES[P.sp.m] + " " + moeda(s[0]) + " | revisão de " + restoNome(P.sp.m) + " " + (Math.round(s[1]) === 0 ? "igual (sem revisão)" : moeda(s[1])) + "."; }
   // 16/11/2026 (usuario): faturamento e custo tem que acompanhar o efetivo. Faturamento por pessoa estavel; quando
   // o efetivo cai, o custo cai junto -- so no mes das demissoes o custo pode subir, pelas rescisoes, e isso e
   // apontado. Comparar so com o executivo nao basta (ele nao e corrigido mes a mes). Tolerancia de 5 p.p.
@@ -1311,12 +1317,12 @@
       if (fcm && fcm.fatFc != null) L.push("MÊS DE " + MES[mes].toUpperCase() + " (contábil, contra o FCST ANTERIOR feito no mês anterior): faturamento real " + rs(fcm.fat) + " x FCST anterior " + rs(fcm.fatFc) + " | resultado real " + rs(fcm.res) + " x FCST anterior " + rs(fcm.resFc) +
         " | margem real " + pct(fcm.fat ? fcm.res / fcm.fat : null) + " x FCST anterior " + pct(fcm.fatFc ? fcm.resFc / fcm.fatFc : null) + ".");
       if (PAx) L.push("ANO " + ano + " (realizado até " + MES[mes] + " + projetado até dez, contra o FCST ANTERIOR do ano): faturamento " + rs(PAx.FR) + " x FCST anterior " + rs(PAx.FB) + " | resultado " + rs(PAx.TR) + " x FCST anterior " + rs(PAx.TB) +
-        " | margem " + pct(PAx.mR / 100) + " x FCST anterior " + pct(PAx.mB / 100) + ".");
+        " | margem " + pct(PAx.mR / 100) + " x FCST anterior " + pct(PAx.mB / 100) + "." + fatSplitTxt(PAx));
       L.push("REFERÊNCIA (fora da comparação; não use para avaliar o contrato): executivo de janeiro a " + MES[mes] + " faturamento " + rs(fi.FE) + ", resultado " + rs(fi.resExec) + ".");
     }
     if (!C.OF) L.push("PROJEÇÃO DO ANO (caixas #1 e #2: real até o mês + FCST até dezembro): faturamento " + rs(k.fatAno) + " x meta " + rs(k.fatMeta) + " | resultado " + rs(k.resAno) + " x meta " + rs(k.resMeta) + ".");
     function ponteTxtFc(P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); }
-    function contasTxtFc(P, rot) { L.push(rot); P.contas.slice(0, 12).forEach(function (x) { L.push("  " + String(x[0]).replace(/^\d+\s*-\s*/, "") + ": " + cu(x[1]) + " | " + cu(x[2]) + " | " + dif(x[3])); }); }
+    function contasTxtFc(P, rot) { L.push(rot); P.contas.slice(0, 12).forEach(function (x) { var s = splitConta(P, x[0], x[3]); L.push("  " + String(x[0]).replace(/^\d+\s*-\s*/, "") + ": " + cu(x[1]) + " | " + cu(x[2]) + " | " + dif(x[3]) + (s ? " | " + MES[P.sp.m] + " " + difZ(s[0]) + " | revisão " + restoNome(P.sp.m) + " " + difZ(s[1]) : "")); }); }
     if (PMx || PAx) {
       L.push("");
       if (PMx) {
@@ -1325,7 +1331,8 @@
       }
       if (PAx) {
         L.push("PONTE DA MARGEM DO ANO (margem FCST anterior do ano " + pct(PAx.mB / 100) + " → realizada + projetada " + pct(PAx.mR / 100) + "; pontos por grupo, negativo = o grupo custa mais que o FCST anterior): " + ponteTxtFc(PAx) + ".");
-        contasTxtFc(PAx, "CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado | FCST anterior do ano | quanto custa a mais ou a menos que o FCST anterior):");
+        contasTxtFc(PAx, "CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado | FCST anterior do ano | quanto custa a mais ou a menos que o FCST anterior" + (PAx.sp ? " | parte de " + MES[PAx.sp.m] + " | revisão de " + restoNome(PAx.sp.m) + ", o FCST novo contra o anterior nesses meses" : "") + "):");
+        if (PAx.sp) L.push(REGRA_SPLIT(PAx));
       }
     }
     if (an && fi.recorrentes && fi.recorrentes.length) L.push("RECORRÊNCIA (SÓ PARA O ORÇAMENTO: contas de custo acima do executivo de forma padronizada; meses acima / meses com valor | real | executivo): " + fi.recorrentes.map(function (x) { return x[0] + " (" + x[1] + "): " + x[2] + " de " + x[3] + " meses | " + cu(x[4]) + " | " + (x[5] ? cu(x[5]) : "não orçado"); }).join("; ") + ".");
@@ -2540,6 +2547,7 @@
     A2.mesAMes = Object.keys(mm).map(function (k) { return mm[k]; }).sort(function (a, b) { return a[0] - b[0]; });
     A2.diag = somarDiag(A2.linhasOS.map(function (o) { return o.dg; }));
     // 07/12/2026 (usuario): ponte e contas do grupo contra o FCST anterior (mes e ano), somando as linhas por conta das OSs
+    var rowsK = {};
     function somaK(campo) {
       var acc = {}, ok = 0;
       books.forEach(function (b) {
@@ -2548,6 +2556,7 @@
       });
       if (!ok) return null;
       var rows = Object.keys(acc).map(function (k) { return acc[k]; }), P = ponteGrupos(rows);
+      rowsK[campo] = rows;
       if (P.vazio) return P;
       var mapa = {}; rows.forEach(function (x) { mapa[x.desc] = x.oss.sort(function (a, b) { return a[1] - b[1]; }).slice(0, 4); });
       P.contas.forEach(function (c) { c.push(mapa[c[0]] || []); });
@@ -2555,6 +2564,7 @@
       return P;
     }
     A2.ponteMesFc = somaK("kMes"); A2.ponteAnoFc = somaK("kAno");
+    anexarSplit(A2.ponteAnoFc, rowsK.kMes, books.length ? +books[0].mes : 0);
     return A2;
   }
 
@@ -2619,9 +2629,9 @@
     }
     var GPMp = G.ponteMesFc && !G.ponteMesFc.vazio ? G.ponteMesFc : null, GPAp = G.ponteAnoFc && !G.ponteAnoFc.vazio ? G.ponteAnoFc : null;
     var pTxt = function (P) { return P.grupos.filter(function (g) { return Math.abs(g.pp) >= 0.05; }).map(function (g) { return g.g.replace(/^[\d.]+\s*/, "") + " " + (g.pp > 0 ? "+" : g.pp < 0 ? "−" : "") + fmt(Math.abs(g.pp), 2) + " p.p."; }).join("; "); };
-    var cTxt = function (P) { return P.contas.slice(0, 10).map(function (c) { return String(c[0]).replace(/^\d+\s*-\s*/, "") + " " + cu(c[1]) + " contra " + cu(c[2]) + " do FCST anterior (" + dif(c[3]) + (c[5] && c[5].length ? "; OSs: " + c[5].map(function (o) { return o[0] + " " + moeda(o[1]); }).join(", ") : "") + ")"; }).join("; "); };
+    var cTxt = function (P) { return P.contas.slice(0, 10).map(function (c) { var s = splitConta(P, c[0], c[3]); return String(c[0]).replace(/^\d+\s*-\s*/, "") + " " + cu(c[1]) + " contra " + cu(c[2]) + " do FCST anterior (" + dif(c[3]) + (s ? "; " + MES[P.sp.m] + " " + difZ(s[0]) + "; revisão " + restoNome(P.sp.m) + " " + difZ(s[1]) : "") + (c[5] && c[5].length ? "; OSs: " + c[5].map(function (o) { return o[0] + " " + moeda(o[1]); }).join(", ") : "") + ")"; }).join("; "); };
     if (GPMp) { L.push("PONTE DA MARGEM DO MÊS (" + MES[mes] + ", somando as OSs: margem FCST anterior " + pct(GPMp.mB / 100) + " → realizada " + pct(GPMp.mR / 100) + "; negativo = o grupo custou mais que o FCST anterior): " + pTxt(GPMp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO MÊS (custo realizado contra o FCST anterior; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custou mais que o FCST anterior): " + cTxt(GPMp) + "."); }
-    if (GPAp) { L.push("PONTE DA MARGEM DO ANO (somando as OSs: margem FCST anterior do ano " + pct(GPAp.mB / 100) + " → realizada + projetada " + pct(GPAp.mR / 100) + "): " + pTxt(GPAp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado contra o FCST anterior do ano; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custa mais que o FCST anterior): " + cTxt(GPAp) + "."); }
+    if (GPAp) { L.push("PONTE DA MARGEM DO ANO (somando as OSs: margem FCST anterior do ano " + pct(GPAp.mB / 100) + " → realizada + projetada " + pct(GPAp.mR / 100) + "): " + pTxt(GPAp) + "."); L.push("CONTAS QUE MAIS DESCOLARAM NO ANO (custo realizado + projetado contra o FCST anterior do ano; a diferença; as OSs que mais contribuíram, em R$ de resultado: negativo = a OS custa mais que o FCST anterior): " + cTxt(GPAp) + "." + fatSplitTxt(GPAp)); if (GPAp.sp) L.push(REGRA_SPLIT(GPAp)); }
     if (!GPMp && !GPAp) {
       if (an) L.push("PONTE DA MARGEM DO GRUPO (p.p. por grupo de custo; negativo = custou mais que o executivo ajustado ao faturamento): " + an.grupos.map(function (g) { return g.nome + " " + (g.pp > 0 ? "+" : "") + fmt(g.pp, 2); }).join("; ") + ".");
       L.push("CONTAS QUE MAIS PESARAM (quanto custaram a mais que o executivo ajustado ao faturamento, somando as OSs; e as OSs que mais contribuíram): " + G.contas.slice(0, 10).map(function (c) { return c.conta + " " + dif(c.desvio) + " (" + c.oss.filter(function (o) { return o[1] < 0; }).map(function (o) { return o[0] + " " + moeda(Math.abs(o[1])); }).join(", ") + ")"; }).join("; ") + ".");
@@ -2882,7 +2892,7 @@
     // alavancas e plano
     h.push(cap(++nc, "Alavancas", '<div class="bk-orcgrid">' + (t.alavancas || []).map(function (o) { return '<div class="bk-orci"><h4>' + esc(o.alavanca || "") + "<span>" + esc(o.valor || "") + "</span></h4><p>" + rico(xo(o.texto || "")) + "</p>" + (o.oss ? '<p class="rl-nota">' + esc(xo(o.oss)) + "</p>" : "") + "</div>"; }).join("") + "</div>"));
     h.push(cap(++nc, "Plano de ação", '<ol class="rl-plano">' + (t.plano || []).map(function (p) { return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(xo(p.efeito)) + "</span>" : "") + (p.acompanhar || p.oss ? '<em>' + (p.acompanhar ? "Acompanhar: " + esc(xo(p.acompanhar)) : "") + (p.oss ? " · " + esc(xo(p.oss)) : "") + "</em>" : "") + "</li>"; }).join("") + "</ol>"));
-    h.push('<div class="bk-fontes">' + NOTA_ENC + 'Dados de todas as OSs elegíveis do acompanhamento, direto do painel (RESULTADOS, RECEITA IDEAL e CTT), janeiro a ' + MESF[b.mes] + ". Textos escritos por IA. Gerado em " + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
+    h.push('<div class="bk-fontes">' + NOTA_ENC + 'Dados de todas as OSs elegíveis do acompanhamento, direto do painel (RESULTADOS, RECEITA IDEAL e CTT). ' + NOTA_OSREL + 'Período: janeiro a ' + MESF[b.mes] + ". Textos escritos por IA. Gerado em " + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
     return '<article class="rl">' + h.join("") + "</article>";
   }
 
@@ -3146,8 +3156,8 @@
     if (GPM || GPA) {
       // 07/12/2026 (usuario): contas e ponte da margem do grupo contra o FCST anterior (mes e ano), somando as OSs; executivo fora
       var tabCG = function (P, colR, colB) {
-        return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th><th>OSs que mais contribuíram</th></tr></thead><tbody>" +
-          P.contas.slice(0, 10).map(function (x) { return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + '</td><td class="rl-cx">' + esc((x[5] || []).map(function (o) { return (MN[o[0]] || o[0]) + " " + moeda(o[1]); }).join(" · ") || "–") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+        return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th>" + thSplit(P) + "<th>OSs que mais contribuíram</th></tr></thead><tbody>" +
+          P.contas.slice(0, 10).map(function (x) { return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + "</td>" + tdsSplit(P, x) + '<td class="rl-cx">' + esc((x[5] || []).map(function (o) { return (MN[o[0]] || o[0]) + " " + moeda(o[1]); }).join(" · ") || "–") + "</td></tr>"; }).join("") + "</tbody></table></div>" + notaSplit(P);
       };
       var parc = function (P) { return P.nOS < P.nTot ? " · " + P.nOS + " de " + P.nTot + " OSs (as demais aparecem quando o book da OS for gerado de novo)" : ""; };
       p4 += sub("Custos e margem: o custo acompanhou o FCST anterior?") + '<div class="rl-txt">' + par(t.custos) + "</div>" +
@@ -3182,7 +3192,7 @@
       b.orcOS.map(function (o) { return "<tr><td><b>" + esc(o.nome) + "</b></td><td>" + o.f.map(function (x) { return esc(x.tema) + ' <span class="rl-nota">(' + esc(x.valor) + ", " + (x.tipo === "gestao" ? "gestão" : "orçamento") + ")</span>"; }).join("; ") + "</td></tr>"; }).join("") +
       "</tbody></table>"));
     h.push(cap(++nc, "Foco do próximo mês", '<ol class="rl-plano">' + (t.plano || []).map(function (p) { return "<li><b>" + esc(p.acao || "") + "</b>" + (p.efeito ? "<span>" + rico(xo(p.efeito)) + "</span>" : "") + (p.acompanhar || p.oss ? '<em>' + (p.acompanhar ? "Acompanhar: " + esc(xo(p.acompanhar)) : "") + (p.oss ? " · " + esc(xo(p.oss)) : "") + "</em>" : "") + "</li>"; }).join("") + "</ol>"));
-    h.push('<div class="bk-fontes">' + NOTA_ENC + 'Dados de todas as OSs elegíveis do acompanhamento, direto do painel (RESULTADOS, RECEITA IDEAL e CTT), janeiro a ' + MESF[b.mes] + ". Textos escritos por IA. Gerado em " + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
+    h.push('<div class="bk-fontes">' + NOTA_ENC + 'Dados de todas as OSs elegíveis do acompanhamento, direto do painel (RESULTADOS, RECEITA IDEAL e CTT). ' + NOTA_OSREL + 'Período: janeiro a ' + MESF[b.mes] + ". Textos escritos por IA. Gerado em " + esc(new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (b.por ? " por " + esc(b.por) : "") + ".</div>");
     if (b.blocos || b.resumo) h.splice(1, 0, resumoGrupoHTML(b));
     return '<article class="rl">' + h.join("") + "</article>";
   }
@@ -3210,6 +3220,21 @@
       .map(function (x) { return [x.desc, Math.round(x.r), Math.round(x.b), Math.round(x.r - x.b), (x.r / FR - x.b / FB) * 100]; });
     return { FR: FR, FB: FB, TR: TR, TB: TB, mR: TR / FR * 100, mB: TB / FB * 100, grupos: grupos, contas: contas };
   }
+  // 07/12/2026 (usuario): no ano, cada conta separa a diferenca do mes e a revisao dos meses seguintes. Quando o FCST novo
+  // repete nov-dez do anterior, a diferenca do ano e so a do mes (caso M03500/out: salarios 53.794 no mes e no ano).
+  function isFatK(x) { return /^3\.1\.1\.[15]/.test(x.sub) || x.conta === "31131006" || x.conta === "31131010"; }
+  function anexarSplit(PA, rowsMes, mes) {
+    if (!PA || PA.vazio || !rowsMes || !(mes >= 1 && mes < 12)) return PA;
+    var c = {}, f = 0;
+    rowsMes.forEach(function (x) { var d = (+x.r || 0) - (+x.b || 0); if (isFatK(x)) f += d; else c[x.desc] = (c[x.desc] || 0) + d; });
+    var u = {}; Object.keys(c).forEach(function (k) { if (Math.abs(c[k]) >= 0.5) u[k] = Math.round(c[k]); });
+    PA.sp = { m: mes, fat: Math.round(f), c: u };
+    return PA;
+  }
+  function restoNome(m) { return m === 11 ? MES[12] : MES[m + 1] + "–" + MES[12]; }
+  // diferenca da conta no ano separada em [mes, revisao dos meses seguintes]; null sem os dados do mes
+  function splitConta(PA, desc, vAno) { if (!PA || !PA.sp) return null; var dm = PA.sp.c[desc] || 0, r = Math.round(vAno) - dm; return [dm, Math.abs(r) <= 2 ? 0 : r]; }
+  function splitFat(PA) { if (!PA || !PA.sp) return null; var dm = PA.sp.fat || 0, r = Math.round(PA.FR - PA.FB) - dm; return [dm, Math.abs(r) <= 2 ? 0 : r]; }
   // 07/12/2026 (usuario): custos e margem do book contra o FCST anterior (mes e ano); o executivo fica so como referencia
   function chPonteFc(P, rotBase, rotReal, tit) {
     var gs = P.grupos.filter(function (x) { return Math.abs(x.pp) >= 0.15; }).map(function (x) { return { nome: x.g.replace(/^[\d.]+\s*/, ""), pp: x.pp }; });
@@ -3218,12 +3243,21 @@
     return cascata([{ nome: rotBase, v: P.mB, tipo: "base" }].concat(gs.map(function (x) { return { nome: x.nome, v: x.pp, tipo: "passo" }; })).concat([{ nome: rotReal, v: P.mR, tipo: "base" }]),
       { fBase: function (v) { return fmt(v, 2) + "%"; }, fPasso: function (v) { return fmt(v, 2); }, dEixo: 1, titulo: tit || "Ponte da margem" });
   }
+  function tdSplit(v) { return '<td class="' + (Math.round(v) < 0 ? "neg" : Math.round(v) > 0 ? "pos" : "") + '">' + (Math.round(v) === 0 ? "sem revisão" : moeda(v)) + "</td>"; }
+  function thSplit(P) { return P && P.sp ? "<th>· em " + MES[P.sp.m] + "</th><th>· revisão " + restoNome(P.sp.m) + "</th>" : ""; }
+  function tdsSplit(P, x) { var s = splitConta(P, x[0], x[3]); return s ? '<td class="' + (s[0] < 0 ? "neg" : s[0] > 0 ? "pos" : "") + '">' + moeda(s[0]) + "</td>" + tdSplit(s[1]) : ""; }
   function tabContasFc(P, colR, colB) {
     if (!P || P.vazio || !(P.contas || []).length) return "";
-    return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th><th>Pontos de margem</th></tr></thead><tbody>" +
+    return '<div class="rl-tab"><table><thead><tr><th>Conta</th><th>' + colR + "</th><th>" + colB + "</th><th>Diferença no resultado</th>" + thSplit(P) + "<th>Pontos de margem</th></tr></thead><tbody>" +
       P.contas.slice(0, 10).map(function (x) {
-        return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + "</td><td>" + (x[4] > 0 ? "+" : x[4] < 0 ? "−" : "") + fmt(Math.abs(x[4]), 2) + " p.p.</td></tr>";
-      }).join("") + "</tbody></table></div>";
+        return "<tr><td>" + esc(String(x[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(x[1])) + "</td><td>" + moeda(Math.abs(x[2])) + '</td><td class="' + (x[3] < 0 ? "neg" : "pos") + '">' + moeda(x[3]) + "</td>" + tdsSplit(P, x) + "<td>" + (x[4] > 0 ? "+" : x[4] < 0 ? "−" : "") + fmt(Math.abs(x[4]), 2) + " p.p.</td></tr>";
+      }).join("") + "</tbody></table></div>" + notaSplit(P);
+  }
+  function notaSplit(P) {
+    if (!P || !P.sp) return "";
+    var sf = splitFat(P), r = restoNome(P.sp.m), m = MES[P.sp.m];
+    return '<p class="rl-nota">Ano = diferença de ' + m + " (realizado × FCST anterior do mês) + revisão de " + r + " (FCST novo × FCST anterior nesses meses). Sem revisão, a diferença do ano é a mesma de " + m + "." +
+      (sf ? " Faturamento: " + m + " " + moeda(sf[0]) + "; revisão de " + r + " " + (Math.round(sf[1]) === 0 ? "sem revisão" : moeda(sf[1])) + "." : "") + "</p>";
   }
   var NOTA_CONTAS_FC = '<p class="rl-nota">Custo em valor absoluto. Diferença no resultado = custo realizado − custo do FCST anterior: negativo = custou mais que o FCST anterior (tirou resultado), positivo = custou menos. Pontos de margem = peso da conta no faturamento do FCST anterior menos o peso no realizado. Executivo só como referência, fora da comparação. Sem encargos financeiros.</p>';
   function montarPauta(P, custos, mes) {
@@ -3239,6 +3273,7 @@
     var rMes = (custos || []).filter(function (x) { return +x.MesNo === +mes; }).map(function (x) {
       var dsc = String(x["C.Contabil - Descricao"] || ""); return { nivel: String(x["Nível"] || ""), sub: String(x["Sub Nível I"] || ""), conta: dsc.split(" ")[0], desc: dsc, r: +x.r || 0, b: +x.f || 0 }; });
     var pMes = ponteGrupos(rMes);
+    anexarSplit(pAnoFc, rMes, +mes);
     // 07/12/2026: linhas por conta guardadas no book da OS para a gerencia/superintendencia somar (ponte e contas contra o FCST anterior)
     var cpt = function (rows) { return rows ? rows.filter(function (x) { return Math.abs(x.r) + Math.abs(x.b) >= 1; }).map(function (x) { return [x.nivel, x.sub, x.conta, x.desc, Math.round(x.r), Math.round(x.b)]; }) : null; };
     return { tp: tp, fatAno: P.t1.r, resAno: P.t1.e, fatFcAc: P.t1.f, resFcAc: P.t1.g,
@@ -3319,6 +3354,8 @@
     if (cl === "REVISAO") return '<div class="pa-alerta"><span class="pa-farol">Farol vermelho</span><b>Sugestão de revisão do executivo:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " Prazo para revisar: até o fechamento de " + proxFech(d.mes, d.ano) + ".</div>";
     return '<div class="pa-avaliar"><b>Executivo × realizado a avaliar:</b> ' + paExecTxt(fat, exe, desv) + "." + mt + " Falta a observação do preposto para saber se são extras previstos no contrato (horas extras, equipes spot) ou mudança de escopo que pede revisão do executivo.</div>";
   }
+  // diferenca em texto: custo (rec=false) positivo = abaixo do FCST anterior; faturamento (rec=true) positivo = acima
+  function paSpDir(v, rec) { if (Math.round(v) === 0) return "igual"; var ac = rec ? v > 0 : v < 0; return paRs(Math.abs(v)) + (ac ? " acima" : " abaixo"); }
   function paPonteCaixa(P, o) {
     var dm = P.mR - P.mB, dF = P.FR - P.FB, sinal = function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 2) + " p.p."; };
     var semReal = o.semReal || {}, nSR = 0;
@@ -3328,12 +3365,16 @@
         g.top.map(function (c) {
           var sp = c[3] != null ? c[3] : (o.simples && o.simples[c[0]] != null ? o.simples[c[0]] : null), v = sp != null ? sp : c[2];
           var dif = Math.round(v) === 0 ? "igual ao " + o.baseTxt : (v < 0 ? paRs(-v) + " acima" : paRs(v) + " abaixo") + " do " + o.baseTxt + (sp != null ? "" : " corrigido pelo faturamento");
+          var spc = sp != null ? splitConta(P, c[0], sp) : null;
+          if (spc) dif += ": " + MES[P.sp.m] + " " + paSpDir(spc[0], false) + "; " + restoNome(P.sp.m) + " " + (Math.round(spc[1]) === 0 ? "sem revisão" : paSpDir(spc[1], false));
           return esc(String(c[0]).replace(/^\d+\s*-\s*/, "")) + ' <span class="' + (c[1] < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(c[1]) + "</span> <small>(" + dif + ")</small>"; }).join("<br>")];
     });
     return '<div class="pa-box pa-larga pa-ponte"><h5>' + o.nome + "</h5>" +
       '<p class="pa-esc"><span><b>Período:</b> ' + o.per + '</span><span><b>Comparação:</b> ' + o.cmp + '</span><span>sem encargos financeiros</span></p>' +
       '<p class="pa-ponte-res">' + o.base + ' <b>' + paPc(P.mB / 100) + "</b> → " + o.real + " <b>" + paPc(P.mR / 100) + '</b> = <span class="' + (dm < 0 ? "pa-neg" : "pa-pos") + '">' + sinal(dm) + "</span></p>" +
-      '<p class="pa-nota">Faturamento ' + paRs(P.FR) + " × " + o.baseTxt + " " + paRs(P.FB) + " (" + (dF >= 0 ? "+" : "−") + paPc(Math.abs(dF / P.FB)) + "). <b>Pontos de margem</b> = peso do custo no faturamento do " + o.baseTxt + " menos o peso no " + o.real + ": (+) o grupo aumentou a margem, (−) reduziu. <b>R$</b> = custo " + o.real + " menos o custo do " + o.baseTxt + ", conta a conta" + (o.simples ? " (o mesmo valor da página COMPARATIVO)" : "") + "; onde aparece \"corrigido pelo faturamento\", o custo do " + o.baseTxt + " foi ajustado ao faturamento " + o.real + ".</p>" +
+      '<p class="pa-nota">Faturamento ' + paRs(P.FR) + " × " + o.baseTxt + " " + paRs(P.FB) + " (" + (dF >= 0 ? "+" : "−") + paPc(Math.abs(dF / P.FB)) +
+      (splitFat(P) ? ": " + MES[P.sp.m] + " " + paSpDir(splitFat(P)[0], true) + "; " + restoNome(P.sp.m) + " " + (Math.round(splitFat(P)[1]) === 0 ? "sem revisão" : paSpDir(splitFat(P)[1], true)) : "") +
+      ")." + (P.sp ? " <b>Ano</b> = diferença de " + MES[P.sp.m] + " + revisão de " + restoNome(P.sp.m) + " (FCST novo × FCST anterior nesses meses); sem revisão, a diferença do ano é a mesma de " + MES[P.sp.m] + "." : "") + " <b>Pontos de margem</b> = peso do custo no faturamento do " + o.baseTxt + " menos o peso no " + o.real + ": (+) o grupo aumentou a margem, (−) reduziu. <b>R$</b> = custo " + o.real + " menos o custo do " + o.baseTxt + ", conta a conta" + (o.simples ? " (o mesmo valor da página COMPARATIVO)" : "") + "; onde aparece \"corrigido pelo faturamento\", o custo do " + o.baseTxt + " foi ajustado ao faturamento " + o.real + ".</p>" +
       (nSR ? '<p class="pa-alerta">Há grupo sem nenhum lançamento real no mês (marcado abaixo): confirmar com a OS se o custo ainda vai entrar (lançamento atrasado) ou se de fato não houve gasto. Se o lançamento entrar depois, a margem do mês muda.</p>' : "") +
       (linhas.length ? paLista(linhas, ["Grupo de custo", "Pontos de margem", "Principais contas"]) : '<p class="pa-nota">Nenhum grupo moveu a margem em 0,05 p.p. ou mais.</p>') + "</div>";
   }
