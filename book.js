@@ -1159,8 +1159,8 @@
     if (id === 13) { var h = q.hex && q.hex[m]; v = h ? n(h.acima) : null; rot = "pessoas acima do limite de HE"; cont = true; f = function (x) { return fmt(x, 0); }; }
     else if (id === 7) { var t = q.pt && q.pt[m]; v = t && t.ideal ? t.perda / t.ideal : null; rot = "perda sobre a Receita Ideal"; }
     else if (mh) {
-      if (id === 1) { var a1 = r(mh.fatAnoRealV, mh.fatAnoExecV); v = a1 == null ? null : Math.max(0, 1 - a1); rot = "faturamento do ano abaixo do executivo"; }
-      else if (id === 2) { var e2 = n(mh.resAnoExecV), x2 = n(mh.resAnoRealV); v = e2 && x2 != null ? Math.max(0, (e2 - x2) / Math.abs(e2)) : null; rot = "resultado do ano abaixo do executivo"; }
+      if (id === 1) { var a1 = r(mh.fatAnoRealV, mh.fatAnoExecV); v = a1 == null ? null : Math.max(0, 1 - a1); rot = "faturamento do ano abaixo do FCST anterior"; }
+      else if (id === 2) { var e2 = n(mh.resAnoExecV), x2 = n(mh.resAnoRealV); v = e2 && x2 != null ? Math.max(0, (e2 - x2) / Math.abs(e2)) : null; rot = "resultado do ano abaixo do FCST anterior"; }
       else if (id === 4) { v = n(mh.resDifMesPct) == null ? null : Math.abs(mh.resDifMesPct); rot = "desvio da margem contra o FCST anterior"; }
       else if (id === 6) { v = n(mh.perdaPctAcum); rot = "perda acumulada"; }
       else if (id === 8) { v = n(mh.indenizAcumV); rot = "indenização acumulada"; f = moeda; }
