@@ -4155,7 +4155,7 @@
     var velhoCss = el("bkImpCss"); if (velhoCss) velhoCss.remove();
     var b = reg.d, quando = b.em ? new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     var css = document.createElement("style"); css.id = "bkImpCss";
-    css.textContent = cssImpressao("NPE Service" + (quando ? " · relatório gerado em " + quando : ""));
+    css.textContent = cssImpressao("NPE Group" + (quando ? " · relatório gerado em " + quando : ""));
     document.head.appendChild(css);
     var tmp = document.createElement("div"); tmp.innerHTML = renderRelatorioDir(b);
     var art = tmp.querySelector("article.rl") || tmp.firstElementChild, capa = art ? art.querySelector(".rl-capa") : null;
