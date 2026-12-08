@@ -752,11 +752,12 @@
     if (Math.abs(demais) >= 1000) B.push({ t: "li", x: "**Demais contas** (diferenças menores por OS e conta): " + sg(demais) + "." });
     // ---- 2. ano: uma vez so
     B.push({ t: "h", x: "Ano " + S.ano + " (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
-    var tl = EN ? [["**OSs ativas e atuais**", rsk(O.fa), rsks(O.ra), marg(O.ra, O.fa)], ["OSs encerradas", rsks(EN.fa), rsks(EN.ra), marg(EN.ra, EN.fa)], ["Total", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]]
-      : [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
-    tl.push(["FCST anterior" + (EN ? " (total)" : ""), rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    // 08/12/2026 (usuario): ordem real -> FCST anterior -> meta no mesmo conjunto (OSs ativas); encerradas e total no fim
     var quemM = S.nivel === "ger" ? "do gerente" : "do superintendente";
+    var tl = EN ? [["**OSs ativas e atuais**", rsk(O.fa), rsks(O.ra), marg(O.ra, O.fa)], ["FCST anterior (OSs ativas)", rsk(O.fp), rsks(O.rp), marg(O.rp, O.fp)]]
+      : [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]];
     if (mt) tl.push(["Meta " + quemM + " (referência" + (EN ? ", OSs ativas" : "") + ")", rsk(mt.f), rsk(mt.r), marg(mt.r, mt.f)]);
+    if (EN) tl.push(["OSs encerradas", rsks(EN.fa), rsks(EN.ra), marg(EN.ra, EN.fa)], ["Total", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior (total)", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
     B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
     // 07/12/2026 (usuario): a meta saiu da comparacao; fica so como referencia (linha da tabela), como o executivo
     B.push({ t: "li", x: "**Contra o FCST anterior:** o total " + (T.dA >= 0 ? "subiu" : "caiu") + " **" + rsk(T.dA) + "**" + (m < 12 ? ": além de " + MESX_E[m] + ", a projeção de " + restoTxt(m) + (T.dR >= 0 ? " subiu " : " caiu ") + rsk(T.dR) : "") + "; faturamento " + sg(T.fa - T.fp) + "." });
