@@ -2766,7 +2766,6 @@
         if (d0 && d0.ano === ano && d0.mes === mes && d0.execAval && d0.execAval.classe && b.base) b.base.exAv = { c: d0.execAval.classe, m: d0.execAval.motivo || "", d: d0.execAval.desv }; if (d0 && d0.ano === ano && d0.mes === mes && d0.txt && Array.isArray(d0.txt.planos)) b.planos = d0.txt.planos.map(function (q) { return { indicador: q.indicador || "", efeito: String(q.efeito || "").toUpperCase().trim(), acao: q.acao || "", recomendacao: q.recomendacao || "" }; }); });
     } catch (e) {}
     var G = agregarGrupo(res), extra = { semBook: semDados };
-    if (nivel === "sup") extra.porGer = porGerencia(G.linhasOS);
     var titulo = maisComum(res.map(function (b) { return nivel === "ger" ? b.ger : b.sup; })) || nome;
     var basesG = res.map(function (b) { return b.base; }).filter(Boolean), RG = null;
     // 30/11 (usuario): fatos do Orcamento por OS, simplificados, e o que se repete na gerencia (problema da regiao)
@@ -2786,6 +2785,11 @@
       if (SF && nivel === "ger" && SF.nomeCod && SF.nomeCod.toUpperCase() !== String(titulo).toUpperCase()) { titulo = SF.nomeCod; SF.rotulo = titulo; if (RG) RG.rotulo = titulo; }
       if (SF) extra.SF = SF;
     }
+    // 08/12/2026 (decisao de 05/12): na superintendencia, a gerencia de cada OS (POR OS, planos, totais por gerencia e a tabela)
+    // segue a CTT, a mesma do bloco SITUACAO E QUADRO; sem a CTT (fluxo da diretoria falhou) fica a da hierarquia
+    if (nivel === "sup" && SF && SF.gerOS) G.linhasOS.forEach(function (o) { var cs = [String(o.os || "").toUpperCase()].concat(codigosBloco(o.rot).split("|")), g0 = "";
+      cs.forEach(function (c) { if (!g0 && c && SF.gerOS[c]) g0 = SF.gerOS[c]; }); if (g0) o.ger = g0; });
+    if (nivel === "sup") extra.porGer = porGerencia(G.linhasOS);
     var prompt = promptGrupo(nivel, titulo, ano, mes, G, extra) + (RG && !SF ? promptCobrar(RG, nivel === "ger" ? 220 : 160, nivel === "ger" ? "2 ações" : "1 ação", nivel === "ger" ? "as OSs" : "as gerências e OSs") : "");
     progresso("A IA está escrevendo o relatório de " + titulo + " (" + res.length + " OSs)…");
     var gc = await gerarConferido(prompt, function (jj) { var fx = conferirGrupo(jj, nivel); if ((RG || SF) && jj && (!jj.cobrar || String(jj.cobrar).length < 40)) fx.push("cobrar"); return fx; }), j = gc.j, falta = gc.falta;

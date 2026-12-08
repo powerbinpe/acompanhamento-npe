@@ -709,7 +709,10 @@
     var nomeCod = null;
     if (ehG) { var mg0 = MM.mGer[cod]; nomeCod = mg0 && mg0.nome ? mg0.nome : null;
       if (!nomeCod) Object.keys(INFO).forEach(function (c) { var i = INFO[c]; if (!nomeCod && i.codGer === cod && i.ger) nomeCod = String(i.ger).trim(); }); }
-    return { v: 6, nivel: nivel, rotulo: nomeS, nomeCod: nomeCod, cod: cod, loc: loc, ano: +ano, m: +mes, T: T, meta: meta, vm: vm, vf: vf, ger: ger, novas: novas, nv: nv,
+    // 08/12/2026: gerencia de cada OS pela CTT (o mesmo nome do bloco por gerencia acima), para o book da superintendencia
+    // rotular POR OS/planos/totais igual ao SITUACAO E QUADRO (o cadastro de responsaveis estava trocado SIDLEY x REGINALDO)
+    var gerOS = {}; todas.forEach(function (o) { var i = INFO[o.os]; if (i && i.ger) gerOS[o.os] = String(i.ger).trim(); });
+    return { v: 6, nivel: nivel, rotulo: nomeS, nomeCod: nomeCod, cod: cod, loc: loc, ano: +ano, m: +mes, T: T, meta: meta, vm: vm, vf: vf, ger: ger, gerOS: gerOS, novas: novas, nv: nv,
       its: ehG ? todas.map(item).sort(function (a, b) { return a.d - b.d; }) : null,
       custos: custos, fat: { d: dFat, queda: queda }, resto: resto, enc: en.map(item).filter(function (i) { return Math.abs(i.ra) >= 1000 || Math.abs(i.fa) >= 1000; }).sort(function (a, b) { return Math.abs(b.ra) - Math.abs(a.ra); }) };
   }
