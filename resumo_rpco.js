@@ -627,7 +627,7 @@
   // O mes usa as linhas EX (OS x conta com diferenca de R$ 20 mil ou mais); o que fica abaixo disso fecha a conta.
   // 05/12/2026: gerencia no mesmo modelo -- OSs pelo Cod_Gerente da CTT (linhas EG do fluxo) e meta GERENTE pelo codigo
   // (o nome na lista de metas e abreviado: nunca casar por nome)
-  function superFcst(dir, metas, ano, mes, grupoFx, nomeSup) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, "sup"); }
+  function superFcst(dir, metas, ano, mes, grupoFx, nomeSup, ossSup) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, "sup", ossSup); }
   function gerenciaFcst(dir, metas, ano, mes, grupoFx, nomeGer, ossGer) { return grupoFcst(dir, metas, ano, mes, grupoFx, nomeGer, "ger", ossGer); }
   function grupoFcst(dir, metas, ano, mes, grupoFx, nomeSup, nivel, ossGer) {
     var P = lerDirE(dir, grupoFx); if (!P.temOS) return null;
@@ -642,6 +642,8 @@
     } else {
       Object.keys(INFO).forEach(function (c) { var i = INFO[c]; if (!cod && i.completo && i.codSup && String(i.sup || "").trim().toUpperCase() === alvo) cod = i.codSup; });
       if (!cod) Object.keys(MM.mSupNome).forEach(function (c) { if (!cod && String(MM.mSupNome[c]).trim().toUpperCase() === alvo) cod = c; });
+      // 08/12/2026: o nome da hierarquia pode vir curto (FLAVIO); entao o codigo vem das proprias OSs do grupo na CTT, so se for unico
+      if (!cod && ossGer && ossGer.length) { var cS = {}; ossGer.forEach(function (c) { var i = INFO[String(c).toUpperCase()]; if (i && i.codSup) cS[i.codSup] = 1; }); var lS = Object.keys(cS); if (lS.length === 1) cod = lS[0]; }
     }
     if (!cod) return null;
     var loc = !ehG && !!MM.supLoc[cod], nome = function (c) { var i = INFO[c]; return i && i.desc ? i.desc : c; };

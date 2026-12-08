@@ -2779,10 +2779,12 @@
     // 05/12/2026: gerencia tambem (OSs e meta pelo codigo do gerente)
     var fnF = window.NPE_RESUMO ? (nivel === "ger" ? window.NPE_RESUMO.gerenciaFcst : window.NPE_RESUMO.superFcst) : null;
     if (fnF) {
-      try { progresso("Lendo o resultado de " + titulo + " contra o FCST anterior e a meta…"); var dD = await lerDadosFluxo("-", ano, mes, tk, opts.urlFluxo, { diretoria: "1" }); SF = nivel === "ger" ? fnF(dD.dir, dD.meta, ano, mes, grupoFx, titulo, lista.map(function (o) { return o.codigo; })) : fnF(dD.dir, dD.meta, ano, mes, grupoFx, titulo); }
+      try { progresso("Lendo o resultado de " + titulo + " contra o FCST anterior e a meta…"); var dD = await lerDadosFluxo("-", ano, mes, tk, opts.urlFluxo, { diretoria: "1" }); SF = fnF(dD.dir, dD.meta, ano, mes, grupoFx, titulo, lista.map(function (o) { return o.codigo; })); }
       catch (eS) { SF = null; console.warn("superintendencia x FCST", eS); }
       // 05/12 (usuario): ate a troca ser registrada com o mes, vale a CTT no ano todo -- o titulo segue o codigo do gerente da CTT
       if (SF && nivel === "ger" && SF.nomeCod && SF.nomeCod.toUpperCase() !== String(titulo).toUpperCase()) { titulo = SF.nomeCod; SF.rotulo = titulo; if (RG) RG.rotulo = titulo; }
+      // 08/12/2026: na superintendencia o titulo segue o nome da CTT (a hierarquia traz o nome curto, ex. FLAVIO)
+      if (SF && nivel === "sup" && SF.rotulo && String(SF.rotulo).trim().toUpperCase() !== String(titulo).trim().toUpperCase()) { titulo = String(SF.rotulo).trim(); if (RG) RG.rotulo = titulo; }
       if (SF) extra.SF = SF;
     }
     // 08/12/2026 (decisao de 05/12): na superintendencia, a gerencia de cada OS (POR OS, planos, totais por gerencia e a tabela)
