@@ -2502,7 +2502,10 @@
     var kpi = { fatAno: f.FR + soma(proj.map(function (x) { return x.fat; })), resAno: f.resReal + soma(proj.map(function (x) { return x.res; })),
       fatMeta: f.FE + soma((dados.projx || []).map(function (x) { return x.fe; })), resMeta: f.resExec + soma((dados.projx || []).map(function (x) { return x.re; })),
       absAcum: absPonderado(S) == null ? null : absPonderado(S) / 100, turnAcum: null };   // 07/12/2026: fracao, igual ao book da OS (saia 584,87%)
-    var bk = { v: 2, os: o.codigo, rotulo: o.rotulo || o.codigo, hist: hist, desc: (blocoCod.indexOf("|") > 0 && ct.grupo) ? ct.grupo : (ct.desc || o.desc || o.codigo), gestor: atualDe(hist.gestor) || ct.gestor || "", ger: atualDe(hist.ger) || ct.gerente || "", sup: atualDe(hist.sup) || ct.sup || "", neg: ct.neg || "", ano: ano, mes: mes, S: S, kpi: kpi };
+    // 08/12/2026 (decisao de 05/12): gerencia/superintendencia da OS pela hierarquia (CTT), a mesma que monta os grupos;
+    // o cadastro de responsaveis so entra quando a hierarquia nao tem. Antes o book da superintendencia (Flavio) trocava
+    // SIDLEY x REGINALDO nos blocos POR OS/POR GERENCIA enquanto o quadro seguia a CTT.
+    var bk = { v: 2, os: o.codigo, rotulo: o.rotulo || o.codigo, hist: hist, desc: (blocoCod.indexOf("|") > 0 && ct.grupo) ? ct.grupo : (ct.desc || o.desc || o.codigo), gestor: atualDe(hist.gestor) || ct.gestor || "", ger: o.ger || atualDe(hist.ger) || ct.gerente || "", sup: o.sup || atualDe(hist.sup) || ct.sup || "", neg: ct.neg || "", ano: ano, mes: mes, S: S, kpi: kpi };
     try { S.regua = reguaTendencia(S, dados, mes, o.codigo, ano, hier()[o.codigo] || {}); bk.base = resumoBase(S, S.regua, { os: o.codigo, nome: nomeOS(o.codigo, bk.desc), ger: bk.ger, sup: bk.sup, neg: bk.neg }); } catch (eB) { bk.base = null; }
     try { var ctO = contratoDa(o.codigo); bk.orc = orcFatos(S, ctO && ctO.monthHistory ? ctO.monthHistory[mes] || {} : {}, mes); } catch (eO) { bk.orc = []; }
     try { bk.pauta = montarPauta(dados.pautaRaw, dados.custos, mes); } catch (eP) { bk.pauta = null; }   // 07/12/2026: contas contra o FCST anterior para o grupo
