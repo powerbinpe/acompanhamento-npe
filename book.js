@@ -2789,6 +2789,9 @@
     // segue a CTT, a mesma do bloco SITUACAO E QUADRO; sem a CTT (fluxo da diretoria falhou) fica a da hierarquia
     if (nivel === "sup" && SF && SF.gerOS) G.linhasOS.forEach(function (o) { var cs = [String(o.os || "").toUpperCase()].concat(codigosBloco(o.rot).split("|")), g0 = "";
       cs.forEach(function (c) { if (!g0 && c && SF.gerOS[c]) g0 = SF.gerOS[c]; }); if (g0) o.ger = g0; });
+    // 08/12/2026 (usuario): na superintendencia a troca de gerente do cadastro sai da linha de trocas (prompt e quadro da tela);
+    // a gerencia segue a CTT no ano todo ate a troca ser registrada com o mes, e o cadastro ainda tem SIDLEY x REGINALDO trocados
+    if (nivel === "sup") G.linhasOS.forEach(function (o) { if (o.trocas && o.trocas.length) o.trocas = o.trocas.filter(function (t) { return !/^Gerente:/.test(t); }); });
     if (nivel === "sup") extra.porGer = porGerencia(G.linhasOS);
     var prompt = promptGrupo(nivel, titulo, ano, mes, G, extra) + (RG && !SF ? promptCobrar(RG, nivel === "ger" ? 220 : 160, nivel === "ger" ? "2 ações" : "1 ação", nivel === "ger" ? "as OSs" : "as gerências e OSs") : "");
     progresso("A IA está escrevendo o relatório de " + titulo + " (" + res.length + " OSs)…");
