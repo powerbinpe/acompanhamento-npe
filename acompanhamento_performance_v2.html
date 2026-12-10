@@ -11444,6 +11444,150 @@ function hydrateFromPowerBI() {
     }
     // ===================== fim EVENTOS DE CUSTO E RECEITA =====================
 
+    // ===================== BUDGET E FCST DO CONSELHO (10/12/2026) =====================
+    // Base propria, passada pelo usuario em arquivo: valores do ANO aprovados pelo Conselho (Budget) e as revisoes
+    // trimestrais do FCST do Conselho. Nao tem relacao com o FCST mensal das OSs. So negocio e classificacao.
+    // Tipo BUDGET_CONSELHO, Valor VERSAO|NEGOCIO_RESUMIDO|NEGOCIO|CLASSIFICACAO|FATURAMENTO|RESULTADO,
+    // vigencia = ano*100 + ordem (0 = Budget, 1 a 4 = revisao do trimestre), comentario = arquivo de origem.
+    // Grava pelo Salvar do Cadastro (NPE-Gravar-Parametros), como os eventos.
+    var BC_VERSOES = [["BUDGET", "Budget aprovado pelo Conselho", 0], ["REV1T", "Revisão do 1º trimestre", 1], ["REV2T", "Revisão do 2º trimestre", 2], ["REV3T", "Revisão do 3º trimestre", 3], ["REV4T", "Revisão do 4º trimestre", 4]];
+    var BC_COLAR = null, BC_PREVIA = null, BC_LIMPAR = null;
+    function bcAno() { return elegAnoCadastro(); }
+    function bcLimpo(t) { return String(t == null ? "" : t).replace(/\|/g, "/").replace(/\s+/g, " ").trim(); }
+    function bcLinhas(ano, versao) {
+      return (window.METAS_DB.parametros || []).filter(function (p) {
+        if (String(p.tipo) !== "BUDGET_CONSELHO" || String(p.ativo) !== "Sim") return false;
+        return String(p.valor).split("|")[0] === versao && Math.floor((parseInt(p.vigencia, 10) || 0) / 100) === ano;
+      }).map(function (p) { var v = String(p.valor).split("|"); return { p: p, negR: v[1] || "", neg: v[2] || "", cla: v[3] || "", fat: parseFloat(v[4]) || 0, res: parseFloat(v[5]) || 0 }; })
+        .sort(function (a, b) { var k = function (x) { return [x.negR, x.neg === x.negR ? "" : x.neg, x.cla].join("\u0001"); }; return k(a) < k(b) ? -1 : 1; });
+    }
+    // Numero colado do Excel: aceita 1.234.567,89 | 1234567,89 | 1234567.89 | R$ (1.234,00) | -1.234
+    function bcNum(t) {
+      var s = String(t == null ? "" : t).replace(/R\$/gi, "").replace(/\s/g, "");
+      if (!s || s === "-") return null;
+      var neg = /^\(.*\)$/.test(s) || /^-/.test(s); s = s.replace(/[()]/g, "").replace(/^-/, "");
+      var c = s.lastIndexOf(","), d = s.lastIndexOf(".");
+      if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      else if (c >= 0) s = s.replace(/\./g, "").replace(",", ".");
+      else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+      if (!/^\d+(\.\d+)?$/.test(s)) return null;
+      var n = parseFloat(s); return neg ? -n : n;
+    }
+    function bcMoeda(v) {
+      var t = "R$ " + Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return v < 0 ? '<span style="color:#b91c1c;">R$ (' + t.slice(3) + ")</span>" : t;
+    }
+    function bcPct(r, f) { if (!f) return "–"; var p = r / f * 100, t = p.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%"; return p < 0 ? '<span style="color:#b91c1c;">' + t + "</span>" : t; }
+    // Linhas coladas: NEGOCIO RESUMIDO ; NEGOCIO ; CLASSIFICACAO ; FATURAMENTO ; RESULTADO (tab ou ponto e virgula).
+    // Com 4 colunas, o negocio resumido e o proprio negocio. Linha sem numero (cabecalho) e ignorada.
+    function bcLerColado(txt) {
+      var out = [], erros = [];
+      String(txt || "").split(/\r?\n/).forEach(function (l, i) {
+        if (!l.trim()) return;
+        var c = l.split(/\t|;/).map(function (x) { return x.trim(); });
+        if (c.length !== 4 && c.length !== 5) { erros.push("linha " + (i + 1) + ": " + c.length + " colunas (esperado 4 ou 5)"); return; }
+        if (c.length === 4) c.unshift(c[0]);
+        var f = bcNum(c[3]), r = bcNum(c[4]);
+        if (f == null && r == null) { if (out.length || i > 0) erros.push("linha " + (i + 1) + ": faturamento e resultado não são números"); return; }
+        if (!bcLimpo(c[0]) || !bcLimpo(c[2])) { erros.push("linha " + (i + 1) + ": negócio ou classificação em branco"); return; }
+        out.push({ negR: bcLimpo(c[0]).toUpperCase(), neg: bcLimpo(c[1]).toUpperCase(), cla: bcLimpo(c[2]).toUpperCase(), fat: f || 0, res: r || 0 });
+      });
+      return { linhas: out, erros: erros };
+    }
+    function bcTabela(ls, nota) {
+      var tf = 0, tr = 0, h = '<table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
+        ["Negócio", "Classificação", "Faturamento", "Resultado", "Margem"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i < 2 ? "left" : "right") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
+      ls.forEach(function (x) {
+        tf += x.fat; tr += x.res;
+        h += '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 8px; font-weight:700;">' + elegEsc(x.negR) + (x.neg && x.neg !== x.negR ? ' <span style="color:#64748b; font-weight:600;">· ' + elegEsc(x.neg) + "</span>" : "") +
+          (x.fat === 0 && x.res !== 0 ? " *" : "") + '</td><td style="padding:4px 8px;">' + elegEsc(x.cla) + '</td><td style="padding:4px 8px; text-align:right;">' + bcMoeda(x.fat) +
+          '</td><td style="padding:4px 8px; text-align:right;">' + bcMoeda(x.res) + '</td><td style="padding:4px 8px; text-align:right;">' + bcPct(x.res, x.fat) + "</td></tr>";
+      });
+      h += '<tr style="background:#f1f5f9; font-weight:900;"><td style="padding:5px 8px;" colspan="2">Total</td><td style="padding:5px 8px; text-align:right;">' + bcMoeda(tf) +
+        '</td><td style="padding:5px 8px; text-align:right;">' + bcMoeda(tr) + '</td><td style="padding:5px 8px; text-align:right;">' + bcPct(tr, tf) + "</td></tr></tbody></table>";
+      if (ls.some(function (x) { return x.fat === 0 && x.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento (ex.: créditos tributários); entra no resultado e no total.</div>';
+      if (nota) h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">' + nota + "</div>";
+      return h;
+    }
+    function renderBudgetConselhoPanel(body) {
+      var ano = bcAno();
+      var h = '<div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:0.82rem; color:#1e3a8a; max-width:120ch;">' +
+        "Valores do <b>ano " + ano + "</b> aprovados pelo Conselho (Budget) e as revisões trimestrais do FCST do Conselho, por negócio e classificação. " +
+        "É uma base à parte, informada a partir dos arquivos da diretoria; não tem relação com o FCST mensal das OSs. A Aba 6 Diretoria compara o ano atual (realizado + projetado) com estes valores.</div>";
+      BC_VERSOES.forEach(function (vs) {
+        var ls = bcLinhas(ano, vs[0]), orig = ls.length ? String(ls[0].p.comentario || "") : "", sujo = ls.some(function (x) { return x.p._dirty; });
+        h += '<div style="border:1.5px solid ' + (ls.length ? "#cbd5e1" : "#e2e8f0") + '; border-radius:10px; padding:12px 14px; margin-bottom:14px; background:#fff;">' +
+          '<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:8px;"><span style="font-size:0.88rem; font-weight:900; color:#0f2b5c; text-transform:uppercase;">' + vs[1] + " — " + ano + "</span>" +
+          '<span style="font-size:0.76rem; color:' + (sujo ? "#b45309" : "#64748b") + ';">' + (ls.length ? ls.length + " linhas" + (orig ? " · origem: " + elegEsc(orig) : "") + (sujo ? " · não salvo" : "") : "aguardando o arquivo") + "</span>" +
+          '<span style="margin-left:auto; display:flex; gap:6px;">' +
+          (vs[0] !== "BUDGET" && !ls.length && bcLinhas(ano, "BUDGET").length ? '<button type="button" onclick="bcIgualBudget(\'' + vs[0] + '\')" style="background:#e2e8f0; color:#0f2b5c; border:none; padding:5px 10px; border-radius:6px; font-weight:800; font-size:0.76rem; cursor:pointer;">Igual ao Budget</button>' : "") +
+          '<button type="button" onclick="bcAbrirColar(\'' + vs[0] + '\')" style="background:#0f766e; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-weight:800; font-size:0.76rem; cursor:pointer;">' + (ls.length ? "Substituir" : "Colar do Excel") + "</button>" +
+          (ls.length ? '<button type="button" onclick="bcLimpar(\'' + vs[0] + '\')" style="background:' + (BC_LIMPAR === vs[0] ? "#b91c1c" : "#e2e8f0") + "; color:" + (BC_LIMPAR === vs[0] ? "#fff" : "#475569") + '; border:none; padding:5px 10px; border-radius:6px; font-weight:800; font-size:0.76rem; cursor:pointer;">' + (BC_LIMPAR === vs[0] ? "Confirmar: limpar" : "Limpar") + "</button>" : "") +
+          "</span></div>";
+        if (BC_COLAR === vs[0]) {
+          h += '<div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:10px; margin-bottom:10px; font-size:0.78rem; color:#334155;">' +
+            "Cole uma linha por negócio e classificação, com as colunas <b>NEGÓCIO RESUMIDO ; NEGÓCIO ; CLASSIFICAÇÃO ; FATURAMENTO ; RESULTADO</b> (tab ou ponto e vírgula; com 4 colunas, sem o negócio resumido). Valores do ano." +
+            '<textarea id="bcTexto" rows="8" style="width:100%; margin-top:6px; font-family:Consolas,monospace; font-size:0.78rem; border:1.5px solid #cbd5e1; border-radius:6px; padding:6px;"></textarea>' +
+            '<div style="display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap;"><input id="bcOrigem" placeholder="Arquivo de origem (obrigatório)" style="flex:1; min-width:260px; padding:5px 8px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:0.78rem;" />' +
+            '<button type="button" onclick="bcConferir()" style="background:#0f2b5c; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer;">Conferir</button>' +
+            '<button type="button" onclick="BC_COLAR=null; BC_PREVIA=null; renderMetasPanel();" style="background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer;">Cancelar</button></div>';
+          if (BC_PREVIA) {
+            h += '<div style="margin-top:10px;">' + (BC_PREVIA.erros.length ? '<div style="color:#b91c1c; font-weight:700; margin-bottom:6px;">' + BC_PREVIA.erros.map(elegEsc).join("<br>") + "</div>" : "") +
+              (BC_PREVIA.linhas.length ? '<div style="font-weight:800; margin-bottom:4px;">Prévia do que será incluído (' + BC_PREVIA.linhas.length + " linhas):</div>" + bcTabela(BC_PREVIA.linhas) +
+                '<button type="button" onclick="bcIncluir()" style="margin-top:8px; background:#0f766e; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-weight:800; font-size:0.80rem; cursor:pointer;"' + (BC_PREVIA.erros.length ? " disabled" : "") + ">Incluir " + vs[1].toLowerCase() + "</button>" : "") + "</div>";
+          }
+          h += "</div>";
+        }
+        if (ls.length) h += bcTabela(ls);
+        h += "</div>";
+      });
+      h += '<div style="font-size:0.74rem; color:#64748b;">Depois de incluir, clique em <b>Salvar</b> para gravar.</div>';
+      body.innerHTML = h;
+      if (BC_COLAR && BC_PREVIA && BC_PREVIA.txt != null) { var ta = document.getElementById("bcTexto"), og = document.getElementById("bcOrigem"); if (ta) ta.value = BC_PREVIA.txt; if (og) og.value = BC_PREVIA.origem || ""; }
+    }
+    function bcAbrirColar(v) { BC_COLAR = v; BC_PREVIA = null; BC_LIMPAR = null; renderMetasPanel(); }
+    function bcConferir() {
+      var ta = document.getElementById("bcTexto"), og = document.getElementById("bcOrigem");
+      var r = bcLerColado(ta ? ta.value : "");
+      r.txt = ta ? ta.value : ""; r.origem = og ? og.value : "";
+      if (!r.linhas.length && !r.erros.length) r.erros.push("Nada para incluir: cole as linhas do Excel.");
+      if (bcLimpo(r.origem).length < 5) r.erros.push("Informe o arquivo de origem.");
+      BC_PREVIA = r; renderMetasPanel();
+    }
+    function bcDesativar(ano, v) {
+      bcLinhas(ano, v).forEach(function (x) {
+        if (x.p._novo && x.p._dirty) window.METAS_DB.parametros = window.METAS_DB.parametros.filter(function (y) { return y !== x.p; });
+        else { x.p.ativo = "Não"; x.p._dirty = true; }
+      });
+    }
+    function bcGravarLinhas(ano, v, linhas, origem) {
+      var ord = (BC_VERSOES.filter(function (x) { return x[0] === v; })[0] || [0, 0, 0])[2], base = Date.now();
+      bcDesativar(ano, v);
+      linhas.forEach(function (x, i) {
+        window.METAS_DB.parametros.push({ id: -(base + i), tipo: "BUDGET_CONSELHO", ativo: "Sim", vigencia: ano * 100 + ord, comentario: bcLimpo(origem).slice(0, 250),
+          valor: [v, x.negR, x.neg || x.negR, x.cla, Math.round(x.fat * 100) / 100, Math.round(x.res * 100) / 100].join("|"), _dirty: true, _novo: true });
+      });
+      if (typeof metasAtualizaDirtyInfo === "function") metasAtualizaDirtyInfo();
+    }
+    function bcIncluir() {
+      if (!BC_PREVIA || BC_PREVIA.erros.length || !BC_PREVIA.linhas.length || !BC_COLAR) return;
+      var v = BC_COLAR; bcGravarLinhas(bcAno(), v, BC_PREVIA.linhas, BC_PREVIA.origem);
+      BC_COLAR = null; BC_PREVIA = null; renderMetasPanel();
+      showToast("✅ Valores incluídos. Clique em Salvar para gravar.");
+    }
+    function bcIgualBudget(v) {
+      var ano = bcAno(), b = bcLinhas(ano, "BUDGET"); if (!b.length) return;
+      bcGravarLinhas(ano, v, b, "igual ao Budget (" + String(b[0].p.comentario || "") + ")");
+      renderMetasPanel(); showToast("✅ Copiado do Budget. Clique em Salvar para gravar.");
+    }
+    function bcLimpar(v) {
+      if (BC_LIMPAR !== v) { BC_LIMPAR = v; renderMetasPanel(); return; }
+      BC_LIMPAR = null; bcDesativar(bcAno(), v);
+      if (typeof metasAtualizaDirtyInfo === "function") metasAtualizaDirtyInfo();
+      renderMetasPanel(); showToast("Valores retirados. Clique em Salvar para gravar.");
+    }
+    // ===================== fim BUDGET E FCST DO CONSELHO =====================
+
 
     function renderElegibilidadePanel(body) {
       var html = '<div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px 14px; margin-bottom:16px; font-size:0.82rem; color:#1e3a8a;">' +
@@ -12184,7 +12328,7 @@ function hydrateFromPowerBI() {
 
       var barra = document.getElementById("metasAbasBar");
       if (barra) {
-        var abas = [["METAS", "\ud83c\udfaf Metas"], ["ELEGIBILIDADE", "\u2699\ufe0f Elegibilidade das OSs"], ["AGRUPAMENTOS", "\ud83d\udd17 Agrupamentos"], ["RESPONSAVEIS", "\ud83d\udc64 Respons\u00e1veis"], ["EVENTOS", "\ud83d\udcc5 Eventos de custo e receita"]];
+        var abas = [["METAS", "\ud83c\udfaf Metas"], ["ELEGIBILIDADE", "\u2699\ufe0f Elegibilidade das OSs"], ["AGRUPAMENTOS", "\ud83d\udd17 Agrupamentos"], ["RESPONSAVEIS", "\ud83d\udc64 Respons\u00e1veis"], ["EVENTOS", "\ud83d\udcc5 Eventos de custo e receita"], ["BUDGET", "\ud83c\udfdb\ufe0f Budget e FCST do Conselho"]];
         // O Master ve a aba para trocar a propria senha; o conteudo dela e que muda.
         if (sessaoAcesso()) abas.push(["USUARIOS", "\ud83d\udc65 Usu\u00e1rios"]);
         barra.innerHTML = abas.map(function(a) {
@@ -12198,6 +12342,7 @@ function hydrateFromPowerBI() {
       if (METAS_ABA === "AGRUPAMENTOS") { renderAgrupamentosPanel(body); return; }
       if (METAS_ABA === "RESPONSAVEIS") { renderResponsaveisPanel(body); return; }
       if (METAS_ABA === "EVENTOS") { renderEventosPanel(body); return; }
+      if (METAS_ABA === "BUDGET") { renderBudgetConselhoPanel(body); return; }
       if (METAS_ABA === "USUARIOS") {
         // Sem o perfil de dono nao ha por que buscar a lista inteira: o Master so ve a si
         // mesmo, e esses dados ja estao na sessao.
