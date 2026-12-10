@@ -11539,6 +11539,17 @@ function hydrateFromPowerBI() {
     }
     // 10/12/2026 (usuario): linha geral por versao, sem os negocios -- total do ano de cada versao e a diferenca
     // contra o Budget e contra a versao anterior (valor da versao, referencia, diferenca)
+    // "Atual" = ano da empresa no painel (realizado ate o mes + projetado), lido uma vez por ano/mes (BOOK.anoAtualEmpresa)
+    var BC_ATUAL = {};
+    var BC_MES_ABR = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    function bcCarregarAtual(ano) {
+      var k = String(ano), st = BC_ATUAL[k];
+      if (st || !window.BOOK || !window.BOOK.anoAtualEmpresa) return st || null;
+      st = BC_ATUAL[k] = { carregando: true };
+      window.BOOK.anoAtualEmpresa(ano).then(function (d) { BC_ATUAL[k] = { d: d }; }, function (e) { BC_ATUAL[k] = { erro: String(e && e.message || e) }; })
+        .then(function () { if (METAS_ABA === "BUDGET") renderMetasPanel(); });
+      return st;
+    }
     function bcResumoVersoes(ano) {
       var td = 'style="padding:5px 8px; text-align:right; white-space:nowrap;"', ant = null, bud = null, linhas = [];
       var dif = function (d) { return (d > 0 ? "+" : "") + bcMoeda(d); };
@@ -11553,10 +11564,17 @@ function hydrateFromPowerBI() {
         linhas.push(o); if (vs[0] === "BUDGET") bud = o; ant = o;
       });
       if (!linhas.some(function (o) { return !o.vazio; })) return "";
+      var stA = bcCarregarAtual(ano), ultRev = ant, atual = stA && stA.d ? { atual: true, vs: ["ATUAL", "Atual (realizado até " + BC_MES_ABR[stA.d.mes] + " + projetado)"], f: stA.d.fa, r: stA.d.ra, c: 0, m: stA.d.fa ? stA.d.ra / stA.d.fa : null, refBud: bud, refAnt: ultRev } : null;
       var h = '<div style="border:1.5px solid #0f2b5c; border-radius:10px; padding:12px 14px; margin-bottom:16px; background:#fff;"><div style="font-size:0.88rem; font-weight:900; color:#0f2b5c; text-transform:uppercase; margin-bottom:8px;">Comparativo geral entre as versões — ' + ano + '</div>' +
         '<div style="overflow-x:auto;"><table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
         ["Versão", "Faturamento", "Resultado", "Margem", "Diferença x Budget", "Diferença x versão anterior"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i ? "right" : "left") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
       var temC = false;
+      if (atual) h += '<tr style="border-bottom:2px solid #cbd5e1; background:#ecfdf5;"><td style="padding:5px 8px; font-weight:900; color:#065f46; white-space:nowrap;">' + atual.vs[1] + "</td>" +
+        "<td " + td + "><b>" + bcMoeda(atual.f) + "</b></td><td " + td + "><b>" + bcMoeda(atual.r) + "</b></td><td " + td + "><b>" + bcPct(atual.r, atual.f) + "</b></td>" +
+        '<td style="padding:5px 8px; white-space:nowrap; font-size:0.76rem; min-width:210px;">' + cmp(atual, bud) + "</td>" +
+        '<td style="padding:5px 8px; white-space:nowrap; font-size:0.76rem; min-width:210px;">' + cmp(atual, ultRev && ultRev !== bud ? ultRev : null) + "</td></tr>";
+      else h += '<tr style="border-bottom:2px solid #cbd5e1; color:#64748b;"><td style="padding:5px 8px; font-weight:800;">Atual (realizado + projetado)</td><td colspan="5" style="padding:5px 8px; text-align:right;">' +
+        (stA && stA.erro ? '<span style="color:#b91c1c;">não consegui ler o painel: ' + elegEsc(stA.erro) + "</span>" : stA ? "⏳ lendo o ano no painel…" : "abra pelo Power BI para ler o ano no painel") + "</td></tr>";
       linhas.forEach(function (o) {
         if (o.vazio) { h += '<tr style="border-bottom:1px solid #f1f5f9; color:#94a3b8;"><td style="padding:5px 8px; font-weight:700;">' + o.vs[1] + '</td><td colspan="5" style="padding:5px 8px; text-align:right;">aguardando o arquivo</td></tr>'; return; }
         if (o.c) temC = true;
@@ -11568,7 +11586,7 @@ function hydrateFromPowerBI() {
       });
       h += "</tbody></table></div>";
       if (temC) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">* Inclui créditos tributários no resultado (somados à ROTINA): ' + linhas.filter(function (o) { return o.c; }).map(function (o) { return o.vs[1].toLowerCase() + " " + bcMoeda(o.c) + "; sem eles, resultado " + bcMoeda(o.r - o.c) + " e margem " + bcPct(o.r - o.c, o.f); }).join(" · ") + ".</div>";
-      h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">Diferença = valor da versão menos o da referência (margem em pontos percentuais). A versão anterior é a última versão preenchida antes desta.</div></div>';
+      h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">Diferença = valor da linha menos o da referência (margem em pontos percentuais). Na linha Atual, a "versão anterior" é a última revisão preenchida. Atual = ano da empresa no painel (ROTINA, PARADA, LOCACOES e OFICINA, realizado até o mês + projetado até dezembro, sem encargos financeiros), o mesmo total do relatório da empresa.</div></div>';
       return h;
     }
     function renderBudgetConselhoPanel(body) {
