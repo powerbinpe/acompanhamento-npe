@@ -11537,11 +11537,46 @@ function hydrateFromPowerBI() {
       if (grupos.some(function (g) { return g.nome !== BC_CREDITO_EM && g.fat === 0 && g.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento; entra no resultado e no total.</div>';
       return h;
     }
+    // 10/12/2026 (usuario): linha geral por versao, sem os negocios -- total do ano de cada versao e a diferenca
+    // contra o Budget e contra a versao anterior (valor da versao, referencia, diferenca)
+    function bcResumoVersoes(ano) {
+      var td = 'style="padding:5px 8px; text-align:right; white-space:nowrap;"', ant = null, bud = null, linhas = [];
+      var dif = function (d) { return (d > 0 ? "+" : "") + bcMoeda(d); };
+      var difPP = function (ma, mb) { if (ma == null || mb == null) return "–"; var d = (ma - mb) * 100, t = (d > 0 ? "+" : "") + d.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " p.p."; return d < 0 ? '<span style="color:#b91c1c;">' + t + "</span>" : t; };
+      var cmp = function (o, ref) { if (!ref) return "–"; var r = function (rot, v) { return '<div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:#64748b;">' + rot + "</span><span>" + v + "</span></div>"; };
+        return r("faturamento", dif(o.f - ref.f)) + r("resultado", dif(o.r - ref.r)) + r("margem", difPP(o.m, ref.m)); };
+      BC_VERSOES.forEach(function (vs) {
+        var ls = bcLinhas(ano, vs[0]);
+        if (!ls.length) { linhas.push({ vs: vs, vazio: true }); return; }
+        var f = 0, r = 0, c = 0; ls.forEach(function (x) { f += x.fat; r += x.res; if (BC_CREDITO.test(x.negR)) c += x.res; });
+        var o = { vs: vs, f: f, r: r, c: c, m: f ? r / f : null, refAnt: ant, refBud: bud };
+        linhas.push(o); if (vs[0] === "BUDGET") bud = o; ant = o;
+      });
+      if (!linhas.some(function (o) { return !o.vazio; })) return "";
+      var h = '<div style="border:1.5px solid #0f2b5c; border-radius:10px; padding:12px 14px; margin-bottom:16px; background:#fff;"><div style="font-size:0.88rem; font-weight:900; color:#0f2b5c; text-transform:uppercase; margin-bottom:8px;">Comparativo geral entre as versões — ' + ano + '</div>' +
+        '<div style="overflow-x:auto;"><table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
+        ["Versão", "Faturamento", "Resultado", "Margem", "Diferença x Budget", "Diferença x versão anterior"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i ? "right" : "left") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
+      var temC = false;
+      linhas.forEach(function (o) {
+        if (o.vazio) { h += '<tr style="border-bottom:1px solid #f1f5f9; color:#94a3b8;"><td style="padding:5px 8px; font-weight:700;">' + o.vs[1] + '</td><td colspan="5" style="padding:5px 8px; text-align:right;">aguardando o arquivo</td></tr>'; return; }
+        if (o.c) temC = true;
+        var eB = o.vs[0] === "BUDGET";
+        h += '<tr style="border-bottom:1px solid #f1f5f9;' + (eB ? " background:#f1f5f9;" : "") + '"><td style="padding:5px 8px; font-weight:' + (eB ? 900 : 700) + '; color:#0f2b5c; white-space:nowrap;">' + o.vs[1] + (o.c ? " *" : "") + "</td>" +
+          "<td " + td + ">" + bcMoeda(o.f) + "</td><td " + td + ">" + bcMoeda(o.r) + "</td><td " + td + ">" + bcPct(o.r, o.f) + "</td>" +
+          '<td style="padding:5px 8px; white-space:nowrap; font-size:0.76rem; min-width:210px;">' + (eB ? "–" : cmp(o, o.refBud)) + "</td>" +
+          '<td style="padding:5px 8px; white-space:nowrap; font-size:0.76rem; min-width:210px;">' + (eB ? "–" : cmp(o, o.refAnt)) + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+      if (temC) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">* Inclui créditos tributários no resultado (somados à ROTINA): ' + linhas.filter(function (o) { return o.c; }).map(function (o) { return o.vs[1].toLowerCase() + " " + bcMoeda(o.c) + "; sem eles, resultado " + bcMoeda(o.r - o.c) + " e margem " + bcPct(o.r - o.c, o.f); }).join(" · ") + ".</div>";
+      h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">Diferença = valor da versão menos o da referência (margem em pontos percentuais). A versão anterior é a última versão preenchida antes desta.</div></div>';
+      return h;
+    }
     function renderBudgetConselhoPanel(body) {
       var ano = bcAno();
       var h = '<div style="background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:0.82rem; color:#1e3a8a; max-width:120ch;">' +
         "Valores do <b>ano " + ano + "</b> aprovados pelo Conselho (Budget) e as revisões trimestrais do FCST do Conselho, por negócio e classificação. " +
         "É uma base à parte, informada a partir dos arquivos da diretoria; não tem relação com o FCST mensal das OSs. A Aba 6 Diretoria compara o ano atual (realizado + projetado) com estes valores.</div>";
+      h += bcResumoVersoes(ano);
       BC_VERSOES.forEach(function (vs) {
         var ls = bcLinhas(ano, vs[0]), orig = ls.length ? String(ls[0].p.comentario || "") : "", sujo = ls.some(function (x) { return x.p._dirty; });
         h += '<div style="border:1.5px solid ' + (ls.length ? "#cbd5e1" : "#e2e8f0") + '; border-radius:10px; padding:12px 14px; margin-bottom:14px; background:#fff;">' +
