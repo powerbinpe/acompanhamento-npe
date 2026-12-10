@@ -4010,7 +4010,21 @@
     var E = window.NPE_RESUMO && window.NPE_RESUMO.empresaFcst ? window.NPE_RESUMO.empresaFcst(dados.dir, dados.meta, ano, mes, grupoFx) : null;
     if (!E || !E.T) throw new Error("o painel não devolveu o resultado por negócio");
     var neg = {}; (E.N || []).forEach(function (z) { neg[z.neg] = { fa: z.A.fa, ra: z.A.ra }; });
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg };
+    // negocio x classificacao: linhas EO (valores da OS) + EA (Classificacao da CTT da propria OS), exatas da CTT
+    var NEGS = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], cls = {}, vals = {}, negOS = {};
+    (dados.dir || []).forEach(function (r0) {
+      var x = {}; Object.keys(r0).forEach(function (k) { x[String(k).replace(/^.*\[|\]$/g, "")] = r0[k]; });
+      var c = String(x.b || "").toUpperCase();
+      if (x.tipo === "EO") { negOS[c] = String(x.a || "").toUpperCase(); vals[c] = { fa: +x.r || 0, ra: +x.f || 0 }; }
+      else if (x.tipo === "EA") cls[c] = String(String(x.c || "").split("|")[5] || "").trim();
+    });
+    var negCls = {};
+    Object.keys(vals).forEach(function (c) {
+      var n = negOS[c]; if (NEGS.indexOf(n) < 0) return;
+      var k = cls[c] || "SEM CLASSIFICACAO NA CTT", a = (negCls[n] = negCls[n] || {}), b = (a[k] = a[k] || { fa: 0, ra: 0, n: 0 });
+      b.fa += vals[c].fa; b.ra += vals[c].ra; b.n++;
+    });
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls };
   }
   async function gerarDiretoria(opts) {
     opts = opts || {};
@@ -4162,8 +4176,12 @@
     });
     return raiz;
   }
+  function vistaDir() {
+    return '<span class="bk-vista"><button type="button" class="' + (st.vistaDir !== "cons" ? "on" : "") + '" data-action="book:dvista:rel">Relatório</button><button type="button" class="' + (st.vistaDir === "cons" ? "on" : "") + '" data-action="book:dvista:cons">Budget e FCST do Conselho</button></span>';
+  }
   async function renderDir(box) {
-    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
+    if (st.vistaDir === "cons") return renderConselho(box);
+    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + vistaDir() +
       (master() ? '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimirdir" title="Imprime ou salva em PDF o relatório da Diretoria em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button>' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerardir">🤖 Gerar agora (neste navegador)</button>' : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvemdir" title="O agente da nuvem gera e grava o relatório da Diretoria">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Carregando…</p></div></div>';
@@ -4172,6 +4190,116 @@
       var mapa = await lerNivel("dir"), reg = mapa.EMPRESA, c = el("bkConteudo");
       if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p>'; pintarNeg(c);
     } catch (e) { var c2 = el("bkConteudo"); if (c2) c2.innerHTML = '<p class="bk-vazio">Não consegui ler o relatório: ' + esc(e.message || e) + "</p>"; }
+  }
+
+  // ------------------------------------------------------------------ Budget e FCST do Conselho (10/12/2026)
+  // Pedido do usuario: na Diretoria, o ATUAL (realizado ate o mes + projetado ate dezembro) contra o Budget aprovado
+  // pelo Conselho e contra as revisoes trimestrais do FCST do Conselho. Base a parte, sempre valores do ANO, cadastrada
+  // em Cadastro > Budget e FCST do Conselho (tipo BUDGET_CONSELHO; bcLinhas/BC_VERSOES no HTML). Resultado da Operacao:
+  // creditos tributarios (F95000, Overhead) ficam fora de todas as linhas. Negocio principal aberto; classificacao recolhida.
+  var _cons = { ano: 0, p: null, d: null, erro: "" }, consAberto = {}, consVer = "BUDGET";
+  function consAtual(ano, recarregar) {
+    if (recarregar || _cons.ano !== ano) {
+      _cons = { ano: ano, p: null, d: null, erro: "" };
+      _cons.p = anoAtualEmpresa(ano).then(function (d) { _cons.d = d; }, function (e) { _cons.erro = String(e && e.message || e); });
+    }
+    return _cons.p;
+  }
+  function consVersoes(ano) {
+    var CRED = /^CREDITOS? TRIBUTARIOS?$/i, VS = window.BC_VERSOES || [];
+    return VS.map(function (vs) {
+      var ls = typeof window.bcLinhas === "function" ? window.bcLinhas(ano, vs[0]) : [], o = { id: vs[0], rot: vs[1], vazio: !ls.length, f: 0, r: 0, c: 0, neg: {} };
+      ls.forEach(function (x) {
+        if (CRED.test(x.negR)) { o.c += x.res; return; }
+        o.f += x.fat; o.r += x.res;
+        var n = (o.neg[x.negR] = o.neg[x.negR] || { f: 0, r: 0, cls: {} }), k = x.cla || "(sem classificação)", c = (n.cls[k] = n.cls[k] || { f: 0, r: 0 });
+        n.f += x.fat; n.r += x.res; c.f += x.fat; c.r += x.res;
+      });
+      return o;
+    });
+  }
+  function consDif(v) { return v == null || isNaN(v) ? "–" : (v > 0 ? "+" : "") + moeda(v); }
+  function consPP(a, b) { if (a == null || b == null) return "–"; var d = (a - b) * 100; return (d > 0 ? "+" : "") + fmt(d, 2) + " p.p."; }
+  function consMg(r, f) { return f ? r / f : null; }
+  async function renderConselho(box) {
+    var ano = anoAtivo();
+    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + vistaDir() +
+      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:consrecarregar" title="Lê de novo o ano no painel e o cadastro do Conselho">↻ Atualizar</button></span>' +
+      '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Lendo o ano no painel e o cadastro do Conselho…</p></div></div>';
+    if (_prog) progresso(_prog);
+    try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === "function") await window.carregarMetasDoFluxo(); } catch (eM) { console.warn("cadastro do Conselho", eM); }
+    await consAtual(ano);
+    var c = el("bkConteudo"); if (!c || st.vistaDir !== "cons" || st.nivel !== "dir") return;
+    c.innerHTML = htmlConselho(ano); pintarNeg(c);
+  }
+  function htmlConselho(ano) {
+    var V = consVersoes(ano), cheias = V.filter(function (o) { return !o.vazio; }), d = _cons.d;
+    if (!cheias.length) return '<p class="bk-vazio">Ainda não há Budget nem revisão do Conselho cadastrados para ' + ano + '. O Máster cadastra em <b>Cadastro › 🏛️ Budget e FCST do Conselho</b> e salva.</p>';
+    if (!d) return '<p class="bk-vazio">Não consegui ler o ano no painel' + (_cons.erro ? ": " + esc(_cons.erro) : "") + ". Clique em ↻ Atualizar.</p>";
+    var A = { f: d.fa, r: d.ra, m: consMg(d.ra, d.fa) }, bud = V.filter(function (o) { return o.id === "BUDGET" && !o.vazio; })[0] || null;
+    var ult = cheias[cheias.length - 1]; if (ult === bud) ult = null;
+    if (!cheias.some(function (o) { return o.id === consVer; })) consVer = cheias[0].id;
+    var ref = V.filter(function (o) { return o.id === consVer; })[0];
+    var per = "realizado até " + MES[d.mes] + " + projetado até dez";
+    var h = [];
+    h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Budget e FCST do Conselho</span><span class="rl-per">ano ' + ano + " · " + per + '</span></div><h1>Resultado da Operação contra o Conselho</h1><div class="rl-ficha"><span>ROTINA · PARADA · LOCACOES · OFICINA</span><span>sem encargos financeiros</span><span>sem créditos tributários</span></div></header>');
+    // cartoes: Atual contra o Budget e contra a ultima revisao (cor so no fundo; valor negativo em vermelho)
+    function grupo(tit, o) {
+      if (!o) return "";
+      var om = consMg(o.r, o.f), rc = o.id === "BUDGET" ? "Budget" : "revisão";
+      function cel(l, v, s2, bom) { return '<div class="rl-num ' + (bom == null ? "" : bom ? "ok" : "bad") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s2 + "</span></div>"; }
+      return '<div class="rl-nums-g"><h3>' + esc(tit) + "</h3>" +
+        cel("Faturamento", consDif(A.f - o.f), "atual " + moeda(A.f) + " · " + rc + " " + moeda(o.f), A.f >= o.f) +
+        cel("Resultado", consDif(A.r - o.r), "atual " + moeda(A.r) + " · " + rc + " " + moeda(o.r), A.r >= o.r) +
+        cel("Margem", consPP(A.m, om), "atual " + pct(A.m) + " · " + rc + " " + pct(om), A.m != null && om != null ? A.m >= om : null) + "</div>";
+    }
+    h.push('<section class="rl-nums">' + grupo("Atual × " + (bud ? bud.rot : ""), bud) + (ult ? grupo("Atual × " + ult.rot, ult) : "") + "</section>");
+    // 1. comparativo geral entre as versoes
+    var tg = '<div class="rl-tab"><table><thead><tr><th rowspan="2">Versão</th><th rowspan="2">Faturamento</th><th rowspan="2">Resultado</th><th rowspan="2">Margem</th><th colspan="3" style="text-align:center">Atual menos a versão</th></tr><tr><th style="text-align:right">Faturamento</th><th>Resultado</th><th>Margem</th></tr></thead><tbody>' +
+      '<tr><td><b>Atual</b> (' + per + ")</td><td><b>" + moeda(A.f) + "</b></td><td><b>" + moeda(A.r) + "</b></td><td><b>" + pct(A.m) + "</b></td><td>–</td><td>–</td><td>–</td></tr>" +
+      V.map(function (o) {
+        if (o.vazio) return '<tr><td>' + esc(o.rot) + '</td><td colspan="6" style="color:#64748B">aguardando o arquivo</td></tr>';
+        var om = consMg(o.r, o.f);
+        return "<tr><td>" + esc(o.rot) + "</td><td>" + moeda(o.f) + "</td><td>" + moeda(o.r) + "</td><td>" + pct(om) + "</td><td>" + consDif(A.f - o.f) + "</td><td>" + consDif(A.r - o.r) + "</td><td>" + consPP(A.m, om) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    h.push('<section class="rl-cap"><h2><span>1</span>Comparativo geral entre as versões</h2>' + tg + "</section>");
+    // 2. por negocio (classificacao recolhida), contra a versao escolhida
+    var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"];
+    Object.keys(ref.neg).forEach(function (n) { if (negs.indexOf(n) < 0) negs.push(n); });
+    var ordCls = function (a, b) { var o = ["CARTEIRA", "PROSPECCAO", "ENCERRADO"], ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib) || (a < b ? -1 : 1); };
+    var linhas = [];
+    negs.forEach(function (n) {
+      var an = d.neg[n] || { fa: 0, ra: 0 }, vn = ref.neg[n] || { f: 0, r: 0, cls: {} };
+      if (!an.fa && !an.ra && !vn.f && !vn.r) return;
+      var ac = d.negCls && d.negCls[n] || {}, ks = Object.keys(ac).concat(Object.keys(vn.cls)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(ordCls);
+      linhas.push({ n: n, rot: n, af: an.fa, ar: an.ra, vf: vn.f, vr: vn.r, filhos: ks.length > 0 });
+      if (consAberto[n]) ks.forEach(function (k) { var x = ac[k] || { fa: 0, ra: 0 }, y = vn.cls[k] || { f: 0, r: 0 }; linhas.push({ sub: true, rot: k, af: x.fa, ar: x.ra, vf: y.f, vr: y.r }); });
+    });
+    linhas.push({ tot: true, rot: "Total", af: A.f, ar: A.r, vf: ref.f, vr: ref.r });
+    function rotulo(L) {
+      if (L.tot) return "<b>Total</b>";
+      if (L.sub) return '<span style="padding-left:26px;display:inline-block">' + esc(L.rot) + "</span>";
+      return L.filhos ? '<button type="button" data-action="book:consneg:' + esc(L.n) + '" style="border:0;background:none;padding:0;font:inherit;color:#14204A;font-weight:700;cursor:pointer" title="Clique para ver a classificação">' + (consAberto[L.n] ? "▾ " : "▸ ") + esc(L.rot) + "</button>" : "<b>" + esc(L.rot) + "</b>";
+    }
+    function estilo(L) { return L.tot ? ' style="border-top:2px solid #14204A"' : L.sub ? ' style="font-size:.94em"' : ""; }
+    var rv = esc(ref.rot.replace(" aprovado pelo Conselho", ""));
+    var tf = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>Atual</th><th>' + rv + "</th><th>Diferença</th><th>Diferença %</th></tr></thead><tbody>" +
+      linhas.map(function (L) { var df = L.af - L.vf; return "<tr" + estilo(L) + "><td>" + rotulo(L) + "</td><td>" + moeda(L.af) + "</td><td>" + moeda(L.vf) + "</td><td>" + consDif(df) + "</td><td>" + (L.vf ? (df > 0 ? "+" : "") + pct(df / Math.abs(L.vf)) : "–") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    var tr = '<div class="rl-tab"><table><thead><tr><th rowspan="2">Negócio</th><th colspan="3" style="text-align:center">Resultado</th><th colspan="3" style="text-align:center">Margem</th></tr><tr><th style="text-align:right">Atual</th><th>' + rv + "</th><th>Diferença</th><th>Atual</th><th>" + rv + "</th><th>Diferença</th></tr></thead><tbody>" +
+      linhas.map(function (L) { var ma = consMg(L.ar, L.af), mv = consMg(L.vr, L.vf); return "<tr" + estilo(L) + "><td>" + rotulo(L) + "</td><td>" + moeda(L.ar) + "</td><td>" + moeda(L.vr) + "</td><td>" + consDif(L.ar - L.vr) + "</td><td>" + pct(ma) + "</td><td>" + pct(mv) + "</td><td>" + consPP(ma, mv) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    var chips = '<div class="rl-ficha" style="margin:0 0 12px;align-items:center"><span style="font-size:17px;color:#24324D">Comparar o Atual com:</span><span class="bk-vista" style="margin-left:0">' +
+      cheias.map(function (o) { return '<button type="button" class="' + (o.id === consVer ? "on" : "") + '" data-action="book:consver:' + o.id + '">' + esc(o.rot.replace(" aprovado pelo Conselho", "")) + "</button>"; }).join("") + "</span></div>";
+    h.push('<section class="rl-cap"><h2><span>2</span>Por negócio · Atual × ' + esc(ref.rot) + "</h2>" + chips +
+      '<figure class="rl-fig"><figcaption><b>Faturamento</b><span>clique no negócio para ver a classificação</span></figcaption>' + tf + "</figure>" +
+      '<figure class="rl-fig"><figcaption><b>Resultado e margem</b><span>margem = resultado ÷ faturamento</span></figcaption>' + tr + "</figure></section>");
+    // notas
+    var nc = V.filter(function (o) { return o.c; }), notas = [];
+    notas.push("Atual = ano da empresa no painel RESULTADOS: ROTINA, PARADA, LOCACOES e OFICINA, realizado até " + MESF[d.mes] + " + projetado até dezembro, encerradas incluídas, sem encargos financeiros. É o mesmo total do relatório da empresa.");
+    notas.push("Este comparativo é o resultado da Operação: os créditos tributários (F95000, Overhead) ficam fora de todas as linhas" + (nc.length ? " (" + nc.map(function (o) { return o.rot.toLowerCase() + " " + moeda(o.c); }).join("; ") + ")" : "") + ".");
+    notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
+    notas.push("Budget e revisões: valores do ano informados pelo arquivo do Conselho, cadastrados em Cadastro › Budget e FCST do Conselho.");
+    h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
+    return '<article class="rl">' + h.join("") + "</article>";
   }
 
   // ------------------------------------------------------------------ tela
@@ -4431,6 +4559,16 @@
       finally { st.carregando = false; render(); }
       return;
     }
+    if (nome === "dvista:rel" || nome === "dvista:cons") { st.vistaDir = nome.slice(7); render(); return; }
+    if (nome.indexOf("consneg:") === 0) { var cn = nome.slice(8); consAberto[cn] = !consAberto[cn]; render(); return; }
+    if (nome.indexOf("consver:") === 0) { consVer = nome.slice(8); render(); return; }
+    if (nome === "consrecarregar") {
+      consAtual(anoAtivo(), true);
+      // so rele o cadastro se nao houver alteracao por salvar no Cadastro (reler apagaria o que nao foi salvo)
+      var sujo = window.METAS_DB && (window.METAS_DB.parametros || []).some(function (q) { return q._dirty; });
+      try { if (!sujo && window.METAS_DB && typeof window.carregarMetasDoFluxo === "function") await window.carregarMetasDoFluxo(); } catch (eM) {}
+      render(); return;
+    }
     if (nome === "nuvemdir") {
       if (st.carregando) return;
       st.carregando = true;
@@ -4480,5 +4618,5 @@
     }
   }
 
-  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();
