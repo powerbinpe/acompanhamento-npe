@@ -11494,19 +11494,39 @@ function hydrateFromPowerBI() {
       });
       return { linhas: out, erros: erros };
     }
-    function bcTabela(ls, nota) {
-      var tf = 0, tr = 0, h = '<table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
-        ["Negócio", "Classificação", "Faturamento", "Resultado", "Margem"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i < 2 ? "left" : "right") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
+    // 10/12/2026 (usuario): por padrao so o negocio principal, somado; a classificacao e o negocio detalhado
+    // (ACG, NOVO, RENOVACAO...) ficam recolhidos e abrem com um clique.
+    var BC_ABERTO = {};
+    function bcAlternar(k) { BC_ABERTO[k] = !BC_ABERTO[k]; renderMetasPanel(); }
+    function bcTabela(ls, chave) {
+      var td = 'style="padding:4px 8px; text-align:right;"', tf = 0, tr = 0, grupos = [], porNeg = {};
       ls.forEach(function (x) {
-        tf += x.fat; tr += x.res;
-        h += '<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 8px; font-weight:700;">' + elegEsc(x.negR) + (x.neg && x.neg !== x.negR ? ' <span style="color:#64748b; font-weight:600;">· ' + elegEsc(x.neg) + "</span>" : "") +
-          (x.fat === 0 && x.res !== 0 ? " *" : "") + '</td><td style="padding:4px 8px;">' + elegEsc(x.cla) + '</td><td style="padding:4px 8px; text-align:right;">' + bcMoeda(x.fat) +
-          '</td><td style="padding:4px 8px; text-align:right;">' + bcMoeda(x.res) + '</td><td style="padding:4px 8px; text-align:right;">' + bcPct(x.res, x.fat) + "</td></tr>";
+        var g = porNeg[x.negR]; if (!g) { g = porNeg[x.negR] = { nome: x.negR, fat: 0, res: 0, cla: [], porCla: {} }; grupos.push(g); }
+        var c = g.porCla[x.cla]; if (!c) { c = g.porCla[x.cla] = { nome: x.cla, fat: 0, res: 0, det: [] }; g.cla.push(c); }
+        g.fat += x.fat; g.res += x.res; c.fat += x.fat; c.res += x.res; c.det.push(x); tf += x.fat; tr += x.res;
       });
-      h += '<tr style="background:#f1f5f9; font-weight:900;"><td style="padding:5px 8px;" colspan="2">Total</td><td style="padding:5px 8px; text-align:right;">' + bcMoeda(tf) +
-        '</td><td style="padding:5px 8px; text-align:right;">' + bcMoeda(tr) + '</td><td style="padding:5px 8px; text-align:right;">' + bcPct(tr, tf) + "</td></tr></tbody></table>";
-      if (ls.some(function (x) { return x.fat === 0 && x.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento (ex.: créditos tributários); entra no resultado e no total.</div>';
-      if (nota) h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">' + nota + "</div>";
+      var ast = function (o) { return o.fat === 0 && o.res !== 0 ? " *" : ""; };
+      var seta = function (on) { return '<span style="display:inline-block; width:14px; color:#0f766e;">' + (on ? "▾" : "▸") + "</span>"; };
+      var h = '<table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
+        ["Negócio", "Faturamento", "Resultado", "Margem"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i < 1 ? "left" : "right") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
+      grupos.forEach(function (g) {
+        var kg = chave + "|" + g.nome, og = !!BC_ABERTO[kg];
+        h += '<tr style="border-bottom:1px solid #e2e8f0; cursor:pointer;" onclick="bcAlternar(\'' + elegEsc(kg).replace(/'/g, "\\'") + '\')" title="Clique para ver a classificação"><td style="padding:5px 8px; font-weight:800; color:#0f2b5c;">' + seta(og) + elegEsc(g.nome) + ast(g) +
+          "</td><td " + td + ">" + bcMoeda(g.fat) + "</td><td " + td + ">" + bcMoeda(g.res) + "</td><td " + td + ">" + bcPct(g.res, g.fat) + "</td></tr>";
+        if (!og) return;
+        g.cla.forEach(function (c) {
+          var temDet = c.det.length > 1 || c.det.some(function (x) { return x.neg && x.neg !== x.negR; }), kc = kg + "|" + c.nome, oc = temDet && !!BC_ABERTO[kc];
+          h += '<tr style="border-bottom:1px solid #f1f5f9; background:#f8fafc;' + (temDet ? " cursor:pointer;" : "") + '"' + (temDet ? ' onclick="bcAlternar(\'' + elegEsc(kc).replace(/'/g, "\\'") + '\')" title="Clique para ver o detalhe"' : "") +
+            '><td style="padding:4px 8px 4px 28px; color:#334155;">' + (temDet ? seta(oc) : '<span style="display:inline-block; width:14px;"></span>') + elegEsc(c.nome) +
+            "</td><td " + td + ">" + bcMoeda(c.fat) + "</td><td " + td + ">" + bcMoeda(c.res) + "</td><td " + td + ">" + bcPct(c.res, c.fat) + "</td></tr>";
+          if (oc) c.det.forEach(function (x) {
+            h += '<tr style="border-bottom:1px solid #f1f5f9; background:#f1f5f9; color:#475569;"><td style="padding:3px 8px 3px 56px;">' + elegEsc(x.neg || x.negR) +
+              "</td><td " + td + ">" + bcMoeda(x.fat) + "</td><td " + td + ">" + bcMoeda(x.res) + "</td><td " + td + ">" + bcPct(x.res, x.fat) + "</td></tr>";
+          });
+        });
+      });
+      h += '<tr style="background:#e2e8f0; font-weight:900;"><td style="padding:5px 8px;">Total</td><td ' + td + ">" + bcMoeda(tf) + "</td><td " + td + ">" + bcMoeda(tr) + "</td><td " + td + ">" + bcPct(tr, tf) + "</td></tr></tbody></table>";
+      if (grupos.some(function (g) { return g.fat === 0 && g.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento (ex.: créditos tributários); entra no resultado e no total.</div>';
       return h;
     }
     function renderBudgetConselhoPanel(body) {
@@ -11533,12 +11553,12 @@ function hydrateFromPowerBI() {
             '<button type="button" onclick="BC_COLAR=null; BC_PREVIA=null; renderMetasPanel();" style="background:#e2e8f0; color:#475569; border:none; padding:6px 12px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer;">Cancelar</button></div>';
           if (BC_PREVIA) {
             h += '<div style="margin-top:10px;">' + (BC_PREVIA.erros.length ? '<div style="color:#b91c1c; font-weight:700; margin-bottom:6px;">' + BC_PREVIA.erros.map(elegEsc).join("<br>") + "</div>" : "") +
-              (BC_PREVIA.linhas.length ? '<div style="font-weight:800; margin-bottom:4px;">Prévia do que será incluído (' + BC_PREVIA.linhas.length + " linhas):</div>" + bcTabela(BC_PREVIA.linhas) +
+              (BC_PREVIA.linhas.length ? '<div style="font-weight:800; margin-bottom:4px;">Prévia do que será incluído (' + BC_PREVIA.linhas.length + " linhas):</div>" + bcTabela(BC_PREVIA.linhas, "previa") +
                 '<button type="button" onclick="bcIncluir()" style="margin-top:8px; background:#0f766e; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-weight:800; font-size:0.80rem; cursor:pointer;"' + (BC_PREVIA.erros.length ? " disabled" : "") + ">Incluir " + vs[1].toLowerCase() + "</button>" : "") + "</div>";
           }
           h += "</div>";
         }
-        if (ls.length) h += bcTabela(ls);
+        if (ls.length) h += bcTabela(ls, ano + "|" + vs[0]);
         h += "</div>";
       });
       h += '<div style="font-size:0.74rem; color:#64748b;">Depois de incluir, clique em <b>Salvar</b> para gravar.</div>';
