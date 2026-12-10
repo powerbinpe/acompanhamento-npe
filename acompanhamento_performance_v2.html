@@ -11497,13 +11497,13 @@ function hydrateFromPowerBI() {
     // 10/12/2026 (usuario): por padrao so o negocio principal, somado; a classificacao e o negocio detalhado
     // (ACG, NOVO, RENOVACAO...) ficam recolhidos e abrem com um clique.
     var BC_ABERTO = {};
-    var BC_CREDITO = /^CREDITOS? TRIBUTARIOS?$/i, BC_CREDITO_EM = "ROTINA";
+    var BC_CREDITO = /^CREDITOS? TRIBUTARIOS?$/i;
     function bcAlternar(k) { BC_ABERTO[k] = !BC_ABERTO[k]; renderMetasPanel(); }
     function bcTabela(ls, chave) {
       var td = 'style="padding:4px 8px; text-align:right;"', tf = 0, tr = 0, grupos = [], porNeg = {}, cred = 0;
-      // 10/12/2026 (usuario): CREDITOS TRIBUTARIOS entra no resultado da ROTINA (nao aparece como negocio);
-      // a nota abaixo da tabela mostra o valor e o resultado da ROTINA sem os creditos. O cadastro guarda como no arquivo.
-      ls = ls.map(function (x) { if (BC_CREDITO.test(x.negR)) { cred += x.res; return Object.assign({}, x, { negR: BC_CREDITO_EM, neg: x.neg || x.negR }); } return x; });
+      // 10/12/2026 (usuario): o comparativo do Conselho e o resultado da OPERACAO. CREDITOS TRIBUTARIOS (F95000, Overhead
+      // na CTT) fica fora de todas as linhas e do total; a nota abaixo informa o valor. O cadastro guarda como no arquivo.
+      ls = ls.filter(function (x) { if (BC_CREDITO.test(x.negR)) { cred += x.res; return false; } return true; });
       ls.forEach(function (x) {
         var g = porNeg[x.negR]; if (!g) { g = porNeg[x.negR] = { nome: x.negR, fat: 0, res: 0, cla: [], porCla: {} }; grupos.push(g); }
         var c = g.porCla[x.cla]; if (!c) { c = g.porCla[x.cla] = { nome: x.cla, fat: 0, res: 0, det: [] }; g.cla.push(c); }
@@ -11511,7 +11511,7 @@ function hydrateFromPowerBI() {
       });
       grupos.sort(function (a, b) { return a.nome < b.nome ? -1 : 1; });
       grupos.forEach(function (g) { g.cla.sort(function (a, b) { return a.nome < b.nome ? -1 : 1; }); g.cla.forEach(function (c) { c.det.sort(function (a, b) { var ka = BC_CREDITO.test(a.neg) ? 2 : a.neg === a.negR ? 0 : 1, kb = BC_CREDITO.test(b.neg) ? 2 : b.neg === b.negR ? 0 : 1; return ka - kb || (a.neg < b.neg ? -1 : 1); }); }); });
-      var ast = function (o) { return (o.nome === BC_CREDITO_EM && cred) || (o.fat === 0 && o.res !== 0) ? " *" : ""; };
+      var ast = function (o) { return o.fat === 0 && o.res !== 0 ? " *" : ""; };
       var seta = function (on) { return '<span style="display:inline-block; width:14px; color:#0f766e;">' + (on ? "▾" : "▸") + "</span>"; };
       var h = '<table style="border-collapse:collapse; width:100%; font-size:0.80rem; font-variant-numeric:tabular-nums;"><thead><tr style="background:#0f2b5c; color:#fff;">' +
         ["Negócio", "Faturamento", "Resultado", "Margem"].map(function (t, i) { return '<th style="padding:5px 8px; text-align:' + (i < 1 ? "left" : "right") + '; font-weight:800; white-space:nowrap;">' + t + "</th>"; }).join("") + "</tr></thead><tbody>";
@@ -11532,9 +11532,8 @@ function hydrateFromPowerBI() {
         });
       });
       h += '<tr style="background:#e2e8f0; font-weight:900;"><td style="padding:5px 8px;">Total</td><td ' + td + ">" + bcMoeda(tf) + "</td><td " + td + ">" + bcMoeda(tr) + "</td><td " + td + ">" + bcPct(tr, tf) + "</td></tr></tbody></table>";
-      var gC = porNeg[BC_CREDITO_EM];
-      if (cred && gC) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">* O resultado de ' + BC_CREDITO_EM + " inclui " + bcMoeda(cred) + " de créditos tributários (resultado sem faturamento). Sem os créditos, o resultado de " + BC_CREDITO_EM + " seria " + bcMoeda(gC.res - cred) + " (margem " + bcPct(gC.res - cred, gC.fat) + ").</div>";
-      if (grupos.some(function (g) { return g.nome !== BC_CREDITO_EM && g.fat === 0 && g.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento; entra no resultado e no total.</div>';
+      if (cred) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">Fora do quadro: ' + bcMoeda(cred) + " de créditos tributários (F95000, Overhead). Este comparativo é o resultado da Operação.</div>";
+      if (grupos.some(function (g) { return g.fat === 0 && g.res !== 0; })) h += '<div style="font-size:0.74rem; color:#475569; margin-top:4px;">* Resultado sem faturamento; entra no resultado e no total.</div>';
       return h;
     }
     // 10/12/2026 (usuario): linha geral por versao, sem os negocios -- total do ano de cada versao e a diferenca
@@ -11559,7 +11558,7 @@ function hydrateFromPowerBI() {
       BC_VERSOES.forEach(function (vs) {
         var ls = bcLinhas(ano, vs[0]);
         if (!ls.length) { linhas.push({ vs: vs, vazio: true }); return; }
-        var f = 0, r = 0, c = 0; ls.forEach(function (x) { f += x.fat; r += x.res; if (BC_CREDITO.test(x.negR)) c += x.res; });
+        var f = 0, r = 0, c = 0; ls.forEach(function (x) { if (BC_CREDITO.test(x.negR)) { c += x.res; return; } f += x.fat; r += x.res; });
         var o = { vs: vs, f: f, r: r, c: c, m: f ? r / f : null, refAnt: ant, refBud: bud };
         linhas.push(o); if (vs[0] === "BUDGET") bud = o; ant = o;
       });
@@ -11585,7 +11584,7 @@ function hydrateFromPowerBI() {
           '<td style="padding:5px 8px; white-space:nowrap; font-size:0.76rem; min-width:210px;">' + (eB ? "–" : cmp(o, o.refAnt)) + "</td></tr>";
       });
       h += "</tbody></table></div>";
-      if (temC) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">* Inclui créditos tributários no resultado (somados à ROTINA): ' + linhas.filter(function (o) { return o.c; }).map(function (o) { return o.vs[1].toLowerCase() + " " + bcMoeda(o.c) + "; sem eles, resultado " + bcMoeda(o.r - o.c) + " e margem " + bcPct(o.r - o.c, o.f); }).join(" · ") + ".</div>";
+      if (temC) h += '<div style="font-size:0.76rem; color:#475569; margin-top:4px;">* Créditos tributários fora do resultado (F95000, Overhead; este comparativo é o resultado da Operação): ' + linhas.filter(function (o) { return o.c; }).map(function (o) { return o.vs[1].toLowerCase() + " " + bcMoeda(o.c); }).join(" · ") + ".</div>";
       h += '<div style="font-size:0.74rem; color:#64748b; margin-top:4px;">Diferença = valor da linha menos o da referência (margem em pontos percentuais). Na linha Atual, a "versão anterior" é a última revisão preenchida. Atual = ano da empresa no painel (ROTINA, PARADA, LOCACOES e OFICINA, realizado até o mês + projetado até dezembro, sem encargos financeiros), o mesmo total do relatório da empresa.</div></div>';
       return h;
     }
