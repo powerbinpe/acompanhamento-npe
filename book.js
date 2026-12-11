@@ -4026,12 +4026,14 @@
     if (!E || !E.T) throw new Error("o painel não devolveu o resultado por negócio");
     var neg = {}; (E.N || []).forEach(function (z) { neg[z.neg] = { fa: z.A.fa, ra: z.A.ra }; });
     // negocio x classificacao: linhas EO (valores da OS) + EA (Classificacao da CTT da propria OS), exatas da CTT
-    var NEGS = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], cls = {}, vals = {}, negOS = {};
+    var NEGS = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], cls = {}, vals = {}, negOS = {}, ss = null;
     (dados.dir || []).forEach(function (r0) {
       var x = {}; Object.keys(r0).forEach(function (k) { x[String(k).replace(/^.*\[|\]$/g, "")] = r0[k]; });
       var c = String(x.b || "").toUpperCase();
       if (x.tipo === "EO") { negOS[c] = String(x.a || "").toUpperCase(); vals[c] = { fa: +x.r || 0, ra: +x.f || 0 }; }
       else if (x.tipo === "EA") cls[c] = String(String(x.c || "").split("|")[5] || "").trim();
+      // 11/12/2026: ES = SSMA por OS (Centro_Custo_Relacionado2) e mes: r = SAA, e = quase acidente, f = SAF, g = CAF ('SSMA APP - REATIVOS')
+      else if (x.tipo === "ES") { var cs = String(x.a || "").toUpperCase(), ms = parseInt(x.mes, 10) || 0; ss = ss || {}; (ss[cs] = ss[cs] || {})[ms] = { saa: +x.r || 0, qa: +x.e || 0, saf: +x.f || 0, caf: +x.g || 0 }; }
     });
     var negCls = {};
     Object.keys(vals).forEach(function (c) {
@@ -4039,7 +4041,7 @@
       var k = cls[c] || "SEM CLASSIFICACAO NA CTT", a = (negCls[n] = negCls[n] || {}), b = (a[k] = a[k] || { fa: 0, ra: 0, n: 0 });
       b.fa += vals[c].fa; b.ra += vals[c].ra; b.n++;
     });
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls };
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss };
   }
   async function gerarDiretoria(opts) {
     opts = opts || {};
@@ -4378,7 +4380,7 @@
       t.t === "PIORANDO" ? (t.dentro ? ["ate", "Atenção: piorando, ainda dentro da meta"] : ["ruim", "Ações precisam mudar"]) : (t.dentro ? ["bom", "Manter as ações"] : ["ruim", "Ações sem efeito: precisam mudar"]);
     return { chip: v ? '<span class="ges-chip ' + v[0] + '">' + v[1] + "</span>" : "", rec: pl && pl.recomendacao ? String(pl.recomendacao) : "" };
   }
-  function gesCalc(D, lista, nivel) {
+  function gesCalc(D, lista, nivel, SS) {
     var ano = D.ano, mes = D.mes, ix = mes - 1, INFO = {}, cods = {};
     lista.forEach(function (o) { INFO[o.codigo] = o; codigosDe(o).forEach(function (c) { cods[c] = o.codigo; }); });
     var dono = function (c) { c = String(c || "").toUpperCase(); return cods[c] || null; };
@@ -4457,15 +4459,20 @@
       if (x.e) ri.os.push(x); });
     ri.os.sort(function (a, b) { return String(a.o.sup || "").localeCompare(String(b.o.sup || "")) || porCodigoOS(a.o.codigo, b.o.codigo); });
     R.ri = ri;
-    // 5. SSMA (SAF e CAF dos books, por negocio)
-    var neg = {}, ssOS = [];
-    Object.keys(B).forEach(function (c) { var d = B[c], red = d.red || {}, o = INFO[c], n = o.neg || d.neg || "(sem negócio)";
-      var sm = function (a) { var t = 0; (a || []).forEach(function (v) { t += v || 0; }); return t; };
-      var x = { o: o, d: d, saf: red.saf || [], caf: red.caf || [], safM: (red.saf || [])[ix] || 0, cafM: (red.caf || [])[ix] || 0, safA: sm(red.saf), cafA: sm(red.caf) };
-      var g = neg[n] = neg[n] || { n: n, safM: 0, cafM: 0, safA: 0, cafA: 0, os: 0, com: 0 }; g.os++; g.safM += x.safM; g.cafM += x.cafM; g.safA += x.safA; g.cafA += x.cafA;
-      if (x.safA || x.cafA) { g.com++; ssOS.push(x); } });
-    ssOS.sort(function (a, b) { return (b.safA + b.cafA) - (a.safA + a.cafA) || b.cafA - a.cafA; });
-    R.ssma = { neg: Object.keys(neg).sort().map(function (k) { return neg[k]; }), os: ssOS };
+    // 5. SSMA por negocio. Com as linhas ES do fluxo (Master): SAF, CAF, SAA e quase acidente direto do painel
+    // ('SSMA APP - REATIVOS', por Centro_Custo_Relacionado2 e mes), todas as OSs da lista; sem elas, SAF/CAF dos books.
+    var neg = {}, ssOS = [], TP = ["saf", "caf", "saa", "qa"];
+    var sm = function (a) { var t = 0; (a || []).forEach(function (v) { t += v || 0; }); return t; };
+    var serieSS = function (o) { var out = { saf: [], caf: [], saa: [], qa: [] };
+      for (var m = 1; m <= mes; m++) { var t = { saf: 0, caf: 0, saa: 0, qa: 0 }; codigosDe(o).forEach(function (cc) { var z = SS[cc] && SS[cc][m]; if (z) TP.forEach(function (k) { t[k] += z[k] || 0; }); }); TP.forEach(function (k) { out[k].push(t[k]); }); }
+      return out; };
+    (SS ? lista.map(function (o) { return o.codigo; }) : Object.keys(B)).forEach(function (c) { var d = B[c] || {}, red = d.red || {}, o = INFO[c], n = o.neg || d.neg || "(sem negócio)";
+      var se = SS ? serieSS(o) : { saf: red.saf || [], caf: red.caf || [], saa: [], qa: [] };
+      var x = { o: o, d: d }; TP.forEach(function (k) { x[k] = se[k]; x[k + "M"] = se[k][ix] || 0; x[k + "A"] = sm(se[k]); });
+      var g = neg[n] = neg[n] || { n: n, os: 0, com: 0 }; g.os++; TP.forEach(function (k) { g[k + "M"] = (g[k + "M"] || 0) + x[k + "M"]; g[k + "A"] = (g[k + "A"] || 0) + x[k + "A"]; });
+      if (x.safA || x.cafA || x.saaA) { g.com++; ssOS.push(x); } });
+    ssOS.sort(function (a, b) { return b.cafA - a.cafA || b.safA - a.safA || b.saaA - a.saaA; });
+    R.ssma = { neg: Object.keys(neg).sort().map(function (k) { return neg[k]; }), os: ssOS, comSS: !!SS };
     return R;
   }
   var NOME_IND = { 11: "#11 Absenteísmo", 12: "#12 Turnover", 15: "#15 SAF", 16: "#16 CAF", 17: "#17 Satisfação do Cliente", 20: "#20 Boas Práticas" };
@@ -4482,7 +4489,7 @@
     function nota(t) { return '<p class="rl-nota">' + t + "</p>"; }
     function coms(c, ids, ents) {
       var lst = ents || ids.map(function (id) { var x = R.com(c, id); return x ? Object.assign({ rot: x.m !== R.mes ? "último comentário" : "" }, x) : null; });
-      var out = lst.filter(Boolean).map(function (x) { if (x.vazio) return '<div class="ges-com vazio">Sem comentário do gestor sobre ' + esc(NOME_IND[x.id] || "#" + x.id) + " em " + MES[x.m] + " (mês da ocorrência).</div>"; return '<div class="ges-com"><b>Comentário do gestor · ' + esc(NOME_IND[x.id] || "#" + x.id) + " · " + MES[x.m] + (x.rot ? " (" + x.rot + ")" : "") + "</b><p>" + esc(x.txt) + "</p></div>"; });
+      var out = lst.filter(Boolean).map(function (x) { if (x.vazio) return '<div class="ges-com vazio">Sem comentário do gestor sobre ' + esc(NOME_IND[x.id] || "#" + x.id) + " em " + MES[x.m] + " (" + (x.rotV || "mês da ocorrência") + ").</div>"; return '<div class="ges-com"><b>Comentário do gestor · ' + esc(NOME_IND[x.id] || "#" + x.id) + " · " + MES[x.m] + (x.rot ? " (" + x.rot + ")" : "") + "</b><p>" + esc(x.txt) + "</p></div>"; });
       return out.length ? out.join("") : '<div class="ges-com vazio">Sem comentário do gestor sobre ' + ids.map(function (id) { return esc(NOME_IND[id] || "#" + id); }).join(" e ") + " em " + R.ano + ".</div>";
     }
     function cartao(o, nums, chips, ids, rec, ents) {
@@ -4558,22 +4565,31 @@
       (f1 ? fig("Não atingiram o 1º semestre", "comentário do gestor sobre o #20 e situação do 2º semestre", naoS1.map(cartB).join("") || nota("Todas atingiram.")) : "") +
       fig("Destaques", "mais boas práticas aprovadas e reconhecidas no ano", dest.map(cartB).join("") || nota("Sem dado."))));
     // ssma
-    var lg = function (g) { return "<tr><td><b>" + esc(g.n) + "</b></td><td>" + g.os + "</td><td>" + g.com + "</td><td>" + fmt(g.safM, 0) + "</td><td>" + fmt(g.cafM, 0) + "</td><td>" + fmt(g.safA, 0) + "</td><td>" + fmt(g.cafA, 0) + "</td></tr>"; };
+    var CS = R.ssma.comSS;
+    var lg = function (g) { var q = CS ? ["saf", "caf", "saa", "qa"] : ["saf", "caf"];
+      return "<tr><td><b>" + esc(g.n) + "</b></td><td>" + g.os + "</td><td>" + g.com + "</td>" + q.map(function (k) { return "<td>" + fmt(g[k + "M"] || 0, 0) + "</td>"; }).join("") + q.map(function (k) { return "<td>" + fmt(g[k + "A"] || 0, 0) + "</td>"; }).join("") + "</tr>"; };
     var cartSS = function (x) {
-      var meses = [], ultM = 0, nM = 0; for (var m = 1; m <= R.mes; m++) { var s = x.saf[m - 1] || 0, c = x.caf[m - 1] || 0; if (s || c) { nM++; ultM = m; meses.push(MES[m] + " (" + [s ? s + " SAF" : "", c ? c + " CAF" : ""].filter(Boolean).join(" + ") + ")"); } }
+      var meses = [], ultM = 0, nM = 0; for (var m = 1; m <= R.mes; m++) { var s = x.saf[m - 1] || 0, c = x.caf[m - 1] || 0, a = (x.saa || [])[m - 1] || 0; if (s || c || a) { nM++; ultM = m; meses.push(MES[m] + " (" + [s ? s + " SAF" : "", c ? c + " CAF" : "", a ? a + " SAA" : ""].filter(Boolean).join(" + ") + ")"); } }
       var rec = ultM > R.mes - 2, chT = rec ? '<span class="ges-chip ruim">Ocorrência recente (' + MES[ultM] + ")</span>" : '<span class="ges-chip bom">Sem ocorrência desde ' + MES[ultM + 1] + "</span>";
       var chV = rec ? (nM > 1 ? '<span class="ges-chip ruim">Reincidente: ações precisam mudar</span>' : '<span class="ges-chip">Acompanhar o efeito da ação</span>') : '<span class="ges-chip bom">Ações mantendo sem ocorrência</span>';
       // comentario do mes da ultima ocorrencia de cada tipo (o motivo) e, se houver, o mais recente depois dele (a acao)
       var ents = [];
-      [[15, x.saf], [16, x.caf]].forEach(function (q) { var um = 0; for (var m2 = 1; m2 <= R.mes; m2++) if (q[1][m2 - 1] > 0) um = m2; if (!um) return;
-        var a = R.comM(x.o.codigo, q[0], um), u = R.com(x.o.codigo, q[0]);
-        if (a) ents.push(Object.assign({ rot: "mês da ocorrência" }, a)); else ents.push({ id: q[0], m: um, vazio: true });
-        if (u && u.m !== um) ents.push(Object.assign({ rot: "último comentário" }, u)); });
-      return cartao(x.o, "SAF no ano <b>" + x.safA + "</b> · CAF no ano <b>" + x.cafA + "</b><br>" + meses.join(", "), chT + chV, [15, 16], "", ents); };
-    var ss = R.ssma.neg.reduce(function (s, g) { return [s[0] + g.safA, s[1] + g.cafA]; }, [0, 0]);
-    h.push(cap("SSMA", nota("SAF = acidente sem afastamento; CAF = com afastamento. " + fmt(ss[0], 0) + " SAF e " + fmt(ss[1], 0) + " CAF de jan a " + MES[R.mes] + ". SAA, quase acidente e as demais ocorrências ainda não chegam ao app (estão na tabela SSMA APP - REATIVOS do modelo).") +
-      fig("Por negócio", "", tab(["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAF ano", "CAF ano"], R.ssma.neg.map(lg), "Sem dado.")) +
-      fig("OSs com ocorrência no ano", "comentários do gestor sobre o #15 e o #16 (motivo e ação), da que mais teve para a que menos teve", R.ssma.os.map(cartSS).join("") || nota("Nenhuma ocorrência de SAF ou CAF no ano."))));
+      // SAA nao tem topico proprio na ATA: o comentario do #15 (SSMA/SAF) do mes do SAA, se ainda nao entrou
+      [[15, x.saf, ""], [16, x.caf, ""], [15, x.saa || [], "SAA"]].forEach(function (q) { var um = 0; for (var m2 = 1; m2 <= R.mes; m2++) if (q[1][m2 - 1] > 0) um = m2; if (!um) return;
+        if (q[2] && ents.some(function (e) { return e.id === q[0] && e.m === um; })) return;
+        var rot = q[2] ? "mês do SAA" : "mês da ocorrência", a = R.comM(x.o.codigo, q[0], um), u = R.com(x.o.codigo, q[0]);
+        if (a) ents.push(Object.assign({ rot: rot }, a)); else ents.push({ id: q[0], m: um, vazio: true, rotV: rot });
+        if (u && u.m !== um && !ents.some(function (e) { return e.id === q[0] && e.m === u.m; })) ents.push(Object.assign({ rot: "último comentário" }, u)); });
+      ents.sort(function (p, q) { return p.m - q.m || p.id - q.id; });
+      return cartao(x.o, "SAF no ano <b>" + x.safA + "</b> · CAF no ano <b>" + x.cafA + "</b>" + (CS ? " · SAA no ano <b>" + x.saaA + "</b> · quase acidente no ano <b>" + x.qaA + "</b>" : "") + "<br>" + meses.join(", "), chT + chV, [15, 16], "", ents); };
+    var ss = R.ssma.neg.reduce(function (s, g) { return [s[0] + (g.safA || 0), s[1] + (g.cafA || 0), s[2] + (g.saaA || 0), s[3] + (g.qaA || 0)]; }, [0, 0, 0, 0]);
+    var cabS = CS ? ["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAA " + MES[R.mes], "Quase acidente " + MES[R.mes], "SAF ano", "CAF ano", "SAA ano", "Quase acidente ano"]
+      : ["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAF ano", "CAF ano"];
+    h.push(cap("SSMA", nota("SAF = acidente sem afastamento; CAF = com afastamento. " + (CS
+        ? "De jan a " + MES[R.mes] + ": " + fmt(ss[0], 0) + " SAF, " + fmt(ss[1], 0) + " CAF, " + fmt(ss[2], 0) + " SAA e " + fmt(ss[3], 0) + " quase acidentes registrados (tabela SSMA APP - REATIVOS do painel, por OS e mês). Quase acidente aparece só como número: o registro é a própria prevenção."
+        : fmt(ss[0], 0) + " SAF e " + fmt(ss[1], 0) + " CAF de jan a " + MES[R.mes] + " (books das OSs). SAA e quase acidente são lidos direto do painel e aparecem para o Máster: abra a Diretoria ou clique em ↻ Atualizar dados.")) +
+      fig("Por negócio", "", tab(cabS, R.ssma.neg.map(lg), "Sem dado.")) +
+      fig("OSs com ocorrência no ano", "comentários do gestor sobre o #15 e o #16 (motivo e ação), da que mais teve para a que menos teve" + (CS ? "; SAA sem tópico próprio na ATA: vai o comentário do #15 do mês do SAA" : ""), R.ssma.os.map(cartSS).join("") || nota("Nenhuma ocorrência de SAF, CAF" + (CS ? " ou SAA" : "") + " no ano."))));
     // receita ideal: so numeros
     var RI = R.ri, c7 = "";
     if (!RI.temCad) c7 = nota("O cadastro de elegíveis do Receita Ideal (RI_OS) não foi lido.");
@@ -4618,7 +4634,10 @@
     if (!_ges.D) partes.push('<p class="bk-vazio">Não consegui montar a gestão das OSs: ' + esc(_ges.erro || "sem dados") + "</p>");
     else {
       var l2 = lista; try { var s = await elegMesSet(_ges.D.ano, _ges.D.mes); l2 = lista.filter(function (o) { return ehElegMes(o, s); }); } catch (eS) {}
-      partes.push(gesSecoes(gesCalc(_ges.D, l2, nivel), n0, titulo).html);
+      // SSMA do painel (linhas ES): na Diretoria vem junto do Conselho; nos grupos, so se o Master ja tem a leitura ou o token
+      if (!opc.cons && master() && _cons.ano !== ano && window._NPE_TOKEN_BOOK) { try { await consAtual(ano); } catch (eC) {} }
+      var SS = _cons.ano === ano && _cons.d ? _cons.d.ss : null;
+      partes.push(gesSecoes(gesCalc(_ges.D, l2, nivel, SS), n0, titulo).html);
     }
     if (ph) ph.remove();
     if (opc.tela && !document.body.contains(art)) return;
