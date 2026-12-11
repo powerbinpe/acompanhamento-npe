@@ -39,7 +39,21 @@
   CSS += ".rl-nota-enc{font-size:16.5px;color:#24324D;margin:6px 2px 0;line-height:1.5}";
   CSS += ".rl-tab small.rl-v{display:block;font-size:15px;color:#24324D;font-weight:600;line-height:1.2}.rl-coer td{vertical-align:top}.rl-coer td .bk-pill{margin-left:0}.rl-coer td:last-child{white-space:normal;min-width:180px;text-align:left}.rl-coer th,.rl-coer td{padding-left:6px;padding-right:6px}.rl-coer small.rl-vn{display:block;font-size:15.5px;color:#334155;line-height:1.35;margin-top:3px}";
   CSS += ".bk-orct{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:19px;line-height:1.5;table-layout:fixed}.bk-orct th{background:#D9DDE3;color:#1B2430;text-align:left;padding:6px 8px;border:1px solid #C3CBD5}.bk-orct td{padding:6px 8px;border:1px solid #C3CBD5;vertical-align:top}.bk-orct td:nth-child(2){font-variant-numeric:tabular-nums}.bk-orct th{font-size:16.5px}.bk-orct td .bk-pill{white-space:nowrap}";
-  CSS += "\n.rl-num.gok{background:#E9F7F3;border-top-color:#12A594}.rl-num.gbad{background:#FDEEEE;border-top-color:#E5484D}";
+  CSS += "\n.rl-num.gok{background:#E9F7F3;border-top-color:#12A594}.rl-num.gbad{background:#FDEEEE;border-top-color:#E5484D}" +
+    "\n.rl-grupo{display:flex;flex-direction:column;gap:16px}" +
+    "\n.rl-parte{background:linear-gradient(120deg,#14204A 0%,#22367A 70%,#2B4A9A 100%);color:#fff;border-radius:16px;padding:20px 30px;box-shadow:0 6px 18px rgba(20,32,74,.18);break-inside:avoid;break-after:avoid}" +
+    "\n.rl-parte .t{display:block;font-size:15.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.92)}.rl-parte h1{margin:6px 0 0;font-size:33px;line-height:1.15;color:#fff}.rl .rl-parte p{color:#fff!important;margin:6px 0 0!important;font-size:18px!important;line-height:1.5!important}" +
+    "\n.ges-os{border:1px solid #DCE3F0;border-radius:12px;padding:12px 16px;margin:10px 0;background:#fff;break-inside:avoid}" +
+    "\n.ges-os-h{display:grid;grid-template-columns:minmax(260px,1.1fr) minmax(260px,1.3fr) minmax(220px,1fr);gap:6px 16px;align-items:start}" +
+    "\n.ges-os-n{font-size:18px;color:#14204A}.ges-os-n small{display:block;font-size:15px;color:#475569;margin-top:2px}" +
+    "\n.ges-os-v{font-size:17px;color:#1E293B;font-variant-numeric:tabular-nums;line-height:1.5}.ges-os-c{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}" +
+    "\n.ges-chip{display:inline-block;border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700;color:#14204A;background:#EEF2FA;border:1px solid #C7D3F3;white-space:nowrap;margin:1px 0}" +
+    "\n.ges-chip.bom{background:#E3F5EF;border-color:#9ED9C6}.ges-chip.ruim{background:#FDE7E7;border-color:#F3B4B4}.ges-chip.ate{background:#FFF3D6;border-color:#F0C36D}" +
+    "\n.ges-com{margin-top:10px;border-left:3px solid #9AA8C7;padding:2px 0 2px 12px}.ges-com b{display:block;font-size:14.5px;color:#475569;text-transform:uppercase;letter-spacing:.4px}" +
+    "\n.rl .ges-com p{margin:3px 0 0!important;font-size:17px!important;line-height:1.55!important;white-space:pre-line;color:#1E293B}.ges-com.vazio{font-size:16px;color:#64748B;font-style:italic}" +
+    "\n.ges-rec{margin-top:8px;font-size:16px;color:#334155}" +
+    "\n.rl-tab.ges-gr tbody tr td.s{text-align:center;font-weight:700;min-width:34px}.rl-tab.ges-gr tbody tr td.ok{background:#E3F5EF;color:#0B5B4F}.rl-tab.ges-gr tbody tr td.no{background:#FDE7E7;color:#7A1F1F}.rl-tab.ges-gr tbody tr td.ne{background:#F8FAFC;color:#94A3B8}" +
+    "\n@media (max-width:1000px){.ges-os-h{grid-template-columns:1fr}.ges-os-c{justify-content:flex-start}}";
   CSS += "/* 18/11/2026: leitura em tela compartilhada (Teams) */\n#tabBook{color:#0F172A}.bk-wrap{line-height:1.6}\n.bk-eyebrow,.bk-ficha dt,.rl-capa-top{opacity:1!important;color:rgba(255,255,255,.95)!important}.rl-capa-top .rl-tag{color:#fff}\n.bk-kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.bk-kpi{padding:14px 16px}.bk-kpi .v,.rl-num .v,.bk-acum b,.bk-ferias b{white-space:nowrap}\n.rl-capa .rl-nota,.rl-capa p{color:#fff!important}.rl-capa .rl-nota b{color:#FFE7A3}.bk-capa,.bk-capa *{color:#fff}.rl-num{padding:12px 14px}\n.rl-tab table{font-size:16.5px}.rl-tab th{padding:12px 10px}.rl-tab td{padding:11px 10px}.rl p{line-height:1.7}.rl-plano li{line-height:1.6}\n.bk-ind{padding:16px 18px}.bk-strip span{width:26px;height:11px}.bk-pill{padding:3px 12px}\n.rl-cap{padding:0 30px 24px}.rl-cap h2{margin:0 -30px 18px;padding:14px 30px}.rl-cap h2 span{width:36px;height:36px}\n.rl-fig svg,.bk-chart svg{max-height:560px}.rl-duas .rl-fig svg{max-height:560px}";
   CSS += "\n.rl-farol{background:#FDECEC;border-color:#F3B4B4;border-left-color:#B42318;color:#5F1610}.rl-farol b{color:#B42318}";   // 02/12: farol do executivo desatualizado
   CSS += " .bk-neg{color:#B42318!important;display:inline!important;margin:0!important;padding:0!important}";   // 05/12/2026: negativo sempre em vermelho (pintarNeg)
@@ -4177,20 +4191,19 @@
     });
     return raiz;
   }
-  function vistaDir() {
-    return '<span class="bk-vista"><button type="button" class="' + (st.vistaDir !== "cons" ? "on" : "") + '" data-action="book:dvista:rel">Relatório</button><button type="button" class="' + (st.vistaDir === "cons" ? "on" : "") + '" data-action="book:dvista:cons">Budget e FCST do Conselho</button><button type="button" class="' + (st.vistaDir === "gestao" ? "on" : "") + '" data-action="book:dvista:gestao">Resumo de gestão</button></span>';
-  }
+  // 11/12/2026 (usuario): um relatorio so na Diretoria: o relatorio da empresa, depois o Budget e FCST do Conselho e a
+  // Gestao das OSs como capitulos abaixo (na tela e na impressao A3)
   async function renderDir(box) {
-    if (st.vistaDir === "cons") return renderConselho(box);
-    if (st.vistaDir === "gestao") return renderGestaoDir(box);
-    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + vistaDir() +
+    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
+      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:dirrecarregar" title="Lê de novo o ano no painel, o cadastro do Conselho, os books das OSs, os comentários, as notas e a elegibilidade">↻ Atualizar dados</button></span>' +
       (master() ? '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimirdir" title="Imprime ou salva em PDF o relatório da Diretoria em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button>' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerardir">🤖 Gerar agora (neste navegador)</button>' : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvemdir" title="O agente da nuvem gera e grava o relatório da Diretoria">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Carregando…</p></div></div>';
     if (_prog) progresso(_prog);
     try {
       var mapa = await lerNivel("dir"), reg = mapa.EMPRESA, c = el("bkConteudo");
-      if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p>'; pintarNeg(c);
+      if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<article class="rl"><p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p></article>'; pintarNeg(c);
+      if (c) await gesAnexar(c.querySelector("article.rl"), elegiveis(), "dir", "Empresa", { tela: true, cons: true });
     } catch (e) { var c2 = el("bkConteudo"); if (c2) c2.innerHTML = '<p class="bk-vazio">Não consegui ler o relatório: ' + esc(e.message || e) + "</p>"; }
   }
 
@@ -4223,27 +4236,20 @@
   function consDif(v) { return v == null || isNaN(v) ? "–" : (v > 0 ? "+" : "") + moeda(v); }
   function consPP(a, b) { if (a == null || b == null) return "–"; var d = (a - b) * 100; return (d > 0 ? "+" : "") + fmt(d, 2) + " p.p."; }
   function consMg(r, f) { return f ? r / f : null; }
-  async function renderConselho(box) {
-    var ano = anoAtivo();
-    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + vistaDir() +
-      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:consrecarregar" title="Lê de novo o ano no painel e o cadastro do Conselho">↻ Atualizar</button></span>' +
-      '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Lendo o ano no painel e o cadastro do Conselho…</p></div></div>';
-    if (_prog) progresso(_prog);
-    try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === "function") await window.carregarMetasDoFluxo(); } catch (eM) { console.warn("cadastro do Conselho", eM); }
-    await consAtual(ano);
-    var c = el("bkConteudo"); if (!c || st.vistaDir !== "cons" || st.nivel !== "dir") return;
-    c.innerHTML = htmlConselho(ano); pintarNeg(c);
-  }
-  function htmlConselho(ano) {
+  function htmlConselho(ano, n0) {
+    var parte = typeof n0 === "number", k0 = parte ? n0 : 0;
+    var fim = function (html, n) { return parte ? { html: html, n: n } : html; };
+    var faixa = function (sub) { return '<div class="rl-parte"><span class="t">Budget e FCST do Conselho · ano ' + ano + (sub ? " · " + sub : "") + '</span><h1>Resultado da Operação contra o Conselho</h1><p>ROTINA · PARADA · LOCACOES · OFICINA · sem encargos financeiros e sem créditos tributários</p></div>'; };
     var V = consVersoes(ano), cheias = V.filter(function (o) { return !o.vazio; }), d = _cons.d;
-    if (!cheias.length) return '<p class="bk-vazio">Ainda não há Budget nem revisão do Conselho cadastrados para ' + ano + '. O Máster cadastra em <b>Cadastro › 🏛️ Budget e FCST do Conselho</b> e salva.</p>';
-    if (!d) return '<p class="bk-vazio">Não consegui ler o ano no painel' + (_cons.erro ? ": " + esc(_cons.erro) : "") + ". Clique em ↻ Atualizar.</p>";
+    if (!cheias.length) return fim((parte ? faixa("") : "") + '<p class="bk-vazio">Ainda não há Budget nem revisão do Conselho cadastrados para ' + ano + '. O Máster cadastra em <b>Cadastro › 🏛️ Budget e FCST do Conselho</b> e salva.</p>', 0);
+    if (!d) return fim((parte ? faixa("") : "") + '<p class="bk-vazio">Não consegui ler o ano no painel' + (_cons.erro ? ": " + esc(_cons.erro) : "") + ". Clique em ↻ Atualizar.</p>", 0);
     var A = { f: d.fa, r: d.ra, m: consMg(d.ra, d.fa) }, bud = V.filter(function (o) { return o.id === "BUDGET" && !o.vazio; })[0] || null;
     var ult = cheias[cheias.length - 1]; if (ult === bud) ult = null;
     if (!cheias.some(function (o) { return o.id === consVer; })) consVer = cheias[0].id;
     var ref = V.filter(function (o) { return o.id === consVer; })[0];
     var per = "realizado até " + MES[d.mes] + " + projetado até dez";
     var h = [];
+    if (parte) h.push(faixa(per)); else
     h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Budget e FCST do Conselho</span><span class="rl-per">ano ' + ano + " · " + per + '</span></div><h1>Resultado da Operação contra o Conselho</h1><div class="rl-ficha"><span>ROTINA · PARADA · LOCACOES · OFICINA</span><span>sem encargos financeiros</span><span>sem créditos tributários</span></div></header>');
     // cartoes: Atual contra o Budget e contra a ultima revisao (cor so no fundo; valor negativo em vermelho)
     function grupo(tit, o) {
@@ -4264,7 +4270,7 @@
         var om = consMg(o.r, o.f);
         return "<tr><td>" + esc(o.rot) + "</td><td>" + moeda(o.f) + "</td><td>" + moeda(o.r) + "</td><td>" + pct(om) + "</td><td>" + consDif(A.f - o.f) + "</td><td>" + consDif(A.r - o.r) + "</td><td>" + consPP(A.m, om) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
-    h.push('<section class="rl-cap"><h2><span>1</span>Comparativo geral entre as versões</h2>' + tg + "</section>");
+    h.push('<section class="rl-cap"><h2><span>' + (k0 + 1) + '</span>Comparativo geral entre as versões</h2>' + tg + "</section>");
     // 2. por negocio (classificacao recolhida), contra a versao escolhida
     var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"];
     Object.keys(ref.neg).forEach(function (n) { if (negs.indexOf(n) < 0) negs.push(n); });
@@ -4291,7 +4297,7 @@
       linhas.map(function (L) { var ma = consMg(L.ar, L.af), mv = consMg(L.vr, L.vf); return "<tr" + estilo(L) + "><td>" + rotulo(L) + "</td><td>" + moeda(L.ar) + "</td><td>" + moeda(L.vr) + "</td><td>" + consDif(L.ar - L.vr) + "</td><td>" + pct(ma) + "</td><td>" + pct(mv) + "</td><td>" + consPP(ma, mv) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     var chips = '<div class="rl-ficha" style="margin:0 0 12px;align-items:center"><span style="font-size:17px;color:#24324D">Comparar o Atual com:</span><span class="bk-vista" style="margin-left:0">' +
       cheias.map(function (o) { return '<button type="button" class="' + (o.id === consVer ? "on" : "") + '" data-action="book:consver:' + o.id + '">' + esc(o.rot.replace(" aprovado pelo Conselho", "")) + "</button>"; }).join("") + "</span></div>";
-    h.push('<section class="rl-cap"><h2><span>2</span>Por negócio · Atual × ' + esc(ref.rot) + "</h2>" + chips +
+    h.push('<section class="rl-cap"><h2><span>' + (k0 + 2) + '</span>Por negócio · Atual × ' + esc(ref.rot) + "</h2>" + chips +
       '<figure class="rl-fig"><figcaption><b>Faturamento</b><span>clique no negócio para ver a classificação</span></figcaption>' + tf + "</figure>" +
       '<figure class="rl-fig"><figcaption><b>Resultado e margem</b><span>margem = resultado ÷ faturamento</span></figcaption>' + tr + "</figure></section>");
     // notas
@@ -4301,17 +4307,16 @@
     notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
     notas.push("Budget e revisões: valores do ano informados pelo arquivo do Conselho, cadastrados em Cadastro › Budget e FCST do Conselho.");
     h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
-    return '<article class="rl">' + h.join("") + "</article>";
+    return parte ? fim(h.join(""), 2) : '<article class="rl">' + h.join("") + "</article>";
   }
 
-  // ------------------------------------------------------------------ Resumo de gestão (10/12/2026)
-  // Pedido do usuario: resumo para gerencia, superintendencia e (principalmente) Diretoria com absenteismo (5 piores e
-  // 5 melhores), acoes mais comuns dos gestores e em qual regional (dos comentarios do acompanhamento), turnover,
-  // satisfacao do cliente, boas praticas, adesao ao Receita Ideal, acompanhamento de performance (quem deveria
-  // preencher e nao preenche, melhores e piores notas) e SSMA por negocio. Calculado na hora, sem IA, a partir do que
-  // o app ja le para todas as OSs: books gravados das OSs do mes (RH, SAF/CAF, satisfacao, BP, Receita Ideal),
-  // notas e comentarios da ATA (mesma leitura da Aba 5), elegibilidade do mes (dElegivelMes) e o cadastro RI_OS.
-  // "Regional" = gerencia (como na pauta). Nenhum valor e montado: textos e codigos vem como estao na origem.
+  // ------------------------------------------------------------------ Gestão das OSs (10/12 e 11/12/2026)
+  // Pedido do usuario (11/12): entra no MESMO relatorio da Diretoria, abaixo do relatorio e do Budget/FCST do Conselho
+  // (e abaixo do relatorio da gerencia/superintendencia). Acompanhamento: so adesao (por Superintendente: elegiveis,
+  // 100%, parcial, sem acompanhamento) e depois melhores/piores notas. Absenteismo, turnover, satisfacao, boas praticas
+  // e SSMA: cada OS com o comentario do gestor sobre o indicador (motivo e acao, texto exato da ATA), a tendencia contra
+  // o inicio do ano e se as acoes estao surtindo efeito ou precisam mudar. Receita Ideal: so numeros, mes a mes desde
+  // que a OS ficou elegivel. Sem IA; nenhum valor montado: textos, codigos e nomes vem como estao na origem.
   var _ges = { chave: "", p: null, D: null, erro: "" };
   function gesMes() { var ano = anoAtivo(), ult = A.ultimoMesFechado ? A.ultimoMesFechado(ano) : 0, m = mesAtivo() || ult; if (ult && m > ult) m = ult; return { ano: ano, mes: m }; }
   function gesCarregar(recarregar) {
@@ -4328,225 +4333,297 @@
       ]);
       if (window.TAB5 && window.TAB5.erro) throw new Error("notas e comentários (Aba 5): " + window.TAB5.erro);
       _ges.D = { ano: am.ano, mes: am.mes, books: r[0] || {}, notas: A.tab5NotasPorOS ? A.tab5NotasPorOS() : {},
-        resumo: A.tab5ResumoPorOS ? A.tab5ResumoPorOS() : {}, ata: (window.TAB5 && window.TAB5.ataPorMes && window.TAB5.ataPorMes[am.mes]) || [] };
+        resumo: A.tab5ResumoPorOS ? A.tab5ResumoPorOS() : {}, ataAll: (window.TAB5 && window.TAB5.ataPorMes) || {},
+        eleg: function (am2) { return A.elegiveisNoMes ? A.elegiveisNoMes(am2) : null; } };
     })().catch(function (e) { _ges.erro = String(e && e.message || e); });
     return _ges.p;
   }
-  // temas das acoes: palavras do proprio comentario do gestor (sem acento, maiusculas). Um comentario pode cair em mais
-  // de um tema; o exemplo mostrado e um trecho exato do comentario.
-  var GES_TEMAS = [
-    ["Conversa, orientação e feedback com a equipe", /CONVERS(A|AS|AMOS) COM|ORIENTA(CAO|COES|MOS|DO|DOS) (A|AO|AOS|OS|DA|DAS|DOS|DE)\b|FEEDBACK|ALINHAMENTO COM (A |OS |AS )?(EQUIPE|COLABORADOR|LIDERAN|ENCARREGAD|SUPERVIS)|SENSIBILIZ|CONSCIENTIZ|REUNI(AO|OES) COM (A |OS )?(EQUIPE|COLABORADOR|LIDERAN|ENCARREGAD)/],
-    ["Medidas disciplinares", /ADVERTENC|SUSPENS(AO|OES)\b|MEDIDAS? DISCIPLINAR|JUSTA CAUSA/],
-    ["Treinamento, DDS e reciclagem", /TREINAMENT|CAPACITA(CAO|COES|R)|\bDDS\b|RECICLAG/],
-    ["Remanejamento, escala e cobertura do efetivo", /REMANEJ|REALOCA|TRANSFERENCIA DE (COLABORADOR|EFETIVO|PESSOAL|MAO)|ESCALA DE (TRABALHO|REVEZAMENTO|FOLGA)|REVEZAMENT|BANCO DE RESERVA|SUBSTITUI(CAO|COES|R)/],
-    ["Contratação, reposição e mobilização", /CONTRATAC(AO|OES)|RECRUTAMENT|PROCESSO SELETIVO|ADMISS(AO|OES)|REPOSI(CAO|COES) D|MOBILIZA(CAO|COES|R|NDO)\b/],
-    ["Desmobilização e redução de quadro", /DESMOBILIZ|REDU(CAO|ZIR) D[OE] (QUADRO|EFETIVO)|DESLIGAMENT/],
-    ["Negociação com o cliente (aditivo, reajuste, pleito)", /ADITIV|PLEITO|REAJUSTE|REEQUILIBRIO|REPACTUA|NEGOCIA(CAO|COES|R|NDO|MOS) COM O CLIENTE|JUNTO AO CLIENTE|TRATATIVAS? COM O CLIENTE/],
-    ["Controle de horas extras", /(PLANO|CONTROLE|REDU(CAO|ZIR)|LIMITE|TETO) (DE |DAS |DA )?HORAS? EXTRA|BANCO DE HORAS|HORAS EXTRAS? (SERAO|SERA|FORAM) (CONTROLAD|LIMITAD|REDUZID)/],
-    ["Programação de férias", /PROGRAMA(CAO|DAS|DOS|MOS|R) (DE |AS |DAS )?FERIAS|FERIAS (FORAM |SERAO |ESTAO |JA )?PROGRAMADAS|CRONOGRAMA DE FERIAS|PLANEJAMENTO DE FERIAS/],
-    ["Saúde ocupacional e controle de atestados", /MEDICINA DO TRABALHO|SESMT|AMBULATORI|(ACOMPANHAMENTO|CONTROLE|ANALISE|AUDITORIA) (MEDIC|DOS ATESTADOS|DE ATESTADOS|DAS FALTAS)|PROGRAMA DE SAUDE|CAMPANHA DE (SAUDE|VACINA)/],
-    ["Segurança: inspeções, investigação e abordagens", /INSPEC(AO|OES)|INVESTIGA(CAO|DO|DA)|ANALISE DE CAUSA|BLITZ|ABORDAGE(M|NS) (DE )?SEGURANCA|AUDITORIA(S)? DE (SEGURANCA|SSMA|CAMPO)|PLANO DE ACAO DE SEGURANCA/],
-    ["Ajuste da projeção, FCST ou PR", /(AJUST|REVIS|ATUALIZ)(E|AR|AMOS|ADO|ADA|AO|ACAO) (DA |NA |DO |NO |O |A )?(PROJECAO|FCST|FORECAST|PR\b|HISTOGRAMA)|REPROGRAMA|REPLANEJ/],
-    ["Redução e controle de custos", /REDU(CAO|ZIR) (DE |DOS |OS )?CUSTOS?|CONTROLE (DE |DOS )?CUSTOS?|COTA(CAO|COES)|RENEGOCIA(CAO|R)|CORTE DE (CUSTO|DESPESA|GASTO)/],
-    ["Retenção e valorização de pessoas", /RETER |RETENCAO|VALORIZA(CAO|R)|PLANO DE CARREIRA|PROMO(CAO|COES|VER)|RECONHECIMENTO D(A|OS) (EQUIPE|COLABORADOR)/],
-    ["Monitoramento diário ou semanal", /MONITORA(R|MENTO|NDO|DO)|ACOMPANHA(R|MENTO) (DIARIO|SEMANAL|DIARIAMENTE|SEMANALMENTE)|CONTROLE (DIARIO|SEMANAL)|PLANILHA DE (CONTROLE|ACOMPANHAMENTO)/]
-  ];
-  function gesNorm(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); }
-  // trecho exato do comentario em volta da expressao encontrada (o texto normalizado so serve para achar a posicao)
-  function gesTrecho(t, re, n) {
-    t = String(t || "").replace(/\s+/g, " ").trim(); var N = "", ix = [];
-    for (var i = 0; i < t.length; i++) { var c = t.charAt(i).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); for (var k = 0; k < c.length; k++) { N += c.charAt(k); ix.push(i); } }
-    var m = re.exec(N), p = m ? ix[m.index] : 0, ini = Math.max(0, p - Math.round(n * 0.35)), fim = Math.min(t.length, ini + n);
-    if (fim - ini < n) ini = Math.max(0, fim - n);
-    if (ini > 0) { var sp = t.indexOf(" ", ini); if (sp > 0 && sp < p) ini = sp + 1; }
-    if (fim < t.length) { var sp2 = t.lastIndexOf(" ", fim); if (sp2 > ini) fim = sp2; }
-    return (ini > 0 ? "…" : "") + t.slice(ini, fim) + (fim < t.length ? "…" : "");
+  var GES_VAZIO = /^(SEM JUSTIFICATIVAS|SEM PARECER REGISTRADO|-)$/i;
+  function gesPct(t) {
+    var m = String(t || "").match(/^\s*(-?\d[\d.]*(?:,\d+)?)\s*%\s*\(meta\s*(-?\d[\d.]*(?:,\d+)?)\s*%\)/); if (!m) return null;
+    var p = function (x) { return parseFloat(x.replace(/\./g, "").replace(",", ".")); }; return { v: p(m[1]), meta: p(m[2]) };
+  }
+  function gesMedia(a) { return a.reduce(function (s, x) { return s + x.v; }, 0) / a.length; }
+  // tendencia de uma taxa (menor e melhor) contra o inicio do ano: media dos primeiros meses com dado x media dos ultimos
+  function gesTend(pts, meta) {
+    pts = pts.filter(function (p) { return p && isFinite(p.v); }); if (pts.length < 2) return null;
+    var n = Math.max(1, Math.min(3, Math.floor(pts.length / 2))), a = pts.slice(0, n), b = pts.slice(-n), av = gesMedia(a), bv = gesMedia(b);
+    if (meta == null) meta = pts[pts.length - 1].meta;
+    var rot = function (x) { return MES[x[0].m] + (x.length > 1 ? "–" + MES[x[x.length - 1].m] : ""); };
+    var r = { ini: av, fim: bv, iniRot: rot(a), fimRot: rot(b), meta: meta, dentro: meta == null ? null : bv <= meta };
+    var rel = av ? (bv - av) / av : (bv > 0 ? 1 : 0);
+    if (meta != null && bv <= meta && av <= meta && rel < 0.05) r.t = "MANTENDO";
+    else if (rel <= -0.05 || (meta != null && av > meta && bv <= meta)) r.t = "MELHORANDO";
+    else if (rel >= 0.05) r.t = "PIORANDO"; else r.t = "ESTAVEL";
+    return r;
+  }
+  function gesChipTend(t) {
+    if (!t) return '<span class="ges-chip">sem meses suficientes para comparar</span>';
+    var m = { MANTENDO: ["bom", "No ano: mantendo bom"], MELHORANDO: ["bom", "No ano: melhorando"], PIORANDO: ["ruim", "No ano: piorando"],
+      ESTAVEL: t.dentro ? ["bom", "No ano: estável dentro da meta"] : ["ate", "No ano: estável fora da meta"] }[t.t];
+    return '<span class="ges-chip ' + m[0] + '">' + m[1] + "</span>";
+  }
+  // veredito das acoes: a classificacao do plano gravada no book da OS (regra do app: FUNCIONANDO, PARCIAL, SEM EFEITO,
+  // PIOROU, AGUARDANDO, SEM PLANO); sem plano no book, pela tendencia do indicador
+  function gesPlano(d, id) { var ps = (d && d.txt && d.txt.planos) || []; return ps.filter(function (p) { var m = String(p.indicador || "").match(/^#\s*(\d+)/); return m && +m[1] === id; })[0] || null; }
+  function gesVeredito(d, id, t) {
+    var pl = gesPlano(d, id), e = pl ? String(pl.efeito || "").toUpperCase() : "", ds = pl && pl.desde ? " (desde " + String(pl.desde) + ")" : "";
+    var M = { "FUNCIONANDO": ["bom", "Ações efetivas: voltou a atender"], "PARCIAL": ["ate", "Ação" + ds + ": melhorou, ainda não atende — ajustar"], "SEM EFEITO": ["ruim", "Ação" + ds + ": sem efeito — precisa mudar"],
+      "PIOROU": ["ruim", "Ação" + ds + ": piorou — precisa mudar"], "SEM PLANO": ["ruim", "Sem ação informada"], "AGUARDANDO": ["", "Ação recente" + ds + ": aguardar o próximo mês"],
+      "NÃO SE APLICA": ["", "Não se aplica"] };
+    // plano "funcionando" com o numero ainda fora da meta (marcacao do Master como aderente): vale o numero
+    if (e === "FUNCIONANDO" && t && t.dentro === false) { e = ""; pl = null; }
+    var v = M[e];
+    if (!v && t) v = t.t === "MANTENDO" ? ["bom", "Manter as ações"] : t.t === "MELHORANDO" ? ["bom", "Ações surtindo efeito"] :
+      t.t === "PIORANDO" ? (t.dentro ? ["ate", "Atenção: piorando, ainda dentro da meta"] : ["ruim", "Ações precisam mudar"]) : (t.dentro ? ["bom", "Manter as ações"] : ["ruim", "Ações sem efeito: precisam mudar"]);
+    return { chip: v ? '<span class="ges-chip ' + v[0] + '">' + v[1] + "</span>" : "", rec: pl && pl.recomendacao ? String(pl.recomendacao) : "" };
   }
   function gesCalc(D, lista, nivel) {
     var ano = D.ano, mes = D.mes, ix = mes - 1, INFO = {}, cods = {};
     lista.forEach(function (o) { INFO[o.codigo] = o; codigosDe(o).forEach(function (c) { cods[c] = o.codigo; }); });
     var dono = function (c) { c = String(c || "").toUpperCase(); return cods[c] || null; };
-    var reg = function (o) { return nivel === "ger" ? (o.codigo + (o.desc ? " - " + o.desc : "")) : (o.ger || "(sem gerência na hierarquia)"); };
-    var R = { ano: ano, mes: mes, n: lista.length, semBook: [], info: INFO, regRot: nivel === "ger" ? "OS" : "Gerência (regional)" };
-    // books do mes
+    var prim = function (s) { s = String(s || "").toUpperCase(); return A.extractPrimaryOSCode ? A.extractPrimaryOSCode(s) : (s.match(/[A-Z]\d{5}/) || [""])[0]; };
+    var R = { ano: ano, mes: mes, n: lista.length, semBook: [], info: INFO, nivel: nivel };
     var B = {}; lista.forEach(function (o) { var r = D.books[String(o.codigo).toUpperCase()]; if (r && r.d && r.d.ano === ano && r.d.mes === mes) B[o.codigo] = r.d; else R.semBook.push(o.codigo); });
-    // 1. acompanhamento de performance (mesma apuracao da Aba 5)
-    var ad = null;
-    try { var cAd = A.calcularAdesao || window.calcularAdesao; if (typeof cAd === "function") ad = cAd(ano, mes, function (k, m) { var e = D.resumo[k]; return !!(e && e.meses && e.meses[m] && e.meses[m].topicos > 0); }, function (k) { return !!dono(k); }); } catch (eA) { ad = null; }
-    R.adesao = ad ? { mes: ad.meses[ad.meses.length - 1], acum: ad.pct, part: ad.partTot, eleg: ad.elegTot } : null;
+    R.B = B;
+    // comentarios do gestor por OS, indicador e mes (ATA; mesma leitura da Aba 5)
+    var COM = {};
+    Object.keys(D.ataAll || {}).forEach(function (mk) { var m = parseInt(mk, 10); if (!(m >= 1 && m <= mes)) return;
+      (D.ataAll[mk] || []).forEach(function (r) { var tid = parseInt(r.topico, 10); if (!(tid >= 1 && tid <= 21)) return;
+        var txt = String(r.gestor || "").trim(); if (!txt || GES_VAZIO.test(txt)) return; var c = dono(prim(r.os)); if (!c) return;
+        ((COM[c] = COM[c] || {})[tid] = COM[c][tid] || {})[m] = txt; }); });
+    R.com = function (c, id) { var x = COM[c] && COM[c][id]; if (!x) return null; for (var m = mes; m >= 1; m--) if (x[m]) return { m: m, id: id, txt: x[m] }; return null; };
+    R.comM = function (c, id, m) { var x = COM[c] && COM[c][id]; return x && x[m] ? { m: m, id: id, txt: x[m] } : null; };
+    // 1. adesao ao acompanhamento por Superintendente (regra da Aba 5: 21 indicadores = 100%, 1 a 20 = parcial, 0 = sem)
+    var topicos = function (k, m) { var e = D.resumo[k]; return e && e.meses && e.meses[m] ? e.meses[m].topicos || 0 : 0; };
+    var elM = D.eleg ? D.eleg(ano * 100 + mes) : null, ad = [], sup = {};
+    if (elM) Object.keys(elM).sort().forEach(function (k) {
+      var c = dono(k); if (!c) return; var o = INFO[c], t = topicos(k, mes), mE = 0, mP = 0;
+      for (var m = 1; m <= mes; m++) { var e2 = D.eleg(ano * 100 + m); if (e2 && e2[k]) { mE++; if (topicos(k, m) > 0) mP++; } }
+      var x = { k: k, o: o, desc: elM[k].desc || o.desc, t: t, st: t >= 21 ? "OK" : t > 0 ? "PARCIAL" : "SEM", mE: mE, mP: mP };
+      ad.push(x); var s = o.sup || "(sem superintendente na hierarquia)", g = sup[s] = sup[s] || { s: s, ok: 0, par: 0, sem: 0, n: 0, os: [] };
+      g.n++; g.os.push(x); if (x.st === "OK") g.ok++; else if (x.st === "PARCIAL") g.par++; else g.sem++;
+    });
+    R.adesao = { tem: !!elM, lista: ad, sup: Object.keys(sup).sort().map(function (s) { return sup[s]; }) };
     var notas = [];
     lista.forEach(function (o) { var e = D.notas[o.codigo]; if (!e) codigosDe(o).some(function (c) { e = D.notas[c]; return !!e; }); if (!e) return;
-      var m0 = e.meses[mes]; var u = m0 || e.ultima; if (!u || !isFinite(u.notaAcum)) return;
-      notas.push({ o: o, acum: u.notaAcum, mes: m0 && isFinite(m0.notaMes) ? m0.notaMes : null, ult: m0 ? mes : e.ultimoMes }); });
-    notas.sort(function (a, b) { return b.acum - a.acum; });
-    R.notas = notas;
-    // 2. pessoas: absenteismo e turnover (books)
-    var abs = [], turn = [], spA = 0, seA = 0, demT = 0, desm = [];
-    Object.keys(B).forEach(function (c) { var d = B[c], S = d.S || {}, rh = S.rh || {}, o = INFO[c];
-      var a = absPonderado(S), meta = d.kpi && d.kpi.absMeta != null ? d.kpi.absMeta * 100 : null;
-      (rh.abs || []).forEach(function (v, i) { var e = (rh.efet || [])[i]; if (v != null && e > 0) { spA += v * e; seA += e; } });
+      var m0 = e.meses[mes], u = m0 || e.ultima; if (!u || !isFinite(u.notaAcum)) return;
+      notas.push({ o: o, acum: u.notaAcum, mes: m0 && isFinite(m0.notaMes) ? m0.notaMes : null }); });
+    notas.sort(function (a, b) { return b.acum - a.acum; }); R.notas = notas;
+    // 2. absenteismo e turnover: serie mensal do indicador no book (#11 e #12, valor e meta como apurados)
+    function serie(d, id) { var x = (d.inds || []).filter(function (i) { return i.id === id; })[0]; if (!x) return [];
+      return (x.vals || []).map(function (v, k) { var ch = String(x.strip || "").charAt(k); if (ch === "-" || ch === "") return null; var p = gesPct(v); return p ? { m: k + 1, v: p.v, meta: p.meta } : null; }); }
+    var abs = [], turn = [], desm = [], EA = {}, ET = {};
+    Object.keys(B).forEach(function (c) { var d = B[c], S = d.S || {}, rh = S.rh || {}, o = INFO[c], ef = (rh.efet || [])[ix];
+      (rh.abs || []).forEach(function (v, i) { var e = (rh.efet || [])[i]; if (v != null && e > 0) { var q = EA[i + 1] = EA[i + 1] || [0, 0]; q[0] += v * e; q[1] += e; } });
+      var sA = serie(d, 11), sT = serie(d, 12);
+      sT.forEach(function (p) { var at = p && (rh.ativos || [])[p.m - 1]; if (p && at > 0) { var q = ET[p.m] = ET[p.m] || [0, 0]; q[0] += p.v * at; q[1] += at; } });
       if (emDesmobilizacao(d.estagio)) desm.push(c);
-      else if (a != null) abs.push({ o: o, v: a, meta: meta, mesV: (rh.abs || [])[ix] });
-      var dt = 0; (rh.demTurn || []).forEach(function (v) { dt += v || 0; }); demT += dt;
-      if (d.kpi && d.kpi.turnAcum != null) turn.push({ o: o, v: d.kpi.turnAcum * 100, dem: dt });
+      else { var a = absPonderado(S); if (a != null) { var tA = gesTend(sA); abs.push({ o: o, d: d, v: a, meta: d.kpi && d.kpi.absMeta != null ? d.kpi.absMeta * 100 : (tA && tA.meta), mesV: sA[ix] ? sA[ix].v : null, t: tA, ef: ef }); } }
+      if (d.kpi && d.kpi.turnAcum != null) { var tT = gesTend(sT), dt = 0; (rh.demTurn || []).forEach(function (v) { dt += v || 0; });
+        turn.push({ o: o, d: d, v: d.kpi.turnAcum * 100, meta: tT ? tT.meta : null, mesV: sT[ix] ? sT[ix].v : null, t: tT, dem: dt, ef: ef }); }
     });
-    abs.sort(function (a, b) { return b.v - a.v; }); turn.sort(function (a, b) { return b.v - a.v; });
-    R.abs = { lista: abs, media: seA ? spA / seA : null, desm: desm }; R.turn = { lista: turn, dem: demT };
-    // 3. cliente e boas praticas
-    var sat = [], semSat = [], bp = { s1: [0, 0], s2: [0, 0], ev: [0, 0], aprov: 0, recon: 0, nao: [] };
+    var emp = function (E) { var p = []; for (var m = 1; m <= mes; m++) if (E[m] && E[m][1]) p.push({ m: m, v: E[m][0] / E[m][1] }); return p; };
+    var mA = abs.map(function (x) { return x.meta; }).filter(function (v) { return v != null; }), mT = turn.map(function (x) { return x.meta; }).filter(function (v) { return v != null; });
+    var moda = function (a) { var c = {}, b = null; a.forEach(function (v) { c[v] = (c[v] || 0) + 1; if (b == null || c[v] > c[b]) b = v; }); return b == null ? null : +b; };
+    R.abs = { lista: abs.sort(function (a, b) { return b.v - a.v; }), desm: desm, emp: gesTend(emp(EA), moda(mA)), empAno: (function () { var s = 0, e = 0; Object.keys(EA).forEach(function (k) { s += EA[k][0]; e += EA[k][1]; }); return e ? s / e : null; })() };
+    R.turn = { lista: turn.sort(function (a, b) { return b.v - a.v; }), emp: gesTend(emp(ET), moda(mT)), dem: turn.reduce(function (s, x) { return s + x.dem; }, 0) };
+    // 3. satisfacao (ultima pesquisa do ano x pesquisa anterior) e boas praticas (regra do #20)
+    var sat = [], semSat = [];
     Object.keys(B).forEach(function (c) { var d = B[c], red = d.red || {}, o = INFO[c];
-      if (red.sat && red.sat.v != null) sat.push({ o: o, v: red.sat.v, meta: red.sat.meta, ref: red.sat.ref }); else semSat.push(c);
-      var b = red.bp; if (!b) return;
-      var at = function (x) { return x && b.meta && x.aprov >= b.meta.aprov && x.recon >= b.meta.recon; };
-      if (b.per === "S") {
-        if (b.s1) { bp.aprov += b.s1.aprov || 0; bp.recon += b.s1.recon || 0; }
-        if (b.s2) { bp.aprov += b.s2.aprov || 0; bp.recon += b.s2.recon || 0; }
-        if (mes >= 7) { bp.s1[1]++; if (at(b.s1)) bp.s1[0]++; else bp.nao.push(c); bp.s2[1]++; if (at(b.s2)) bp.s2[0]++; }
-        else { bp.s1[1]++; if (at(b.s1)) bp.s1[0]++; }
-      } else if (b.per === "E") { bp.ev[1]++; if (b.ev) { bp.aprov += b.ev.aprov || 0; bp.recon += b.ev.recon || 0; } if (at(b.ev)) bp.ev[0]++; }
-    });
-    sat.sort(function (a, b) { return a.v - b.v; });
-    R.sat = { lista: sat, sem: semSat }; R.bp = bp;
-    // 4. Receita Ideal: elegivel pelo cadastro RI_OS (mesma regra da pagina de elegiveis), preencheu = ha medicao no mes
+      if (!(red.sat && red.sat.v != null)) { semSat.push(c); return; }
+      var hs = (d.S && d.S.sat) || [], i = -1; hs.forEach(function (h, k) { if (h[0] === red.sat.ref) i = k; }); var pr = i > 0 ? hs[i - 1] : null;
+      var t = null; if (pr) { var df = red.sat.v - pr[1]; t = { t: df >= 0.01 ? "MELHORANDO" : df <= -0.01 ? "PIORANDO" : "ESTAVEL", dentro: red.sat.meta == null ? null : red.sat.v >= red.sat.meta };
+        if (t.dentro && pr[1] >= (pr[2] || 0) && t.t !== "PIORANDO") t.t = "MANTENDO"; }
+      sat.push({ o: o, d: d, v: red.sat.v, meta: red.sat.meta, ref: red.sat.ref, pr: pr, t: t }); });
+    R.sat = { lista: sat.sort(function (a, b) { return a.v - b.v; }), sem: semSat };
+    var bp = []; Object.keys(B).forEach(function (c) { var d = B[c], b = (d.red || {}).bp; if (b) bp.push({ o: INFO[c], d: d, b: b }); });
+    R.bp = bp;
+    // 4. Receita Ideal: elegivel pelo cadastro RI_OS (mesma regra da pagina de elegiveis), mes a mes; preencheu = medicao no mes
     var ult = {}; ((window.METAS_DB && window.METAS_DB.parametros) || []).forEach(function (p) { if (String(p.tipo || "") !== "RI_OS") return;
       var cc = String(p.valor || "").split("|"), os = String(cc[0] || "").toUpperCase().trim(), id = parseInt(p.id, 10) || 0; if (!os) return;
       if (!ult[os] || id > ult[os].id) ult[os] = { id: id, ini: cc[1] || "", fim: cc[2] || "", nao: cc[3] === "NAO" }; });
-    var ini = ano + "-" + ("0" + mes).slice(-2) + "-01", fimM = ano + "-" + ("0" + mes).slice(-2) + "-" + ("0" + new Date(ano, mes, 0).getDate()).slice(-2);
-    var ri = { eleg: [], prev: [], nao: [], semBook: [], temCad: Object.keys(ult).length > 0 };
-    lista.forEach(function (o) { var u = null; codigosDe(o).some(function (c) { u = ult[c]; return !!u; }); if (!u || u.nao || !u.ini || u.ini > fimM || (u.fim && u.fim < ini)) return;
-      ri.eleg.push(o.codigo); var d = B[o.codigo]; if (!d) { ri.semBook.push(o.codigo); return; }
-      var S = d.S || {}, k = (S.meses || []).indexOf(mes), v = S.ri && k >= 0 ? S.ri.ideal[k] : null;
-      if (v > 0) ri.prev.push(o.codigo); else ri.nao.push(o.codigo); });
+    var dd = function (m, fimMes) { return ano + "-" + ("0" + m).slice(-2) + "-" + (fimMes ? ("0" + new Date(ano, m, 0).getDate()).slice(-2) : "01"); };
+    var ri = { temCad: Object.keys(ult).length > 0, os: [], mes: [] };
+    for (var m = 1; m <= mes; m++) ri.mes.push({ m: m, e: 0, p: 0 });
+    lista.forEach(function (o) { var u = null; codigosDe(o).some(function (c) { u = ult[c]; return !!u; }); if (!u || u.nao || !u.ini) return;
+      var d = B[o.codigo], S = d && d.S || {}, x = { o: o, marc: [], e: 0, p: 0, semBook: !d, ini: u.ini };
+      for (var m2 = 1; m2 <= mes; m2++) {
+        var el2 = !(u.ini > dd(m2, true)) && !(u.fim && u.fim < dd(m2));
+        if (!el2) { x.marc.push(""); continue; }
+        var k = (S.meses || []).indexOf(m2), v = S.ri && k >= 0 ? S.ri.ideal[k] : null, ok = v > 0;
+        x.marc.push(!d ? "?" : ok ? "S" : "N"); x.e++; ri.mes[m2 - 1].e++; if (d && ok) { x.p++; ri.mes[m2 - 1].p++; }
+      }
+      if (x.e) ri.os.push(x); });
+    ri.os.sort(function (a, b) { return String(a.o.sup || "").localeCompare(String(b.o.sup || "")) || porCodigoOS(a.o.codigo, b.o.codigo); });
     R.ri = ri;
     // 5. SSMA (SAF e CAF dos books, por negocio)
     var neg = {}, ssOS = [];
     Object.keys(B).forEach(function (c) { var d = B[c], red = d.red || {}, o = INFO[c], n = o.neg || d.neg || "(sem negócio)";
       var sm = function (a) { var t = 0; (a || []).forEach(function (v) { t += v || 0; }); return t; };
-      var x = { o: o, safM: (red.saf || [])[ix] || 0, cafM: (red.caf || [])[ix] || 0, safA: sm(red.saf), cafA: sm(red.caf) };
-      var g = neg[n] = neg[n] || { n: n, safM: 0, cafM: 0, safA: 0, cafA: 0, os: 0 }; g.os++; g.safM += x.safM; g.cafM += x.cafM; g.safA += x.safA; g.cafA += x.cafA;
-      if (x.safA || x.cafA) ssOS.push(x); });
-    ssOS.sort(function (a, b) { return (b.safA + b.cafA) - (a.safA + a.cafA) || b.safA - a.safA; });
+      var x = { o: o, d: d, saf: red.saf || [], caf: red.caf || [], safM: (red.saf || [])[ix] || 0, cafM: (red.caf || [])[ix] || 0, safA: sm(red.saf), cafA: sm(red.caf) };
+      var g = neg[n] = neg[n] || { n: n, safM: 0, cafM: 0, safA: 0, cafA: 0, os: 0, com: 0 }; g.os++; g.safM += x.safM; g.cafM += x.cafM; g.safA += x.safA; g.cafA += x.cafA;
+      if (x.safA || x.cafA) { g.com++; ssOS.push(x); } });
+    ssOS.sort(function (a, b) { return (b.safA + b.cafA) - (a.safA + a.cafA) || b.cafA - a.cafA; });
     R.ssma = { neg: Object.keys(neg).sort().map(function (k) { return neg[k]; }), os: ssOS };
-    // 6. acoes mais comuns (comentarios do gestor no mes, indicadores 1 a 21)
-    var temas = GES_TEMAS.map(function (t) { return { t: t[0], re: t[1], os: {}, reg: {}, ex: [] }; }), nCom = 0, semTema = 0, osCom = {};
-    (D.ata || []).forEach(function (r) {
-      var tid = parseInt(r.topico, 10); if (!(tid >= 1 && tid <= 21)) return;
-      var txt = String(r.gestor || "").trim(); if (!txt || /^(SEM JUSTIFICATIVAS|SEM PARECER REGISTRADO|-)$/i.test(txt)) return;
-      var raw = A.extractPrimaryOSCode ? A.extractPrimaryOSCode(String(r.os || "").toUpperCase()) : String(r.os || "").toUpperCase(), c = dono(raw); if (!c) return;
-      nCom++; osCom[c] = 1; var N = gesNorm(txt), achou = false, o = INFO[c];
-      temas.forEach(function (t) { if (!t.re.test(N)) return; achou = true; t.os[c] = 1; t.nc = (t.nc || 0) + 1; var rg = reg(o); t.reg[rg] = t.reg[rg] || {}; t.reg[rg][c] = 1;
-        if (t.ex.length < 2 && !t.ex.some(function (e) { return e.c === c; })) t.ex.push({ c: c, ind: NOME_IND[tid] || ("#" + tid), txt: gesTrecho(txt, t.re, 200) }); });
-      if (!achou) semTema++;
-    });
-    R.acoes = { n: nCom, nOS: Object.keys(osCom).length, semTema: semTema, temas: temas.filter(function (t) { return Object.keys(t.os).length; }).map(function (t) {
-      var rg = Object.keys(t.reg).map(function (k) { return { r: k, n: Object.keys(t.reg[k]).length }; }).sort(function (a, b) { return b.n - a.n || (a.r < b.r ? -1 : 1); });
-      return { t: t.t, n: Object.keys(t.os).length, nc: t.nc || 0, reg: rg, ex: t.ex }; }).sort(function (a, b) { return b.n - a.n || b.nc - a.nc; }) };
-    // onde estao os indicadores nao atendidos no mes (situacao do indicador no book da OS = marcacao da Aba 1)
-    var nInd = {};
-    Object.keys(B).forEach(function (c) { var d = B[c], o = INFO[c]; (d.inds || []).forEach(function (x) { if (!(x.id >= 1 && x.id <= 21) || x.id === 15 || x.id === 16 || String(x.strip || "").charAt(ix) !== "N") return;
-      var g = nInd[x.id] = nInd[x.id] || { id: x.id, nome: x.nome || NOME_IND[x.id], os: [], reg: {} }; g.os.push(c); var rg = reg(o); g.reg[rg] = (g.reg[rg] || 0) + 1; }); });
-    R.naoAt = Object.keys(nInd).map(function (k) { var g = nInd[k]; return { id: g.id, nome: g.nome, n: g.os.length, reg: Object.keys(g.reg).map(function (r) { return { r: r, n: g.reg[r] }; }).sort(function (a, b) { return b.n - a.n || (a.r < b.r ? -1 : 1); }) }; })
-      .sort(function (a, b) { return b.n - a.n || a.id - b.id; });
     return R;
   }
-  var NOME_IND = { 1: "#1 Faturamento", 2: "#2 Resultado", 3: "#3 Margem", 4: "#4 Assertividade", 5: "#5", 6: "#6 Perda", 7: "#7 Receita Ideal", 8: "#8", 9: "#9 Efetivo", 10: "#10 HHT", 11: "#11 Absenteísmo",
-    12: "#12 Turnover", 13: "#13 Excesso de HE", 14: "#14 Acúmulo de férias", 15: "#15 SAF", 16: "#16 CAF", 17: "#17 Satisfação", 18: "#18", 19: "#19 PBI/PBD", 20: "#20 Boas Práticas", 21: "#21" };
-  function gesHTML(R, titulo, nivelRot) {
-    // descricao como vem da origem; quando ela ja comeca pelo codigo, o codigo nao se repete
+  var NOME_IND = { 11: "#11 Absenteísmo", 12: "#12 Turnover", 15: "#15 SAF", 16: "#16 CAF", 17: "#17 Satisfação do Cliente", 20: "#20 Boas Práticas" };
+  // capitulos da gestao, numerados a partir de n0 (continuam a numeracao do relatorio)
+  function gesSecoes(R, n0, titulo) {
+    var h = [], nc = n0, per = MESF[R.mes] + " de " + R.ano;
     var rotCD = function (cod, desc) { cod = String(cod || ""); desc = String(desc || "");
       if (desc && desc.toUpperCase().indexOf(cod.toUpperCase()) === 0) return "<b>" + esc(desc.slice(0, cod.length)) + "</b>" + esc(desc.slice(cod.length));
       return "<b>" + esc(cod) + "</b>" + (desc ? " - " + esc(desc) : ""); };
-    var h = [], rotOS = function (o) { return rotCD(o.codigo, o.desc); }, pc = function (v, d) { return v == null || isNaN(v) ? "–" : fmt(v, d == null ? 2 : d) + "%"; };
-    var per = MESF[R.mes] + " de " + R.ano;
-    try { (window.TOPIC_INDICATOR_MAP || []).forEach(function (t) { if (t && t.id >= 1 && t.id <= 21) NOME_IND[t.id] = "#" + t.id + " " + t.name; }); } catch (eN) {}
-    h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Resumo de gestão · ' + esc(nivelRot) + '</span><span class="rl-per">' + per + '</span></div><h1>' + esc(titulo) + '</h1><div class="rl-ficha"><span>' + R.n + " OSs elegíveis no mês</span><span>sem IA: números do sistema e comentários dos gestores</span></div></header>");
-    function cap(n, tit, corpo) { return '<section class="rl-cap"><h2><span>' + n + "</span>" + tit + "</h2>" + corpo + "</section>"; }
-    function tab(cab, linhas, vazio) { return linhas.length ? '<div class="rl-tab"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table></div>" : '<p class="rl-nota">' + vazio + "</p>"; }
-    function duas(a, b) { return '<div class="rl-duas">' + a + b + "</div>"; }
+    var rotOS = function (o) { return rotCD(o.codigo, o.desc); }, pc = function (v, d) { return v == null || isNaN(v) ? "–" : fmt(v, d == null ? 2 : d) + "%"; };
+    function cap(tit, corpo) { nc++; return '<section class="rl-cap"><h2><span>' + nc + "</span>" + tit + "</h2>" + corpo + "</section>"; }
+    function tab(cab, linhas, vazio, cls) { return linhas.length ? '<div class="rl-tab' + (cls ? " " + cls : "") + '"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table></div>" : '<p class="rl-nota">' + vazio + "</p>"; }
     function fig(t, s, c) { return '<figure class="rl-fig"><figcaption><b>' + t + "</b>" + (s ? "<span>" + s + "</span>" : "") + "</figcaption>" + c + "</figure>"; }
-    function cel(l, v, s2, cls) { return '<div class="rl-num ' + (cls || "") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s2 + "</span></div>"; }
-    var nums = function (tit, cs) { return '<section class="rl-nums" style="grid-template-columns:1fr"><div class="rl-nums-g" style="grid-template-columns:repeat(' + cs.length + ',1fr)"><h3>' + tit + "</h3>" + cs.join("") + "</div></section>"; };
-    // visao geral em cartoes
-    var am = R.adesao && R.adesao.mes, riT = R.ri.eleg.length - R.ri.semBook.length;
-    var ssT = R.ssma.neg.reduce(function (s, g) { return [s[0] + g.safA, s[1] + g.cafA]; }, [0, 0]);
-    h.push(nums("Visão geral · " + per, [
-      cel("Acompanhamento", am ? am.part + " de " + am.eleg : "–", am ? "OSs preencheram em " + MES[R.mes] + (am.eleg ? " (" + pc(am.part / am.eleg * 100, 0) + ")" : "") : "sem a elegibilidade do mês", am ? (am.part === am.eleg ? "gok" : "gbad") : ""),
-      cel("Receita Ideal", R.ri.temCad ? R.ri.prev.length + " de " + riT : "–", R.ri.temCad ? "OSs com medição em " + MES[R.mes] : "sem o cadastro RI_OS", R.ri.temCad && riT ? (R.ri.prev.length === riT ? "gok" : "gbad") : ""),
-      cel("Absenteísmo do ano", pc(R.abs.media), "média ponderada pelo efetivo", ""),
-      cel("Demissões no turnover", fmt(R.turn.dem, 0), "jan a " + MES[R.mes], ""),
-      cel("SAF · CAF no ano", fmt(ssT[0], 0) + " · " + fmt(ssT[1], 0), "ocorrências jan a " + MES[R.mes], ssT[0] + ssT[1] ? "gbad" : "gok")
-    ]));
-    // 1 acompanhamento
-    var nao = am ? am.nao : [], c1 = "";
-    c1 += '<p class="rl-nota">Mesma apuração da Aba 5: participa a OS elegível no mês (dElegivelMes) com pelo menos um indicador justificado pelo gestor. Adesão de jan a ' + MES[R.mes] + ": <b>" + (R.adesao && R.adesao.acum != null ? pc(R.adesao.acum * 100, 0) : "–") + "</b>" + (R.adesao ? " (" + R.adesao.part + " de " + R.adesao.eleg + " OS×mês)" : "") + ".</p>";
-    c1 += fig("Não preencheram em " + MES[R.mes] + (nao.length ? " · " + nao.length : ""), "", nao.length ? '<p class="rl-nota">' + nao.map(function (x) { return rotCD(x.chave, x.desc); }).join("<br>") + "</p>" : '<p class="rl-nota">Todas as OSs elegíveis preencheram.</p>');
+    function nota(t) { return '<p class="rl-nota">' + t + "</p>"; }
+    function coms(c, ids, ents) {
+      var lst = ents || ids.map(function (id) { var x = R.com(c, id); return x ? Object.assign({ rot: x.m !== R.mes ? "último comentário" : "" }, x) : null; });
+      var out = lst.filter(Boolean).map(function (x) { if (x.vazio) return '<div class="ges-com vazio">Sem comentário do gestor sobre ' + esc(NOME_IND[x.id] || "#" + x.id) + " em " + MES[x.m] + " (mês da ocorrência).</div>"; return '<div class="ges-com"><b>Comentário do gestor · ' + esc(NOME_IND[x.id] || "#" + x.id) + " · " + MES[x.m] + (x.rot ? " (" + x.rot + ")" : "") + "</b><p>" + esc(x.txt) + "</p></div>"; });
+      return out.length ? out.join("") : '<div class="ges-com vazio">Sem comentário do gestor sobre ' + ids.map(function (id) { return esc(NOME_IND[id] || "#" + id); }).join(" e ") + " em " + R.ano + ".</div>";
+    }
+    function cartao(o, nums, chips, ids, rec, ents) {
+      return '<div class="ges-os"><div class="ges-os-h"><span class="ges-os-n">' + rotOS(o) + "<small>" + [o.sup ? "Superintendente " + esc(o.sup) : "", o.ger ? "Gerente " + esc(o.ger) : ""].filter(Boolean).join(" · ") + '</small></span><span class="ges-os-v">' + nums + '</span><span class="ges-os-c">' + chips + "</span></div>" +
+        coms(o.codigo, ids, ents) + (rec ? '<div class="ges-rec"><b>Avaliação do plano no book da OS:</b> ' + esc(rec) + "</div>" : "") + "</div>";
+    }
+    function tendTxt(t, f) { return t ? "início do ano (" + t.iniRot + ") " + f(t.ini) + " → agora (" + t.fimRot + ") " + f(t.fim) : ""; }
+    h.push('<div class="rl-parte"><span class="t">' + esc(titulo || "Gestão das OSs") + " · " + per + "</span><h1>Gestão das OSs</h1><p>" + R.n + " OSs elegíveis no mês · comentários dos gestores, tendência no ano e efeito das ações · sem IA</p></div>");
+    // acompanhamento: adesao por Superintendente
+    var AD = R.adesao, c1 = "";
+    if (!AD.tem) c1 = nota("Não consegui ler a elegibilidade do mês (dElegivelMes).");
+    else {
+      var tot = AD.sup.reduce(function (s, g) { return [s[0] + g.n, s[1] + g.ok, s[2] + g.par, s[3] + g.sem]; }, [0, 0, 0, 0]);
+      var ls = AD.sup.map(function (g) { return "<tr><td><b>" + esc(g.s) + "</b></td><td>" + g.n + "</td><td>" + g.ok + "</td><td>" + g.par + "</td><td>" + g.sem + "</td><td>" + pc(g.n ? (g.ok + g.par) / g.n * 100 : null, 0) + "</td></tr>"; });
+      ls.push('<tr style="border-top:2px solid #14204A"><td><b>Total</b></td><td><b>' + tot[0] + "</b></td><td><b>" + tot[1] + "</b></td><td><b>" + tot[2] + "</b></td><td><b>" + tot[3] + "</b></td><td><b>" + pc(tot[0] ? (tot[1] + tot[2]) / tot[0] * 100 : null, 0) + "</b></td></tr>");
+      c1 += nota("OSs elegíveis em " + MES[R.mes] + " pela dElegivelMes. Regra da Aba 5: <b>100%</b> = os 21 indicadores justificados pelo gestor; <b>parcial</b> = de 1 a 20; <b>sem acompanhamento</b> = nenhum. Adesão = 100% + parcial.");
+      c1 += tab(["Superintendente", "Elegíveis", "100%", "Parcial", "Sem acompanhamento", "Adesão"], ls, "");
+      var ORD = { SEM: 0, PARCIAL: 1, OK: 2 }, ROT = { SEM: ["ruim", "Sem acompanhamento"], PARCIAL: ["ate", "Parcial"], OK: ["bom", "100%"] };
+      AD.sup.forEach(function (g) {
+        var lo = g.os.slice().sort(function (a, b) { return ORD[a.st] - ORD[b.st] || a.t - b.t || porCodigoOS(a.k, b.k); }).map(function (x) {
+          return "<tr><td>" + rotCD(x.k, x.desc) + '</td><td class="rl-cx">' + esc(x.o.ger || "") + '</td><td><span class="ges-chip ' + ROT[x.st][0] + '">' + ROT[x.st][1] + "</span></td><td>" + x.t + " de 21</td><td>" + x.mP + " de " + x.mE + "</td></tr>"; });
+        c1 += fig(esc(g.s), g.n + " elegíveis · " + g.ok + " com 100% · " + g.par + " parciais · " + g.sem + " sem acompanhamento",
+          tab(["OS", "Gerente", "Situação em " + MES[R.mes], "Indicadores justificados", "Meses com acompanhamento no ano"], lo, ""));
+      });
+    }
+    h.push(cap("Acompanhamento de performance: adesão por Superintendente", c1));
     var nt = R.notas, top = nt.slice(0, 5), pio = nt.slice(-5).reverse().filter(function (x) { return top.indexOf(x) < 0; });
     var ln = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + fmt(x.acum, 1) + "</td><td>" + (x.mes != null ? fmt(x.mes, 1) : "–") + "</td></tr>"; };
-    c1 += duas(fig("Melhores notas", "nota acumulada dos meses validados · nota de " + MES[R.mes] + " (– = mês ainda não validado)", tab(["OS", "Acumulada", MES[R.mes]], top.map(ln), "Sem notas gravadas.")),
-      fig("Piores notas", "nota acumulada dos meses validados · nota de " + MES[R.mes] + " (– = mês ainda não validado)", tab(["OS", "Acumulada", MES[R.mes]], pio.map(ln), "Sem notas gravadas.")));
-    h.push(cap(1, "Acompanhamento de performance", c1));
-    // 2 pessoas
-    var la = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + pc(x.v) + "</td><td>" + pc(x.meta) + "</td><td>" + pc(x.mesV) + "</td></tr>"; };
-    var cabA = ["OS", "Ano", "Referência", MES[R.mes]];
-    var piorA = R.abs.lista.slice(0, 5), melA = R.abs.lista.slice().reverse().slice(0, 5).filter(function (x) { return piorA.indexOf(x) < 0; });
-    var c2 = duas(fig("Absenteísmo · 5 piores", "ano ponderado pelo efetivo", tab(cabA, piorA.map(la), "Sem dado de absenteísmo nos books do mês.")),
-      fig("Absenteísmo · 5 melhores", "ano ponderado pelo efetivo", tab(cabA, melA.map(la), "Sem dado de absenteísmo nos books do mês.")));
-    if (R.abs.desm.length) c2 += '<p class="rl-nota">Fora do ranking (desmobilização ou encerramento, absenteísmo não é cobrado): ' + R.abs.desm.map(esc).join(", ") + ".</p>";
-    var lt = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + pc(x.v) + "</td><td>" + fmt(x.dem, 0) + "</td></tr>"; };
-    c2 += fig("Turnover · 5 maiores", "turnover acumulado do ano · demissões que contam no turnover (jan a " + MES[R.mes] + ")", tab(["OS", "Turnover do ano", "Demissões"], R.turn.lista.slice(0, 5).map(lt), "Sem dado de turnover nos books do mês."));
-    h.push(cap(2, "Pessoas: absenteísmo e turnover", c2));
-    // 3 cliente e boas praticas
-    var abaixo = R.sat.lista.filter(function (x) { return x.meta != null && x.v < x.meta; }), media = R.sat.lista.length ? R.sat.lista.reduce(function (s, x) { return s + x.v; }, 0) / R.sat.lista.length : null;
-    var ls = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + esc(x.ref) + "</td><td>" + pc(x.v * 100, 1) + "</td><td>" + (x.meta != null ? pc(x.meta * 100, 1) : "–") + "</td></tr>"; };
-    var c3 = '<p class="rl-nota">Satisfação: última pesquisa do ano de cada OS. ' + R.sat.lista.length + " OSs com pesquisa (média " + (media != null ? pc(media * 100, 1) : "–") + "), " + abaixo.length + " abaixo da meta, " + R.sat.sem.length + " sem pesquisa em " + R.ano + ".</p>";
-    c3 += fig("Satisfação abaixo da meta", "", tab(["OS", "Pesquisa", "Nota", "Meta"], abaixo.map(ls), "Nenhuma OS abaixo da meta."));
-    var bp = R.bp;
-    c3 += fig("Boas práticas", "aprovadas e reconhecidas no ano · meta por semestre (LD) ou por evento (CD), regra do #20", '<p class="rl-nota">' +
-      fmt(bp.aprov, 0) + " aprovadas e " + fmt(bp.recon, 0) + " reconhecidas. " +
-      (R.mes >= 7 ? "1º semestre: " + bp.s1[0] + " de " + bp.s1[1] + " OSs atingiram a meta; 2º semestre (em curso): " + bp.s2[0] + " de " + bp.s2[1] + " já atingiram." : "1º semestre (em curso): " + bp.s1[0] + " de " + bp.s1[1] + " OSs já atingiram a meta.") +
-      (bp.ev[1] ? " Por evento: " + bp.ev[0] + " de " + bp.ev[1] + " atingiram." : "") + (bp.nao.length ? "<br>Não atingiram o 1º semestre: " + bp.nao.map(esc).join(", ") + "." : "") + "</p>");
-    h.push(cap(3, "Cliente e boas práticas", c3));
-    // 4 receita ideal
-    var c4 = !R.ri.temCad ? '<p class="rl-nota">O cadastro de elegíveis do Receita Ideal (RI_OS) não foi lido.</p>' :
-      '<p class="rl-nota">Elegíveis pelo cadastro do Receita Ideal (mesma regra da página de elegíveis): <b>' + R.ri.eleg.length + "</b>. Com medição em " + MES[R.mes] + ": <b>" + R.ri.prev.length + "</b>. Sem medição: <b>" + R.ri.nao.length + "</b>." +
-      (R.ri.semBook.length ? " Sem book do mês para conferir: " + R.ri.semBook.map(esc).join(", ") + "." : "") + "</p>" +
-      (R.ri.nao.length ? fig("Elegíveis sem medição em " + MES[R.mes], "", '<p class="rl-nota">' + R.ri.nao.map(function (c) { return rotOS(R.info[c] || { codigo: c }); }).join("<br>") + "</p>") : "");
-    h.push(cap(4, "Adesão ao Receita Ideal", c4));
-    // 5 ssma
-    var lg = function (g) { return "<tr><td><b>" + esc(g.n) + "</b></td><td>" + g.os + "</td><td>" + fmt(g.safM, 0) + "</td><td>" + fmt(g.cafM, 0) + "</td><td>" + fmt(g.safA, 0) + "</td><td>" + fmt(g.cafA, 0) + "</td></tr>"; };
-    var lo = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + fmt(x.safA, 0) + "</td><td>" + fmt(x.cafA, 0) + "</td><td>" + fmt(x.safM, 0) + "</td><td>" + fmt(x.cafM, 0) + "</td></tr>"; };
-    var c5 = fig("SAF e CAF por negócio", "SAF = acidente sem afastamento · CAF = com afastamento", tab(["Negócio", "OSs", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAF ano", "CAF ano"], R.ssma.neg.map(lg), "Sem dado de SSMA nos books do mês.")) +
-      fig("OSs com mais ocorrências no ano", "", tab(["OS", "SAF ano", "CAF ano", "SAF " + MES[R.mes], "CAF " + MES[R.mes]], R.ssma.os.slice(0, 8).map(lo), "Nenhuma ocorrência de SAF ou CAF no ano."));
-    h.push(cap(5, "SSMA", c5));
-    // 6 acoes
-    var A6 = R.acoes, c6 = '<p class="rl-nota">' + A6.n + " justificativas de " + A6.nOS + " OSs em " + MES[R.mes] + ", agrupadas automaticamente pelas expressões de ação do próprio comentário do gestor (um comentário pode entrar em mais de um tema; " + A6.semTema + " só explicam o número, sem ação identificada).</p>";
-    var lac = function (t) { return "<tr><td><b>" + esc(t.t) + "</b></td><td>" + t.n + "</td><td>" + t.nc + '</td><td class="rl-cx">' + t.reg.slice(0, 3).map(function (r) { return esc(r.r) + " (" + r.n + ")"; }).join("<br>") + '</td><td class="rl-cx">' + t.ex.map(function (e) { return "<b>" + esc(e.c) + "</b> · " + esc(e.ind) + ": “" + esc(e.txt) + "”"; }).join("<br>") + "</td></tr>"; };
-    c6 += tab(["Ação", "OSs", "Comentários", R.regRot + " com mais OSs", "Exemplos (trecho do comentário)"], A6.temas.slice(0, 10).map(lac), "Nenhum comentário de gestor em " + MES[R.mes] + ".");
-    var lni = function (g) { return "<tr><td><b>" + esc(NOME_IND[g.id] || g.nome) + "</b></td><td>" + g.n + '</td><td class="rl-cx">' + g.reg.slice(0, 3).map(function (r) { return esc(r.r) + " (" + r.n + ")"; }).join("<br>") + "</td></tr>"; };
-    c6 += fig("Onde estão os indicadores não atendidos em " + MES[R.mes], "situação de cada indicador no book da OS (marcação da Aba 1); SAF e CAF ficam no capítulo SSMA, pelos números do sistema", tab(["Indicador", "OSs", R.regRot + " com mais OSs"], (R.naoAt || []).slice(0, 10).map(lni), "Nenhum indicador não atendido no mês."));
-    h.push(cap(6, "Ações mais comuns dos gestores", c6));
-    var notas = ["Fontes: books gravados das OSs de " + MESF[R.mes] + " (absenteísmo, turnover, satisfação, boas práticas, Receita Ideal, SAF e CAF), notas e comentários da ATA (mesma leitura da Aba 5), elegibilidade do mês (dElegivelMes) e cadastro RI_OS."];
-    if (R.semBook.length) notas.push("Sem book de " + MES[R.mes] + " (fora dos números dos books): " + R.semBook.join(", ") + ".");
-    notas.push("SAA, quase acidente e demais ocorrências de SSMA ainda não chegam ao app; estão no modelo (tabela SSMA APP - REATIVOS).");
+    var subN = "nota acumulada dos meses validados · nota de " + MES[R.mes] + " (– = mês ainda não validado)";
+    h.push(cap("Acompanhamento de performance: melhores e piores notas", '<div class="rl-duas">' + fig("Melhores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], top.map(ln), "Sem notas gravadas.")) +
+      fig("Piores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], pio.map(ln), "Sem notas gravadas.")) + "</div>"));
+    // absenteismo
+    var ativo = function (x) { return x.ef >= 10; };
+    var cartTaxa = function (x, id) { var v = gesVeredito(x.d, id, x.t);
+      return cartao(x.o, "Ano <b>" + pc(x.v) + "</b> · meta " + pc(x.meta) + " · " + MES[R.mes] + " " + pc(x.mesV) + (x.t ? "<br>" + tendTxt(x.t, function (q) { return pc(q); }) : ""), gesChipTend(x.t) + v.chip, [id], v.rec); };
+    var AB = R.abs, piorA = AB.lista.slice(0, 5), melA = AB.lista.filter(ativo).slice().reverse().filter(function (x) { return piorA.indexOf(x) < 0; }).slice(0, 5);
+    var empA = AB.emp ? "Empresa: " + tendTxt(AB.emp, function (q) { return pc(q); }) + " (meta " + pc(AB.emp.meta) + ") " + gesChipTend(AB.emp) : "";
+    h.push(cap("Absenteísmo", nota("Absenteísmo do ano de cada OS ponderado pelo efetivo do mês (empresa: " + pc(AB.empAno) + "). " + empA) +
+      fig("5 piores no ano", "comentário do gestor sobre o #11 (motivo e ação), tendência contra o início do ano e efeito das ações", piorA.map(function (x) { return cartTaxa(x, 11); }).join("") || nota("Sem dado.")) +
+      fig("5 melhores no ano", "OSs com 10 pessoas ou mais no mês; o que fazem para manter o indicador", melA.map(function (x) { return cartTaxa(x, 11); }).join("") || nota("Sem dado.")) +
+      (AB.desm.length ? nota("Fora do ranking (desmobilização ou encerramento, absenteísmo não é cobrado): " + AB.desm.map(esc).join(", ") + ".") : "")));
+    // turnover
+    var TU = R.turn, maiT = TU.lista.slice(0, 5), menT = TU.lista.filter(ativo).slice().reverse().filter(function (x) { return maiT.indexOf(x) < 0; }).slice(0, 5);
+    var cartT = function (x) { var v = gesVeredito(x.d, 12, x.t);
+      return cartao(x.o, "Ano <b>" + pc(x.v) + "</b> · " + x.dem + (x.dem === 1 ? " demissão" : " demissões") + " no turnover · " + MES[R.mes] + " " + pc(x.mesV) + " (meta " + pc(x.meta) + ")" + (x.t ? "<br>" + tendTxt(x.t, function (q) { return pc(q); }) : ""), gesChipTend(x.t) + v.chip, [12], v.rec); };
+    var empT = TU.emp ? "Empresa (taxa do mês ponderada pelos ativos): " + tendTxt(TU.emp, function (q) { return pc(q); }) + " (meta " + pc(TU.emp.meta) + ") " + gesChipTend(TU.emp) : "";
+    h.push(cap("Turnover", nota(fmt(TU.dem, 0) + " demissões que contam no turnover de jan a " + MES[R.mes] + ". " + empT) +
+      fig("5 maiores no ano", "comentário do gestor sobre o #12, tendência e efeito das ações", maiT.map(cartT).join("") || nota("Sem dado.")) +
+      fig("5 menores no ano", "OSs com 10 pessoas ou mais no mês; o que fazem para manter o indicador", menT.map(cartT).join("") || nota("Sem dado."))));
+    // satisfacao
+    var SA = R.sat, abaixo = SA.lista.filter(function (x) { return x.meta != null && x.v < x.meta; }), acima = SA.lista.filter(function (x) { return abaixo.indexOf(x) < 0; }).slice().reverse().slice(0, 5);
+    var cartS = function (x) { var v = gesVeredito(x.d, 17, x.t ? { t: x.t.t, dentro: x.t.dentro } : (x.meta != null ? { t: "ESTAVEL", dentro: x.v >= x.meta } : null));
+      return cartao(x.o, "Pesquisa " + esc(x.ref) + " <b>" + pc(x.v * 100, 1) + "</b> · meta " + (x.meta != null ? pc(x.meta * 100, 1) : "–") + (x.pr ? "<br>pesquisa anterior " + esc(x.pr[0]) + " " + pc(x.pr[1] * 100, 1) : "<br>sem pesquisa anterior para comparar"),
+        (x.t ? gesChipTend(x.t).replace("No ano:", "Contra a pesquisa anterior:") : "") + v.chip, [17], v.rec); };
+    h.push(cap("Satisfação do cliente", nota(SA.lista.length + " OSs com pesquisa em " + R.ano + " (última pesquisa do ano de cada OS), " + abaixo.length + " abaixo da meta, " + SA.sem.length + " sem pesquisa no ano.") +
+      fig("Abaixo da meta", "comentário do gestor sobre o #17 e comparação com a pesquisa anterior", abaixo.map(cartS).join("") || nota("Nenhuma OS abaixo da meta.")) +
+      fig("Melhores pesquisas", "o que fazem para manter", acima.map(cartS).join("") || nota("Sem dado."))));
+    // boas praticas
+    var at = function (b, x) { return !!(x && b.meta && x.aprov >= b.meta.aprov && x.recon >= b.meta.recon); }, tx = function (x) { return x ? x.aprov + " aprov. · " + x.recon + " reconh." : "–"; };
+    var bS = R.bp.filter(function (x) { return x.b.per === "S"; }), bE = R.bp.filter(function (x) { return x.b.per === "E"; }), f1 = R.mes >= 7;
+    var naoS1 = f1 ? bS.filter(function (x) { return !at(x.b, x.b.s1); }) : [], s1ok = bS.filter(function (x) { return at(x.b, x.b.s1); }).length, s2ok = bS.filter(function (x) { return at(x.b, x.b.s2); }).length;
+    var totB = function (x) { var b = x.b, q = b.per === "S" ? [b.s1, b.s2] : [b.ev]; return q.reduce(function (s, y) { return s + (y ? (y.aprov || 0) + (y.recon || 0) : 0); }, 0); };
+    var cartB = function (x) { var b = x.b, ch = "", vt = null;
+      if (b.per === "S") {
+        var a1 = at(b, b.s1), a2 = at(b, b.s2);
+        ch = '<span class="ges-chip ' + (f1 ? (a1 ? "bom" : "ruim") : "") + '">1º sem. ' + (f1 ? (a1 ? "atingiu" : "não atingiu") : "em curso") + "</span>" + (b.s2 ? '<span class="ges-chip ' + (a2 ? "bom" : "") + '">2º sem. ' + (a2 ? "já atingiu" : "em curso") + "</span>" : "");
+        vt = !f1 ? (a1 ? { t: "MANTENDO", dentro: true } : null) : a1 ? { t: "MANTENDO", dentro: true } : (a2 ? { t: "MELHORANDO", dentro: true } : { t: "ESTAVEL", dentro: false });
+      } else { var ae = at(b, b.ev); ch = '<span class="ges-chip ' + (ae ? "bom" : "") + '">evento ' + (ae ? "atingiu" : "em andamento") + "</span>"; vt = ae ? { t: "MANTENDO", dentro: true } : null; }
+      var v = gesVeredito(x.d, 20, vt);
+      return cartao(x.o, b.per === "S" ? "1º sem. " + tx(b.s1) + (b.s2 ? " · 2º sem. " + tx(b.s2) : "") + " · meta " + b.meta.aprov + " aprov. + " + b.meta.recon + " reconh. por semestre" : "evento " + tx(b.ev) + " · meta " + b.meta.aprov + " aprov. + " + b.meta.recon + " reconh.", ch + v.chip, [20], v.rec); };
+    var dest = R.bp.slice().sort(function (a, b) { return totB(b) - totB(a); }).filter(function (x) { return naoS1.indexOf(x) < 0; }).slice(0, 5);
+    h.push(cap("Boas práticas", nota("Regra do #20: LD por semestre, CD por evento (período pelo Tp Contrato). " + (f1 ? "1º semestre: " + s1ok + " de " + bS.length + " OSs atingiram a meta. 2º semestre (em curso): " + s2ok + " já atingiram." : "1º semestre (em curso): " + s1ok + " de " + bS.length + " já atingiram.") + (bE.length ? " Por evento: " + bE.filter(function (x) { return at(x.b, x.b.ev); }).length + " de " + bE.length + " atingiram." : "")) +
+      (f1 ? fig("Não atingiram o 1º semestre", "comentário do gestor sobre o #20 e situação do 2º semestre", naoS1.map(cartB).join("") || nota("Todas atingiram.")) : "") +
+      fig("Destaques", "mais boas práticas aprovadas e reconhecidas no ano", dest.map(cartB).join("") || nota("Sem dado."))));
+    // ssma
+    var lg = function (g) { return "<tr><td><b>" + esc(g.n) + "</b></td><td>" + g.os + "</td><td>" + g.com + "</td><td>" + fmt(g.safM, 0) + "</td><td>" + fmt(g.cafM, 0) + "</td><td>" + fmt(g.safA, 0) + "</td><td>" + fmt(g.cafA, 0) + "</td></tr>"; };
+    var cartSS = function (x) {
+      var meses = [], ultM = 0, nM = 0; for (var m = 1; m <= R.mes; m++) { var s = x.saf[m - 1] || 0, c = x.caf[m - 1] || 0; if (s || c) { nM++; ultM = m; meses.push(MES[m] + " (" + [s ? s + " SAF" : "", c ? c + " CAF" : ""].filter(Boolean).join(" + ") + ")"); } }
+      var rec = ultM > R.mes - 2, chT = rec ? '<span class="ges-chip ruim">Ocorrência recente (' + MES[ultM] + ")</span>" : '<span class="ges-chip bom">Sem ocorrência desde ' + MES[ultM + 1] + "</span>";
+      var chV = rec ? (nM > 1 ? '<span class="ges-chip ruim">Reincidente: ações precisam mudar</span>' : '<span class="ges-chip">Acompanhar o efeito da ação</span>') : '<span class="ges-chip bom">Ações mantendo sem ocorrência</span>';
+      // comentario do mes da ultima ocorrencia de cada tipo (o motivo) e, se houver, o mais recente depois dele (a acao)
+      var ents = [];
+      [[15, x.saf], [16, x.caf]].forEach(function (q) { var um = 0; for (var m2 = 1; m2 <= R.mes; m2++) if (q[1][m2 - 1] > 0) um = m2; if (!um) return;
+        var a = R.comM(x.o.codigo, q[0], um), u = R.com(x.o.codigo, q[0]);
+        if (a) ents.push(Object.assign({ rot: "mês da ocorrência" }, a)); else ents.push({ id: q[0], m: um, vazio: true });
+        if (u && u.m !== um) ents.push(Object.assign({ rot: "último comentário" }, u)); });
+      return cartao(x.o, "SAF no ano <b>" + x.safA + "</b> · CAF no ano <b>" + x.cafA + "</b><br>" + meses.join(", "), chT + chV, [15, 16], "", ents); };
+    var ss = R.ssma.neg.reduce(function (s, g) { return [s[0] + g.safA, s[1] + g.cafA]; }, [0, 0]);
+    h.push(cap("SSMA", nota("SAF = acidente sem afastamento; CAF = com afastamento. " + fmt(ss[0], 0) + " SAF e " + fmt(ss[1], 0) + " CAF de jan a " + MES[R.mes] + ". SAA, quase acidente e as demais ocorrências ainda não chegam ao app (estão na tabela SSMA APP - REATIVOS do modelo).") +
+      fig("Por negócio", "", tab(["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAF ano", "CAF ano"], R.ssma.neg.map(lg), "Sem dado.")) +
+      fig("OSs com ocorrência no ano", "comentários do gestor sobre o #15 e o #16 (motivo e ação), da que mais teve para a que menos teve", R.ssma.os.map(cartSS).join("") || nota("Nenhuma ocorrência de SAF ou CAF no ano."))));
+    // receita ideal: so numeros
+    var RI = R.ri, c7 = "";
+    if (!RI.temCad) c7 = nota("O cadastro de elegíveis do Receita Ideal (RI_OS) não foi lido.");
+    else {
+      c7 += nota("Elegível pelo cadastro do Receita Ideal (RI_OS, mesma regra da página de elegíveis), a partir do mês de início de cada OS; preencheu = há medição no mês no Receita Ideal (book da OS). Entram as OSs elegíveis no acompanhamento em " + MESF[R.mes] + ".");
+      c7 += fig("Adesão mês a mês", "", tab(["Mês", "Elegíveis", "Com medição", "Sem medição", "Adesão"], RI.mes.map(function (x) { return "<tr><td><b>" + MESF[x.m] + "</b></td><td>" + x.e + "</td><td>" + x.p + "</td><td>" + (x.e - x.p) + "</td><td>" + pc(x.e ? x.p / x.e * 100 : null, 0) + "</td></tr>"; }), ""));
+      var cabR = ["OS", "Superintendente"]; for (var m3 = 1; m3 <= R.mes; m3++) cabR.push(MES[m3]); cabR.push("Adesão");
+      var MK = { S: ["ok", "✓"], N: ["no", "✗"], "?": ["ne", "?"], "": ["ne", ""] };
+      c7 += fig("Por OS", "✓ com medição · ✗ sem medição · em branco = ainda não elegível no mês · ? = sem book do mês", tab(cabR, RI.os.map(function (x) {
+        return "<tr><td>" + rotOS(x.o) + '</td><td class="rl-cx">' + esc(x.o.sup || "") + "</td>" + x.marc.map(function (c) { return '<td class="s ' + MK[c][0] + '">' + MK[c][1] + "</td>"; }).join("") + "<td>" + x.p + " de " + x.e + "</td></tr>"; }), "Nenhuma OS elegível no Receita Ideal.", "ges-gr"));
+    }
+    h.push(cap("Adesão ao Receita Ideal", c7));
+    var notas = ["Gestão das OSs: books gravados das OSs de " + MESF[R.mes] + " (séries mensais dos indicadores, SAF/CAF, satisfação, boas práticas, Receita Ideal e a avaliação dos planos), comentários e notas da ATA (mesma leitura da Aba 5), elegibilidade do mês (dElegivelMes) e cadastro RI_OS. Comentários exatamente como o gestor escreveu."];
+    notas.push("\"No ano\" = média dos primeiros meses do ano com dado contra a média dos últimos meses (até 3 de cada lado); variação de 5% ou mais muda a tendência. \"Ação (desde mês)\" = classificação do plano no book da OS, medida do mês em que a ação começou até o último mês (FUNCIONANDO, PARCIAL, SEM EFEITO, PIOROU, AGUARDANDO, SEM PLANO); sem plano no book, pela tendência do ano. Os dois períodos são diferentes: um indicador pode melhorar no ano e piorar depois da ação.");
+    if (R.semBook.length) notas.push("Sem book de " + MES[R.mes] + ": " + R.semBook.join(", ") + ".");
     h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
-    return '<article class="rl">' + h.join("") + "</article>";
+    return { html: '<div class="rl-grupo">' + h.join("") + "</div>", n: nc - n0 };
   }
-  async function renderGestaoDir(box) {
-    box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() + vistaDir() +
-      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:gesrecarregar" title="Lê de novo os books, as notas, os comentários e a elegibilidade">↻ Atualizar</button></span>' +
-      '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"></div></div>';
-    if (_prog) progresso(_prog);
-    var c = el("bkConteudo"); if (!c) return;
-    await renderGestao(c, elegiveis(), "Empresa", "dir");
+  function gesNumCaps(art) { var mx = 0; Array.prototype.forEach.call(art.querySelectorAll(".rl-cap > h2 > span"), function (s) { var v = parseInt(s.textContent, 10); if (v > mx) mx = v; }); return mx; }
+  // Budget e FCST do Conselho como capitulos do relatorio da Diretoria (wrapper com id para trocar a versao sem refazer a tela)
+  function consParte(ano, n0) {
+    var x = htmlConselho(ano, n0);
+    return { html: '<div class="rl-grupo" id="bkConsParte" data-n0="' + n0 + '">' + x.html + "</div>", n: x.n };
   }
-  async function renderGestao(c, lista, titulo, nivel) {
-    c.innerHTML = '<p class="bk-vazio">Montando o resumo de gestão (books das OSs, notas, comentários e elegibilidade do mês)…</p>';
+  function trocarCons() {
+    var p = el("bkConsParte"); if (!p) { render(); return; }
+    var x = consParte(anoAtivo(), parseInt(p.getAttribute("data-n0"), 10) || 0), t = document.createElement("div"); t.innerHTML = x.html;
+    var novo = t.firstElementChild; p.parentNode.replaceChild(novo, p); pintarNeg(novo);
+  }
+  async function gesAnexar(art, lista, nivel, titulo, opc) {
+    opc = opc || {};
+    if (!art) return;
+    var ano = anoAtivo(), n0 = gesNumCaps(art), ph = null;
+    if (opc.tela) { ph = document.createElement("div"); ph.className = "bk-prog"; ph.textContent = "Carregando " + (opc.cons ? "o Budget e FCST do Conselho e " : "") + "a gestão das OSs (books, comentários, notas e elegibilidade)…"; art.appendChild(ph); }
+    var partes = [];
+    if (opc.cons) {
+      try { if (window.METAS_DB && !window.METAS_DB.carregado && typeof window.carregarMetasDoFluxo === "function") await window.carregarMetasDoFluxo(); } catch (eM) { console.warn("cadastro do Conselho", eM); }
+      await consAtual(ano);
+      var cp = consParte(ano, n0); partes.push(cp.html); n0 += cp.n;
+    }
     await gesCarregar();
-    if (!el(c.id)) return;
-    if (!_ges.D) { c.innerHTML = '<p class="bk-vazio">Não consegui montar o resumo: ' + esc(_ges.erro || "sem dados") + "</p>"; return; }
-    var s = {}; try { s = await elegMesSet(_ges.D.ano, _ges.D.mes); } catch (eS) { s = null; }
-    var l2 = s ? lista.filter(function (o) { return ehElegMes(o, s); }) : lista;
-    c.innerHTML = gesHTML(gesCalc(_ges.D, l2, nivel), titulo, nivel === "ger" ? "Gerência" : nivel === "sup" ? "Superintendência" : "Diretoria"); pintarNeg(c);
+    if (!_ges.D) partes.push('<p class="bk-vazio">Não consegui montar a gestão das OSs: ' + esc(_ges.erro || "sem dados") + "</p>");
+    else {
+      var l2 = lista; try { var s = await elegMesSet(_ges.D.ano, _ges.D.mes); l2 = lista.filter(function (o) { return ehElegMes(o, s); }); } catch (eS) {}
+      partes.push(gesSecoes(gesCalc(_ges.D, l2, nivel), n0, titulo).html);
+    }
+    if (ph) ph.remove();
+    if (opc.tela && !document.body.contains(art)) return;
+    art.insertAdjacentHTML("beforeend", partes.join(""));
+    pintarNeg(art);
   }
 
   // ------------------------------------------------------------------ tela
@@ -4615,7 +4692,7 @@
     box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
       '<div class="bk-dd"><span class="bk-dd-rot">' + rot + '</span><button type="button" class="bk-dd-btn" data-action="book:dd" aria-haspopup="listbox">' + esc(sel || "Nenhum grupo") + '</button>' +
       '<div class="bk-dd-pan" id="bkDdPan" style="display:none"><input type="text" id="bkDdBusca" placeholder="Buscar…" autocomplete="off"><div class="bk-dd-lista" id="bkDdLista" role="listbox">' + (itens || '<p class="bk-dd-vazio">Nenhum grupo.</p>') + "</div></div></div>" +
-      '<span class="bk-vista"><button type="button" class="' + (st.vista === "pauta" ? "on" : "") + '" data-action="book:vista:pauta">Pauta da reunião</button><button type="button" class="' + (st.vista === "rel" ? "on" : "") + '" data-action="book:vista:rel">Relatório</button><button type="button" class="' + (st.vista === "gestao" ? "on" : "") + '" data-action="book:vista:gestao">Resumo de gestão</button></span>' +
+      '<span class="bk-vista"><button type="button" class="' + (st.vista === "pauta" ? "on" : "") + '" data-action="book:vista:pauta">Pauta da reunião</button><button type="button" class="' + (st.vista !== "pauta" ? "on" : "") + '" data-action="book:vista:rel">Relatório</button></span>' +
       (master() ? '<span class="bk-acoes">' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerargrp"' + (sel ? "" : " disabled") + ">🤖 Gerar agora (neste navegador)</button>" : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvemgrp" title="O agente da nuvem gera e grava os relatórios de todas as ' + (nivel === "ger" ? "gerências" : "superintendências") + '">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div class="bk-dica">O relatório da ' + rot.toLowerCase() + " usa os dados de todas as OSs elegíveis do acompanhamento, direto do painel.</div>" + '<div id="bkConteudo"></div></div>';
@@ -4625,13 +4702,6 @@
     var c = el("bkConteudo"); if (!c) return;
     if (avisoHier || avisoEleg) { var cxH = el("bkConteudo"); if (cxH) cxH.insertAdjacentHTML("beforebegin", avisoHier + avisoEleg); }
     var reg = sel ? mapa[sel] : null;
-    if (sel && st.vista === "gestao") {
-      var grG = gs.filter(function (g) { return g.nome === sel; })[0] || { oss: [] }, porG = {};
-      elegiveis().forEach(function (o) { porG[String(o.codigo).toUpperCase()] = o; });
-      var listaG = grG.oss.map(function (cc) { return porG[String(cc).toUpperCase()] || { codigo: cc }; });
-      await renderGestao(c, listaG, sel, nivel);
-      return;
-    }
     if (sel && st.vista === "pauta") {
       // pauta: books das OSs do grupo, no mes do filtro
       c.innerHTML = '<p class="bk-vazio">Montando a pauta…</p>';
@@ -4646,7 +4716,13 @@
       catch (e) { var c4 = el("bkConteudo"); if (c4) c4.innerHTML = '<p class="bk-vazio">Não consegui montar a pauta: ' + esc(e.message || e) + "</p>"; }
       return;
     }
-    c.innerHTML = !sel ? '<p class="bk-vazio">Nenhuma OS elegível encontrada.</p>' : (reg && reg.d ? renderRelatorioGrupo(reg.d) : '<p class="bk-vazio">Ainda não há relatório gravado para ' + esc(sel) + ".</p>"); pintarNeg(c);
+    c.innerHTML = !sel ? '<p class="bk-vazio">Nenhuma OS elegível encontrada.</p>' : (reg && reg.d ? renderRelatorioGrupo(reg.d) : '<article class="rl"><p class="bk-vazio">Ainda não há relatório gravado para ' + esc(sel) + ".</p></article>"); pintarNeg(c);
+    // 11/12/2026: Gestao das OSs do grupo como capitulos abaixo do relatorio
+    if (sel) {
+      var grG = gs.filter(function (g) { return g.nome === sel; })[0] || { oss: [] }, porG = {};
+      elegiveis().forEach(function (o) { porG[String(o.codigo).toUpperCase()] = o; });
+      await gesAnexar(c.querySelector("article.rl"), grG.oss.map(function (cc) { return porG[String(cc).toUpperCase()] || { codigo: cc }; }), nivel, sel, { tela: true });
+    }
   }
   async function render() {
     var box = el("tabBookContainer"); if (!box) return;
@@ -4767,7 +4843,9 @@
     css.textContent = cssImpressao("NPE Group" + (quando ? " · relatório gerado em " + quando : ""));
     document.head.appendChild(css);
     var tmp = document.createElement("div"); tmp.innerHTML = renderRelatorioDir(b);
-    var art = tmp.querySelector("article.rl") || tmp.firstElementChild, capa = art ? art.querySelector(".rl-capa") : null;
+    var art = tmp.querySelector("article.rl") || tmp.firstElementChild;
+    await gesAnexar(art, elegiveis(), "dir", "Empresa", { cons: true });   // 11/12/2026: Budget/FCST do Conselho e Gestao das OSs saem na impressao
+    var capa = art ? art.querySelector(".rl-capa") : null;
     Array.prototype.forEach.call(tmp.querySelectorAll("details"), function (d) { d.open = true; });
     // a faixa sai do corpo e vira o topo fixo; mede a altura dela na largura da folha para reservar o espaco
     var alt = 0;
@@ -4804,8 +4882,7 @@
       return;
     }
     if (nome === "nivel:os" || nome === "nivel:ger" || nome === "nivel:sup" || nome === "nivel:dir") { st.nivel = nivelLiberado(nome.slice(6)) ? nome.slice(6) : "os"; render(); return; }
-    if (nome === "vista:pauta" || nome === "vista:rel" || nome === "vista:gestao") { st.vista = nome.slice(6); render(); return; }
-    if (nome === "gesrecarregar") { gesCarregar(true); render(); return; }
+    if (nome === "vista:pauta" || nome === "vista:rel") { st.vista = nome.slice(6); render(); return; }
     if (nome === "gerardir") {
       if (st.carregando) return;
       st.carregando = true;
@@ -4814,11 +4891,10 @@
       finally { st.carregando = false; render(); }
       return;
     }
-    if (nome === "dvista:rel" || nome === "dvista:cons" || nome === "dvista:gestao") { st.vistaDir = nome.slice(7); render(); return; }
-    if (nome.indexOf("consneg:") === 0) { var cn = nome.slice(8); consAberto[cn] = !consAberto[cn]; render(); return; }
-    if (nome.indexOf("consver:") === 0) { consVer = nome.slice(8); render(); return; }
-    if (nome === "consrecarregar") {
-      consAtual(anoAtivo(), true);
+    if (nome.indexOf("consneg:") === 0) { var cn = nome.slice(8); consAberto[cn] = !consAberto[cn]; trocarCons(); return; }
+    if (nome.indexOf("consver:") === 0) { consVer = nome.slice(8); trocarCons(); return; }
+    if (nome === "dirrecarregar") {
+      consAtual(anoAtivo(), true); gesCarregar(true);
       // so rele o cadastro se nao houver alteracao por salvar no Cadastro (reler apagaria o que nao foi salvo)
       var sujo = window.METAS_DB && (window.METAS_DB.parametros || []).some(function (q) { return q._dirty; });
       try { if (!sujo && window.METAS_DB && typeof window.carregarMetasDoFluxo === "function") await window.carregarMetasDoFluxo(); } catch (eM) {}
@@ -4873,5 +4949,5 @@
     }
   }
 
-  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesHTML: gesHTML, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesSecoes: gesSecoes, _gesAnexar: gesAnexar, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();
