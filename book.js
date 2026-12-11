@@ -4472,7 +4472,10 @@
       var g = neg[n] = neg[n] || { n: n, os: 0, com: 0 }; g.os++; TP.forEach(function (k) { g[k + "M"] = (g[k + "M"] || 0) + x[k + "M"]; g[k + "A"] = (g[k + "A"] || 0) + x[k + "A"]; });
       if (x.safA || x.cafA || x.saaA) { g.com++; ssOS.push(x); } });
     ssOS.sort(function (a, b) { return b.cafA - a.cafA || b.safA - a.safA || b.saaA - a.saaA; });
-    R.ssma = { neg: Object.keys(neg).sort().map(function (k) { return neg[k]; }), os: ssOS, comSS: !!SS };
+    // ocorrencias de OSs fora da lista (nao elegiveis no mes): so informadas na nota, para bater com o painel
+    var fora = { saf: 0, caf: 0, saa: 0, qa: 0 };
+    if (SS) Object.keys(SS).forEach(function (cc) { if (cods[cc]) return; Object.keys(SS[cc]).forEach(function (m) { if (+m >= 1 && +m <= mes) TP.forEach(function (k) { fora[k] += SS[cc][m][k] || 0; }); }); });
+    R.ssma = { neg: Object.keys(neg).sort().map(function (k) { return neg[k]; }), os: ssOS, comSS: !!SS, fora: fora };
     return R;
   }
   var NOME_IND = { 11: "#11 Absenteísmo", 12: "#12 Turnover", 15: "#15 SAF", 16: "#16 CAF", 17: "#17 Satisfação do Cliente", 20: "#20 Boas Práticas" };
@@ -4586,7 +4589,7 @@
     var cabS = CS ? ["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAA " + MES[R.mes], "Quase acidente " + MES[R.mes], "SAF ano", "CAF ano", "SAA ano", "Quase acidente ano"]
       : ["Negócio", "OSs", "OSs com ocorrência", "SAF " + MES[R.mes], "CAF " + MES[R.mes], "SAF ano", "CAF ano"];
     h.push(cap("SSMA", nota("SAF = acidente sem afastamento; CAF = com afastamento. " + (CS
-        ? "De jan a " + MES[R.mes] + ": " + fmt(ss[0], 0) + " SAF, " + fmt(ss[1], 0) + " CAF, " + fmt(ss[2], 0) + " SAA e " + fmt(ss[3], 0) + " quase acidentes registrados (tabela SSMA APP - REATIVOS do painel, por OS e mês). Quase acidente aparece só como número: o registro é a própria prevenção."
+        ? "De jan a " + MES[R.mes] + ": " + fmt(ss[0], 0) + " SAF, " + fmt(ss[1], 0) + " CAF, " + fmt(ss[2], 0) + " SAA e " + fmt(ss[3], 0) + " quase acidentes registrados nas " + R.n + " OSs deste relatório (tabela SSMA APP - REATIVOS do painel, por OS e mês)." + (function (f) { var t = [["saf", "SAF"], ["caf", "CAF"], ["saa", "SAA"], ["qa", "quase acidentes"]].filter(function (q) { return f[q[0]]; }).map(function (q) { return fmt(f[q[0]], 0) + " " + q[1]; }); return t.length ? " Fora delas (OSs não elegíveis no mês), o painel tem mais " + t.join(", ") + "." : ""; })(R.ssma.fora) + " Quase acidente aparece só como número: o registro é a própria prevenção."
         : fmt(ss[0], 0) + " SAF e " + fmt(ss[1], 0) + " CAF de jan a " + MES[R.mes] + " (books das OSs). SAA e quase acidente são lidos direto do painel e aparecem para o Máster: abra a Diretoria ou clique em ↻ Atualizar dados.")) +
       fig("Por negócio", "", tab(cabS, R.ssma.neg.map(lg), "Sem dado.")) +
       fig("OSs com ocorrência no ano", "comentários do gestor sobre o #15 e o #16 (motivo e ação), da que mais teve para a que menos teve" + (CS ? "; SAA sem tópico próprio na ATA: vai o comentário do #15 do mês do SAA" : ""), R.ssma.os.map(cartSS).join("") || nota("Nenhuma ocorrência de SAF, CAF" + (CS ? " ou SAA" : "") + " no ano."))));
