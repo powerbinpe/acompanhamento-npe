@@ -4022,6 +4022,18 @@
     if (!(mes >= 1)) throw new Error("sem mês fechado no ano " + ano);
     var tk = await obterToken();
     var dados = await lerDadosFluxo("-", ano, mes, tk, null, { diretoria: "1" });
+    return atualDeDados(dados, ano, mes);
+  }
+  // 14/12/2026 (usuario): a ultima leitura do Atual fica gravada (BOOK_DIR CONSELHO <ano>) e e ela que aparece ao
+  // abrir a Diretoria; so o ↻ Atualizar dados (ou gerar o relatorio da Diretoria) le o painel de novo e regrava.
+  async function gravarConsAtual(d, login) {
+    if (!d || !d.ano) return;
+    var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
+    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, neg: d.neg, negCls: d.negCls, ss: d.ss, em: new Date().toISOString(), por: login || (s && s.login) || "" };
+    await gravar("dir", "CONSELHO " + d.ano, reg);
+    return reg;
+  }
+  function atualDeDados(dados, ano, mes) {
     var E = window.NPE_RESUMO && window.NPE_RESUMO.empresaFcst ? window.NPE_RESUMO.empresaFcst(dados.dir, dados.meta, ano, mes, grupoFx) : null;
     if (!E || !E.T) throw new Error("o painel não devolveu o resultado por negócio");
     var neg = {}; (E.N || []).forEach(function (z) { neg[z.neg] = { fa: z.A.fa, ra: z.A.ra }; });
@@ -4057,6 +4069,7 @@
     progresso("Lendo o resultado da empresa por negócio no painel…");
     var dados = await lerDadosFluxo("-", ano, mes, tk, opts.urlFluxo, { diretoria: "1" });
     if (!dados.dir || !dados.dir.length) throw new Error("O painel não devolveu os dados por negócio (perfil sem acesso ou fluxo sem a Consulta Dir).");
+    try { var dCons = atualDeDados(dados, ano, mes); await gravarConsAtual(dCons, tk.login); if (_cons.ano === ano) { _cons.d = dCons; _cons.erro = ""; } } catch (eCons) { console.warn("Atual do Conselho", eCons); }
     var D = montarDiretoria(dados.dir, mes);
     // 04/12/2026 (usuario aprovou): empresa contra o FCST anterior e a meta; fluxo antigo (sem as linhas EO) segue o caminho anterior
     var E = null;
@@ -4218,7 +4231,19 @@
   function consAtual(ano, recarregar) {
     if (recarregar || _cons.ano !== ano) {
       _cons = { ano: ano, p: null, d: null, erro: "" };
-      _cons.p = anoAtualEmpresa(ano).then(function (d) { _cons.d = d; }, function (e) { _cons.erro = String(e && e.message || e); });
+      _cons.p = (async function () {
+        var salvo = null;
+        try { var mp = await lerNivel("dir", !!recarregar), r0 = mp["CONSELHO " + ano]; if (r0 && r0.d && r0.d.ano === ano) salvo = r0.d; } catch (eL) {}
+        if (salvo && !recarregar) { _cons.d = salvo; return; }
+        try {
+          var d = await anoAtualEmpresa(ano);
+          try { var g = await gravarConsAtual(d); if (g) { d.em = g.em; d.por = g.por; } } catch (eG) { d.erroGravar = String(eG && eG.message || eG); }
+          _cons.d = d;
+        } catch (e) {
+          _cons.erro = String(e && e.message || e);
+          if (salvo) { _cons.d = salvo; _cons.aviso = "Não consegui ler o painel agora (" + _cons.erro + "); continua valendo a última leitura gravada."; }
+        }
+      })();
     }
     return _cons.p;
   }
@@ -4251,6 +4276,14 @@
     var ref = V.filter(function (o) { return o.id === consVer; })[0];
     var per = "realizado até " + MES[d.mes] + " + projetado até dez";
     var h = [];
+    // de quando e a leitura do Atual (gravada) e aviso se o filtro do Power BI esta em outro mes
+    var mDes = mesAtivo() || (A.ultimoMesFechado ? A.ultimoMesFechado(ano) : 0), lido = d.em ? new Date(d.em) : null;
+    var avisos = [];
+    if (_cons.aviso) avisos.push(_cons.aviso);
+    if (d.erroGravar) avisos.push("A leitura do painel não foi gravada (" + d.erroGravar + "); ao reabrir, ela será lida de novo.");
+    if (mDes >= 1 && d.mes && mDes !== d.mes) avisos.push("O Atual gravado é de " + MESF[d.mes] + " e o filtro está em " + MESF[mDes] + ". Clique em ↻ Atualizar dados para ler " + MESF[mDes] + ".");
+    var linhaLido = lido && !isNaN(lido) ? '<p class="bk-vazio" style="margin:0 0 10px;text-align:left">Atual lido do painel em ' + esc(lido.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) + (d.por ? " por " + esc(d.por) : "") + ". Para ler de novo, clique em ↻ Atualizar dados.</p>" : "";
+    var htmlAvisos = avisos.map(function (t) { return '<p class="bk-vazio" style="margin:0 0 10px;text-align:left;color:#9A3412">⚠ ' + esc(t) + "</p>"; }).join("");
     if (parte) h.push(faixa(per)); else
     h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Budget e FCST do Conselho</span><span class="rl-per">ano ' + ano + " · " + per + '</span></div><h1>Resultado da Operação contra o Conselho</h1><div class="rl-ficha"><span>ROTINA · PARADA · LOCACOES · OFICINA</span><span>sem encargos financeiros</span><span>sem créditos tributários</span></div></header>');
     // cartoes: Atual contra o Budget e contra a ultima revisao (cor so no fundo; valor negativo em vermelho)
@@ -4263,6 +4296,7 @@
         cel("Resultado", consDif(A.r - o.r), "atual " + moeda(A.r) + " · " + rc + " " + moeda(o.r), A.r >= o.r) +
         cel("Margem", consPP(A.m, om), "atual " + pct(A.m) + " · " + rc + " " + pct(om), A.m != null && om != null ? A.m >= om : null) + "</div>";
     }
+    h.push(htmlAvisos + linhaLido);
     h.push('<section class="rl-nums">' + grupo("Atual × " + (bud ? bud.rot : ""), bud) + (ult ? grupo("Atual × " + ult.rot, ult) : "") + "</section>");
     // 1. comparativo geral entre as versoes
     var tg = '<div class="rl-tab"><table><thead><tr><th rowspan="2">Versão</th><th rowspan="2">Faturamento</th><th rowspan="2">Resultado</th><th rowspan="2">Margem</th><th colspan="3" style="text-align:center">Atual menos a versão</th></tr><tr><th style="text-align:right">Faturamento</th><th>Resultado</th><th>Margem</th></tr></thead><tbody>' +
