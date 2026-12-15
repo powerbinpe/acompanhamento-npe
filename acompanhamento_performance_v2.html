@@ -9402,14 +9402,14 @@ function hydrateFromPowerBI() {
           '<div data-k style="display:flex; gap:10px; flex-wrap:wrap; padding:6px 18px;"></div>' +
           '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:4px 18px 8px;">' +
             '<button type="button" data-f="todas" style="' + btn + '">Todas</button>' +
-            '<button type="button" data-f="pend" style="' + btn + '">Pendentes</button>' +
-            '<button type="button" data-f="ok" style="' + btn + '">Prontas</button>' +
+            (cfg.semFiltrosBase ? '' : '<button type="button" data-f="pend" style="' + btn + '">Pendentes</button>' +
+            '<button type="button" data-f="ok" style="' + btn + '">Prontas</button>') +
             (cfg.filtrosExtra || []).map(function(fx) { return '<button type="button" data-f="' + fx.id + '" title="' + escH(fx.dica || "") + '" style="' + btn + '">' + fx.rot + '</button>'; }).join("") +
             '<input data-busca type="text" placeholder="Buscar OS, contrato, negócio ou gerente" style="flex:1; min-width:200px; padding:8px 10px; border:1.5px solid #94a3b8; border-radius:8px; font-size:0.86rem;">' +
             '<button type="button" data-csv style="' + btn + ' background:#0e7490; color:#fff;">&#128196; Exportar CSV</button>' +
             (cfg.acaoLista ? '<button type="button" data-acao style="' + btn + ' background:linear-gradient(135deg,#0f766e,#115e59); color:#fff;"></button>' : '') +
           '</div>' +
-          '<div style="padding:0 18px 6px; flex:1 1 auto; min-height:0; overflow:auto;"><table data-tab style="width:100%; table-layout:fixed; border-collapse:collapse; font-size:0.82rem;"></table></div>' +
+          '<div style="padding:0 18px 6px; flex:1 1 auto; min-height:' + (cfg.cartoesTodos ? '260px' : '0') + '; overflow:auto;"><table data-tab style="width:100%; table-layout:fixed; border-collapse:collapse; font-size:0.82rem;"></table></div>' +
           '<div style="padding:6px 18px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
             '<span data-cont style="font-size:0.82rem; color:#64748b;"></span>' +
             '<button type="button" data-fechar style="' + btn + ' background:#e2e8f0; color:#475569;">Fechar</button>' +
@@ -9454,6 +9454,12 @@ function hydrateFromPowerBI() {
             '<div style="font-size:0.74rem; color:#64748b; font-weight:700;">' + rot + '</div>' +
             '<div style="font-size:1.25rem; font-weight:800; color:' + (al ? "#0f2b5c" : cor) + ';">' + val + '</div></div>';
         }
+        if (cfg.cartoesTodos) {
+          // grade fixa: 6 numa linha quando cabe, senao 3 + 3 (nada de cartao sozinho esticado)
+          var kBox = fundo.querySelector("[data-k]"), kLarg = kBox.clientWidth || 0, kN = cfg.cartoesTodos(linhas).length;
+          kBox.style.display = "grid"; kBox.style.gridTemplateColumns = "repeat(" + (kLarg >= kN * 150 ? kN : Math.ceil(kN / 2)) + ", minmax(0, 1fr))";
+          kBox.innerHTML = cfg.cartoesTodos(linhas).map(function(c) { return cartao(c.rot, c.val, c.alerta ? "#991b1b" : (c.cor || "#0f2b5c")); }).join("");
+        } else
         fundo.querySelector("[data-k]").innerHTML =
           cartao("OSs elegíveis", total, "#0f2b5c") + cartao("Prontas", prontas, "#166534") +
           cartao((cfg.cartoes && cfg.cartoes.pend) || "A gerar / refazer", pend, "#991b1b") + cartao((cfg.cartoes && cfg.cartoes.parc) || "Nada a gerar", parc, "#92400e") +
@@ -9637,60 +9643,90 @@ function hydrateFromPowerBI() {
       showToast("\u23f3 Lendo os pareceres do mês...");
       try { await garantirHierarquia(); } catch (e) {}
       var rows = await tab5Post(window.FLOW_LER_ATA_ANO_URL, { ano: ano, mes: mes });
+      // 15/12/2026 (usuario): justificativa do gestor conta SO os 21 obrigatorios (#1 a #21, o mesmo
+      // conjunto do Preenchimento); a mais (#22, #23, #26, #27) nao entra.
       var porOS = {};
       (rows || []).forEach(function(r) {
         var os = extractPrimaryOSCode(String(r.os || "").toUpperCase()) || String(r.os || "").toUpperCase();
         var t = parseInt(r.topico, 10);
         if (!os || !(t === 26 || t === 27 || (t >= 1 && t <= 23))) return;
         var o = porOS[os] = porOS[os] || { pareceres: 0, validados: 0, justif: 0, sP: {}, sV: {}, sJ: {} };
-        // 15/12/2026: conta INDICADORES distintos -- o historico pode ter mais de uma linha do mesmo
-        // indicador e a M01013 aparecia com "24 de 23" justificativas
-        var texto = String(r.master || "").trim();
-        if (texto && texto !== "Sem parecer registrado" && !o.sP[t]) { o.sP[t] = 1; o.pareceres++; }
-        if (t <= 23) {
-          if (String(r.status || "") === "Validado" && !o.sV[t]) { o.sV[t] = 1; o.validados++; }
-          var g = String(r.gestor || "").trim();
-          if (g && g !== "Sem justificativas" && !o.sJ[t]) { o.sJ[t] = 1; o.justif++; }
-        }
+        // conta INDICADORES distintos -- o historico pode ter mais de uma linha do mesmo indicador
+        if (tab5Preenchido(r.master) && String(r.master).trim() !== "Sem parecer registrado" && !o.sP[t]) { o.sP[t] = 1; o.pareceres++; }
+        if (t <= 23 && String(r.status || "") === "Validado" && !o.sV[t]) { o.sV[t] = 1; o.validados++; }
+        if (TOPICOS_PREENCHIMENTO.indexOf(t) !== -1 && tab5Preenchido(r.gestor) && String(r.gestor).trim() !== "Sem justificativas" && !o.sJ[t]) { o.sJ[t] = 1; o.justif++; }
       });
-      var linhas = tab5OSElegiveis().map(function(o) {
+      var OBRIG = TOPICOS_PREENCHIMENTO.length;
+      // 15/12/2026 (usuario): a lista e a das OSs ELEGIVEIS NO MES (dElegivelMes, fluxo NPE-Ler-Elegiveis-Mes),
+      // nao a de hoje -- a M00200 deixou de ser elegivel em abril e aparecia em outubro.
+      var avisoEleg = "";
+      var base = tab5OSElegiveis();
+      try { await carregarElegiveisMes(); } catch (e) {}
+      if (window.ELEG_MES && window.ELEG_MES.carregado && !window.ELEG_MES.erro && Object.keys(window.ELEG_MES.porOS || {}).length) {
+        var noMes = elegiveisNoMes(ano * 100 + mes), usados = {};
+        var blocosE = obterMapaDeBlocosOS();
+        var chaveDe = function(c) { return (blocosE && blocosE.alias && blocosE.alias[c]) || c; };
+        base = base.filter(function(o) { var k = chaveDe(o.codigo); if (noMes[k] || noMes[o.codigo]) { usados[k] = 1; usados[o.codigo] = 1; return true; } return false; });
+        Object.keys(noMes).forEach(function(k) {
+          if (usados[k]) return;
+          var e = (window.ELEG_MES.porOS || {})[k] || {};
+          base.push({ codigo: k, rotulo: k, desc: e.desc || noMes[k].desc || "", neg: e.neg || "", ger: "", sup: "" });
+        });
+      } else {
+        avisoEleg = " ⚠️ Elegibilidade do mês não carregou" + (window.ELEG_MES && window.ELEG_MES.erro ? " (" + window.ELEG_MES.erro + ")" : "") + ": lista com as OSs elegíveis de hoje.";
+      }
+      var linhas = base.map(function(o) {
         var b = baseOSLista(o);
         var x = porOS[String(o.codigo).toUpperCase()] || { pareceres: 0, validados: 0, justif: 0 };
         return {
-          estado: x.pareceres >= 23 ? "ok" : (x.pareceres > 0 ? "parcial" : "pendente"),
-          os: String(o.codigo || "").toUpperCase(), justif: x.justif, pareceres: x.pareceres,
+          // Situacao = justificativas obrigatorias do gestor; pareceres ficam na coluna e no filtro proprio
+          estado: x.justif >= OBRIG ? "ok" : (x.justif > 0 ? "parcial" : "pendente"),
+          os: String(o.codigo || "").toUpperCase(), justif: x.justif, pareceres: x.pareceres, parecerOk: x.pareceres > 0,
           cel: [
             { t: b.codigo }, { t: b.contrato }, { t: b.negocio }, { t: b.gerente }, { t: "" },
-            { t: x.pareceres + " de 25", o: x.pareceres },
-            { t: x.validados + " de 23", o: x.validados },
-            { t: x.justif + " de 23", o: x.justif }
+            { t: x.justif + " de " + OBRIG, o: x.justif },
+            // o numero de pareceres varia com os indicadores que se aplicam a OS (manuais #5/#18/#19/#21 nao
+            // tem parecer), por isso nao ha "de N": mostra quantos a IA escreveu
+            { t: x.pareceres ? x.pareceres + " indicadores" : "Nenhum", o: x.pareceres },
+            { t: x.validados + " de 23", o: x.validados }
           ]
         };
       });
-      var prontas = linhas.filter(function(l) { return l.estado === "ok"; }).length;
+      var completas = linhas.filter(function(l) { return l.estado === "ok"; }).length;
+      var nomeMes = MESES_PT[mes - 1] || mes;
       mostrarGradeSituacao({
-        titulo: "\ud83d\udccb Pareceres de " + (MESES_PT[mes - 1] || mes) + "/" + ano + " \u2014 situação das OSs",
-        resumo: prontas + " de " + linhas.length + " OSs com os pareceres do mês escritos (23 ou mais). Só o mês selecionado.",
-        colunas: ["OS", "Contrato", "Negócio", "Gerente", "Situação", "Pareceres escritos", "Indicadores validados", "Justificativas do gestor"],
-        idxSit: 4, larguras: [10, 20, 8, 16, 8, 12, 12, 14], arquivo: "pareceres_" + (MESES_PT[mes - 1] || mes).toLowerCase() + "_aba1", linhas: linhas,
-        // 15/12/2026 (usuario): quem ja escreveu as justificativas (base para os pareceres), filtro e atalho para gerar
-        cartoesExtra: function(ls) {
+        titulo: "📋 Justificativas e pareceres de " + nomeMes + "/" + ano + " — situação das OSs",
+        resumo: completas + " de " + linhas.length + " OSs elegíveis em " + String(nomeMes).toLowerCase() + " com as " + OBRIG + " justificativas obrigatórias (#1 a #" + OBRIG + ") preenchidas. Só o mês selecionado." + avisoEleg,
+        colunas: ["OS", "Contrato", "Negócio", "Gerente", "Situação", "Justificativas obrigatórias", "Pareceres da IA", "Indicadores validados"],
+        rotulosSituacao: { ok: "Completa", parcial: "Parcial", pendente: "Sem justificativa" },
+        idxSit: 4, larguras: [10, 20, 8, 16, 10, 13, 11, 12], arquivo: "justificativas_" + String(nomeMes).toLowerCase() + "_aba1", linhas: linhas,
+        semFiltrosBase: true,
+        cartoesTodos: function(ls) {
+          var n = function(f) { return ls.filter(f).length; };
           return [
-            { rot: "Gestor justificou", val: ls.filter(function(l) { return l.justif > 0; }).length },
-            { rot: "Justificativa nos 23", val: ls.filter(function(l) { return l.justif >= 23; }).length },
-            { rot: "Justificou, sem parecer", val: ls.filter(function(l) { return l.justif > 0 && l.estado !== "ok"; }).length }
+            { rot: "OSs elegíveis no mês", val: ls.length },
+            { rot: "Sem justificativa", val: n(function(l) { return l.estado === "pendente"; }), alerta: true },
+            { rot: "Parcial (1 a " + (OBRIG - 1) + ")", val: n(function(l) { return l.estado === "parcial"; }), cor: "#92400e" },
+            { rot: "Completas (" + OBRIG + " de " + OBRIG + ")", val: n(function(l) { return l.estado === "ok"; }), cor: "#166534" },
+            { rot: "Com pareceres da IA", val: n(function(l) { return l.parecerOk; }), cor: "#166534" },
+            { rot: "Justificou, sem parecer", val: n(function(l) { return l.justif > 0 && !l.parecerOk; }) }
           ];
         },
         filtrosExtra: [
-          { id: "just", rot: "Com justificativa", dica: "OSs em que o gestor escreveu ao menos uma justificativa no m\u00eas", fn: function(l) { return l.justif > 0; } },
-          { id: "just23", rot: "Justificativa nos 23", dica: "OSs com justificativa do gestor nos 23 indicadores", fn: function(l) { return l.justif >= 23; } },
-          { id: "justpend", rot: "Com justificativa, sem parecer", dica: "Gestor j\u00e1 justificou e os pareceres ainda n\u00e3o est\u00e3o prontos", fn: function(l) { return l.justif > 0 && l.estado !== "ok"; } }
+          { id: "semjust", rot: "Sem justificativa", dica: "OSs em que o gestor não preencheu nenhuma das " + OBRIG + " justificativas obrigatórias", fn: function(l) { return l.estado === "pendente"; } },
+          { id: "parcial", rot: "Parcial", dica: "OSs com parte das " + OBRIG + " justificativas obrigatórias", fn: function(l) { return l.estado === "parcial"; } },
+          { id: "completa", rot: "Completas", dica: "OSs com as " + OBRIG + " justificativas obrigatórias", fn: function(l) { return l.estado === "ok"; } },
+          { id: "just", rot: "Com justificativa", dica: "OSs com ao menos uma justificativa obrigatória (parcial ou completa)", fn: function(l) { return l.justif > 0; } },
+          { id: "justpend", rot: "Justificou, sem parecer", dica: "Gestor já justificou e a IA ainda não escreveu os pareceres do mês", fn: function(l) { return l.justif > 0 && !l.parecerOk; } }
         ],
         acaoLista: {
-          rot: "\ud83e\udd16 Gerar pareceres da lista",
-          dica: "Abre o agente da nuvem j\u00e1 preenchido com a Aba 1, este m\u00eas e as OSs da lista que ainda n\u00e3o est\u00e3o prontas",
-          alvo: function(v) { return v.filter(function(l) { return l.estado !== "ok" && l.os; }); },
-          fn: function(alvo) { abrirFecharMesIA({ ano: ano, mes: mes, os: alvo.map(function(l) { return l.os; }) }); }
+          rot: "🤖 Gerar pareceres da lista",
+          dica: "Abre o agente da nuvem já preenchido com a Aba 1, este mês e as OSs da lista. Quem já tem pareceres só é reescrito se você marcar Refazer.",
+          alvo: function(v) { return v.filter(function(l) { return l.os; }); },
+          fn: function(alvo) {
+            var ja = alvo.filter(function(l) { return l.parecerOk; }).map(function(l) { return l.os; });
+            abrirFecharMesIA({ ano: ano, mes: mes, os: alvo.map(function(l) { return l.os; }), jaTem: ja });
+          }
         }
       });
     }
@@ -10009,7 +10045,9 @@ function hydrateFromPowerBI() {
         if (preset.mes) el("fmMes").value = String(preset.mes);
         if (preset.os && preset.os.length) el("fmOs").value = preset.os.join(", ");
         el("fmGravar").checked = true; el("fmRefazer").checked = false;
-        msg("Preenchido pela situa\u00e7\u00e3o dos pareceres: Aba 1, m\u00eas " + preset.mes + ", " + (preset.os || []).length + " OS(s). Digite sua senha, confira e clique em Iniciar o agente.", "#0f2b5c");
+        msg("Preenchido pela situação das justificativas: Aba 1, mês " + preset.mes + ", " + (preset.os || []).length + " OS(s)." +
+          (preset.jaTem && preset.jaTem.length ? " " + preset.jaTem.length + " delas já têm pareceres da IA no mês (" + preset.jaTem.join(", ") + "): para reescrever, marque Refazer." : "") +
+          " Digite sua senha, confira e clique em Iniciar o agente.", "#0f2b5c");
       }
       atualizarBotaoIniciar();
       var c0 = window._NPE_TOKEN_AGENTE;
