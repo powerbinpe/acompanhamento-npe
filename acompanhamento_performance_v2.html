@@ -687,14 +687,23 @@ function linhasPainelRH(id, m) {
   }
   return [];
 }
+// 15/12/2026 (usuario): mesma linha dos cartoes da Aba 1 -- rotulo e valor no mesmo tamanho, valor alinhado
+// a direita em coluna fixa, negativo em vermelho; o sinal (ok / atencao / ruim) vai no fundo e no friso da linha.
+function linhaValorAba1(label, val, sinal, i) {
+  var FUNDO = { ok: "#E9F7F3", atencao: "#FFF4D6", ruim: "#FDEEEE" }, FRISO = { ok: "#15803d", atencao: "#d97706", ruim: "#dc2626" };
+  var v = String(val == null ? "" : val);
+  var neg = /(^|[\s$])-\s*\d|R\$\s*-|\(\s*\d[\d.,]*\s*\)|^[\u2212-]\s*\d/.test(v) && /[1-9]/.test(v);
+  var bg = FUNDO[sinal] || (i % 2 ? "#f8fafc" : "#ffffff");
+  return '<tr style="background:' + bg + '; border-bottom: 1.5px solid #cbd5e1;"><td style="padding: 7px 10px; font-size: 0.92rem; color: #334155; font-weight: 700;' + (FRISO[sinal] ? ' box-shadow: inset 4px 0 0 ' + FRISO[sinal] + ';' : '') + '">' + label +
+    ':</td><td style="padding: 7px 12px; font-size: 1.05rem; font-weight: 800; text-align: right; width: 42%; white-space: nowrap; font-variant-numeric: tabular-nums; color:' + (neg ? "#b91c1c" : "#0f172a") + ';">' + v + "</td></tr>";
+}
 function htmlLinhasPainelRH(id, m, cor) {
   var ls = linhasPainelRH(id, m);
   if (!ls.length) return "";
   return '<div style="border: 2px solid ' + (cor || "#0f2b5c") + '; border-radius: 8px; overflow: hidden; margin-top: 6px;"><table style="width: 100%; border-collapse: collapse; background: #ffffff; table-layout: fixed;"><tbody>' +
     ls.map(function (l, i) {
-      // 07/12/2026: vermelho só para negativo; aviso no fundo (número na cor normal, faixa no fundo da célula)
-      return '<tr style="background:' + (i % 2 ? "#f8fafc" : "#ffffff") + ';"><td style="padding: 7px 10px; font-size: 0.8rem; color: #475569; font-weight: 700;">' + l.label +
-        '</td><td style="padding: 7px 10px; font-size: 0.92rem; font-weight: 800; text-align: right; width: 34%; color:#0f2b5c;' + (l.ruim === true ? " background:#FDEEEE;" : l.ruim === false ? " background:#E9F7F3;" : "") + '">' + l.val + "</td></tr>";
+      // 07/12/2026: vermelho só para negativo; aviso no fundo. 15/12: fundo e friso na linha inteira (linhaValorAba1)
+      return linhaValorAba1(l.label, l.val, l.ruim === true ? "ruim" : (l.ruim === false ? "ok" : ""), i);
     }).join("") + '</tbody></table><div style="font-size: 0.7rem; color: #64748b; padding: 4px 10px 6px;">N\u00famero do painel RH. A ader\u00eancia continua sendo a marca\u00e7\u00e3o do M\u00e1ster.</div></div>';
 }
 
@@ -713,7 +722,7 @@ function linhasPerdaRI(osCode, m) {
   var mh = c && c.monthHistory ? c.monthHistory[m] : null;
   var prMes = mh ? mh.perdaMesV : null, prAc = mh ? mh.perdaAcumV : null, riMes = P[m].perda, riAc = perdaRIAcum(m);
   if (prMes == null && prAc != null) prMes = 0;
-  var rs = function (v) { if (v == null) return "\u2013"; var r = Math.round(v); return (r < 0 ? "-" : "") + "R$ " + Math.abs(r).toLocaleString("pt-BR"); };
+  var rs = function (v) { if (v == null) return "\u2013"; var r = Math.round(v); return r < 0 ? "R$ (" + Math.abs(r).toLocaleString("pt-BR") + ")" : "R$ " + r.toLocaleString("pt-BR"); };
   var sg = function (v) { return v == null ? "\u2013" : (Math.round(v) > 0 ? "+" : "") + rs(v); };
   var dM = prMes == null ? null : prMes - riMes, dA = (prAc == null || riAc == null) ? null : prAc - riAc;
   return [
@@ -728,8 +737,7 @@ function htmlLinhasPerdaRI(osCode, m, cor) {
   if (!ls.length) return "";
   return '<div style="border: 2px solid ' + (cor || "#0f2b5c") + '; border-radius: 8px; overflow: hidden; margin-top: 6px;"><table style="width: 100%; border-collapse: collapse; background: #ffffff; table-layout: fixed;"><tbody>' +
     ls.map(function (l, i) {
-      return '<tr style="background:' + (i % 2 ? "#f8fafc" : "#ffffff") + ';"><td style="padding: 7px 10px; font-size: 0.8rem; color: #475569; font-weight: 700;">' + l.label +
-        '</td><td style="padding: 7px 10px; font-size: 0.92rem; font-weight: 800; text-align: right; width: 34%; color:' + (l.aviso ? "#b45309" : "#0f2b5c") + ';">' + l.val + "</td></tr>";
+      return linhaValorAba1(l.label, l.val, l.aviso ? "atencao" : "", i);
     }).join("") + '</tbody></table><div style="font-size: 0.7rem; color: #64748b; padding: 4px 10px 6px;">O #6 apura a perda lan\u00e7ada na PR. Diferen\u00e7a para o painel Receita Ideal precisa de justificativa.</div></div>';
 }
 
@@ -3488,13 +3496,19 @@ function hydrateFromPowerBI() {
             '<table style="width: 100%; border-collapse: collapse; background: #ffffff; table-layout: fixed;"><tbody>';
           
           topic.lines.forEach(function(l, idx) {
-            var rawVal = String(l.val || "").trim();
+            var rawVal = fmtValorCaixa(l, String(l.val || "").trim());
             var valColor = getLineColor(topic, l, rawVal);
-
-            var rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+            // 15/12/2026 (usuario): valores alinhados e no mesmo formato em todas as caixas. A faixa (meta /
+            // tolerancia / fora) deixou de pintar so a celula do valor: vira fundo claro e friso na LINHA inteira.
+            // Numero sempre no mesmo tamanho e cor; negativo sempre em vermelho.
+            var fx = String(valColor).indexOf("fundo:") === 0 ? valColor.slice(6) : "";
+            var corTxt = fx ? "#0f172a" : valColor;
+            if (valorNegativo(rawVal)) corTxt = "#b91c1c";
+            var rowBg = fx || (idx % 2 === 1 ? '#f8fafc' : '#ffffff');
+            var friso = fx ? (FX_FRISO[fx] || "") : "";
             linesHTML += '<tr style="background-color: ' + rowBg + '; border-bottom: 1.5px solid #cbd5e1;">' +
-              '<td style="padding: 7px 10px; font-size: 0.92rem; color: #334155; font-weight: 700; width: 56%;">' + l.label + ':</td>' +
-              '<td style="padding: 7px 12px; font-size: 1.05rem; ' + cssValorLinha(valColor) + ' font-weight: 800; text-align: right; width: 44%; white-space: nowrap;">' + rawVal + '</td>' +
+              '<td style="padding: 7px 10px; font-size: 0.92rem; color: #334155; font-weight: 700; width: 58%;' + (friso ? ' box-shadow: inset 4px 0 0 ' + friso + ';' : '') + '">' + l.label + ':</td>' +
+              '<td style="padding: 7px 12px; font-size: 1.05rem; color: ' + corTxt + '; font-weight: 800; text-align: right; width: 42%; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0;">' + rawVal + '</td>' +
               '</tr>';
           });
 
@@ -5494,6 +5508,41 @@ function hydrateFromPowerBI() {
     // "fundo:<cor>": o número fica na cor normal e a faixa pinta o fundo da célula (cssValorLinha). Negativo segue vermelho.
     var FX_FUNDO = { "#15803d": "fundo:#E9F7F3", "#b45309": "fundo:#FFF4D6", "#b91c1c": "fundo:#FDEEEE" };
     function fxFundo(c) { return FX_FUNDO[c] || c; }
+    var FX_FRISO = { "#E9F7F3": "#15803d", "#FFF4D6": "#d97706", "#FDEEEE": "#dc2626" };
+    // 15/12/2026 (usuario): mesmo formato de valor em todas as caixas da Aba 1. O Power BI manda uns com "R$"
+    // e outros sem (#01 com, #03 sem), diferenca com e sem sinal. So muda a apresentacao: os algarismos
+    // ficam exatamente como vieram. Dinheiro: "R$ 2.238.635"; diferenca: "+R$ 72.220" / "R$ (72.220)";
+    // diferenca em % ou p.p. ganha "+" quando positiva.
+    function valorNegativo(s) {
+      s = String(s || "").trim();
+      if (!/\d/.test(s)) return false;
+      if (/^\s*-?\s*0+([.,]0+)?\s*(%|p\.p\.)?\s*$/.test(s.replace(/R\$\s*/, ""))) return false;
+      return /(^|[\s$])-\s*\d|R\$\s*-|\(\s*\d[\d.,]*\s*\)/.test(s) || /^[\u2212-]/.test(s);
+    }
+    function fmtValorCaixa(l, s) {
+      s = String(s == null ? "" : s).trim();
+      if (!s || s === "-" || !/\d/.test(s)) return s || "-";
+      var lab = String((l && l.label) || "");
+      var ehDif = /^dif\b|^dif\.|diferen/i.test(lab);
+      var ehPct = /%|p\.p\./.test(s) || /\(%\)|\(p\.p\.\)/i.test(lab) || /margem|assertiv|taxa|absente|turnover|satisfa/i.test(lab);
+      var ehMoeda = !ehPct && /faturamento|resultado|perda|indeniza|receita|custo/i.test(lab);
+      if (ehMoeda) {
+        var m = /^(\+)?\s*(R\$)?\s*([+\-\u2212])?\s*(\()?\s*(R\$)?\s*([+\-\u2212])?\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)\s*(\))?\s*$/.exec(s);
+        if (!m) return s;
+        var neg = !!(m[4] || m[8] || /[-\u2212]/.test((m[3] || "") + (m[6] || "")));
+        var dig = m[7];
+        var zero = !/[1-9]/.test(dig);
+        if (neg && !zero) return "R$ (" + dig + ")";
+        return (ehDif && !zero ? "+" : "") + "R$ " + dig;
+      }
+      if (ehDif && /%|p\.p\./.test(s)) {
+        var t = s.replace(/^\s+/, "");
+        if (/^[+\-\u2212(]/.test(t)) return t;
+        if (/^0+([.,]0+)?\s*(%|p\.p\.)/.test(t)) return t;
+        return "+" + t;
+      }
+      return s;
+    }
     function cssValorLinha(c) { c = String(c || "#0f172a"); return c.indexOf("fundo:") === 0 ? "color:#0f172a; background:" + c.slice(6) + ";" : "color:" + c + ";"; }
     function corFaixa(fx) { return fxFundo(fx === "META" ? "#15803d" : (fx === "TOL" ? "#b45309" : "#b91c1c")); }
     function txtTolAssertiv() { return tolAssertivPP().toFixed(2).replace(".", ","); }
@@ -9355,8 +9404,10 @@ function hydrateFromPowerBI() {
             '<button type="button" data-f="todas" style="' + btn + '">Todas</button>' +
             '<button type="button" data-f="pend" style="' + btn + '">Pendentes</button>' +
             '<button type="button" data-f="ok" style="' + btn + '">Prontas</button>' +
+            (cfg.filtrosExtra || []).map(function(fx) { return '<button type="button" data-f="' + fx.id + '" title="' + escH(fx.dica || "") + '" style="' + btn + '">' + fx.rot + '</button>'; }).join("") +
             '<input data-busca type="text" placeholder="Buscar OS, contrato, negócio ou gerente" style="flex:1; min-width:200px; padding:8px 10px; border:1.5px solid #94a3b8; border-radius:8px; font-size:0.86rem;">' +
             '<button type="button" data-csv style="' + btn + ' background:#0e7490; color:#fff;">&#128196; Exportar CSV</button>' +
+            (cfg.acaoLista ? '<button type="button" data-acao style="' + btn + ' background:linear-gradient(135deg,#0f766e,#115e59); color:#fff;"></button>' : '') +
           '</div>' +
           '<div style="padding:0 18px 6px; flex:1 1 auto; min-height:0; overflow:auto;"><table data-tab style="width:100%; table-layout:fixed; border-collapse:collapse; font-size:0.82rem;"></table></div>' +
           '<div style="padding:6px 18px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
@@ -9370,6 +9421,8 @@ function hydrateFromPowerBI() {
         var v = linhas.filter(function(l) {
           if (st.filtro === "pend" && l.estado === "ok") return false;
           if (st.filtro === "ok" && l.estado !== "ok") return false;
+          var fxL = (cfg.filtrosExtra || []).filter(function(fx) { return fx.id === st.filtro; })[0];
+          if (fxL && !fxL.fn(l)) return false;
           if (!q) return true;
           return l.cel.map(function(c) { return c.t; }).join(" ").toLowerCase().indexOf(q) !== -1;
         });
@@ -9397,13 +9450,16 @@ function hydrateFromPowerBI() {
         function cartao(rot, val, cor) {
           // 07/12/2026: vermelho só para negativo; aviso no fundo (cartão de pendência: fundo e borda vermelhos claros, número na cor normal)
           var al = cor === "#991b1b";
-          return '<div style="background:' + (al ? "#FDEEEE" : "#f8fafc") + '; border:1px solid ' + (al ? "#F3B4B4" : "#e2e8f0") + '; border-radius:8px; padding:6px 12px; min-width:130px;">' +
+          return '<div style="background:' + (al ? "#FDEEEE" : "#f8fafc") + '; border:1px solid ' + (al ? "#F3B4B4" : "#e2e8f0") + '; border-radius:8px; padding:6px 12px; min-width:110px; flex:1 1 0;">' +
             '<div style="font-size:0.74rem; color:#64748b; font-weight:700;">' + rot + '</div>' +
             '<div style="font-size:1.25rem; font-weight:800; color:' + (al ? "#0f2b5c" : cor) + ';">' + val + '</div></div>';
         }
         fundo.querySelector("[data-k]").innerHTML =
           cartao("OSs elegíveis", total, "#0f2b5c") + cartao("Prontas", prontas, "#166534") +
-          cartao((cfg.cartoes && cfg.cartoes.pend) || "A gerar / refazer", pend, "#991b1b") + cartao((cfg.cartoes && cfg.cartoes.parc) || "Nada a gerar", parc, "#92400e");
+          cartao((cfg.cartoes && cfg.cartoes.pend) || "A gerar / refazer", pend, "#991b1b") + cartao((cfg.cartoes && cfg.cartoes.parc) || "Nada a gerar", parc, "#92400e") +
+          (cfg.cartoesExtra ? cfg.cartoesExtra(linhas).map(function(c) { return cartao(c.rot, c.val, "#0f2b5c"); }).join("") : "");
+        var bA = fundo.querySelector("[data-acao]");
+        if (bA && cfg.acaoLista) { var nA = cfg.acaoLista.alvo(v).length; bA.innerHTML = cfg.acaoLista.rot + " (" + nA + ")"; bA.disabled = !nA; bA.style.opacity = nA ? "1" : "0.5"; bA.title = cfg.acaoLista.dica || ""; }
         Array.prototype.forEach.call(fundo.querySelectorAll("[data-f]"), function(b) {
           var on = b.getAttribute("data-f") === st.filtro;
           b.style.background = on ? "#ede9fe" : "#f1f5f9";
@@ -9461,6 +9517,13 @@ function hydrateFromPowerBI() {
         var f = t.closest ? t.closest("[data-f]") : null;
         if (f) { st.filtro = f.getAttribute("data-f"); desenhar(); return; }
         if (t.closest && t.closest("[data-csv]")) { exportarCsv(); return; }
+        if (t.closest && t.closest("[data-acao]") && cfg.acaoLista) {
+          var alvo = cfg.acaoLista.alvo(visiveis());
+          if (!alvo.length) return;
+          try { document.body.removeChild(fundo); } catch (e) {}
+          cfg.acaoLista.fn(alvo);
+          return;
+        }
         var th = t.closest ? t.closest("th[data-c]") : null;
         if (th) {
           var c = parseInt(th.getAttribute("data-c"), 10);
@@ -9579,13 +9642,15 @@ function hydrateFromPowerBI() {
         var os = extractPrimaryOSCode(String(r.os || "").toUpperCase()) || String(r.os || "").toUpperCase();
         var t = parseInt(r.topico, 10);
         if (!os || !(t === 26 || t === 27 || (t >= 1 && t <= 23))) return;
-        var o = porOS[os] = porOS[os] || { pareceres: 0, validados: 0, justif: 0 };
+        var o = porOS[os] = porOS[os] || { pareceres: 0, validados: 0, justif: 0, sP: {}, sV: {}, sJ: {} };
+        // 15/12/2026: conta INDICADORES distintos -- o historico pode ter mais de uma linha do mesmo
+        // indicador e a M01013 aparecia com "24 de 23" justificativas
         var texto = String(r.master || "").trim();
-        if (texto && texto !== "Sem parecer registrado") o.pareceres++;
+        if (texto && texto !== "Sem parecer registrado" && !o.sP[t]) { o.sP[t] = 1; o.pareceres++; }
         if (t <= 23) {
-          if (String(r.status || "") === "Validado") o.validados++;
+          if (String(r.status || "") === "Validado" && !o.sV[t]) { o.sV[t] = 1; o.validados++; }
           var g = String(r.gestor || "").trim();
-          if (g && g !== "Sem justificativas") o.justif++;
+          if (g && g !== "Sem justificativas" && !o.sJ[t]) { o.sJ[t] = 1; o.justif++; }
         }
       });
       var linhas = tab5OSElegiveis().map(function(o) {
@@ -9593,6 +9658,7 @@ function hydrateFromPowerBI() {
         var x = porOS[String(o.codigo).toUpperCase()] || { pareceres: 0, validados: 0, justif: 0 };
         return {
           estado: x.pareceres >= 23 ? "ok" : (x.pareceres > 0 ? "parcial" : "pendente"),
+          os: String(o.codigo || "").toUpperCase(), justif: x.justif, pareceres: x.pareceres,
           cel: [
             { t: b.codigo }, { t: b.contrato }, { t: b.negocio }, { t: b.gerente }, { t: "" },
             { t: x.pareceres + " de 25", o: x.pareceres },
@@ -9606,7 +9672,26 @@ function hydrateFromPowerBI() {
         titulo: "\ud83d\udccb Pareceres de " + (MESES_PT[mes - 1] || mes) + "/" + ano + " \u2014 situação das OSs",
         resumo: prontas + " de " + linhas.length + " OSs com os pareceres do mês escritos (23 ou mais). Só o mês selecionado.",
         colunas: ["OS", "Contrato", "Negócio", "Gerente", "Situação", "Pareceres escritos", "Indicadores validados", "Justificativas do gestor"],
-        idxSit: 4, larguras: [10, 20, 8, 16, 8, 12, 12, 14], arquivo: "pareceres_" + (MESES_PT[mes - 1] || mes).toLowerCase() + "_aba1", linhas: linhas
+        idxSit: 4, larguras: [10, 20, 8, 16, 8, 12, 12, 14], arquivo: "pareceres_" + (MESES_PT[mes - 1] || mes).toLowerCase() + "_aba1", linhas: linhas,
+        // 15/12/2026 (usuario): quem ja escreveu as justificativas (base para os pareceres), filtro e atalho para gerar
+        cartoesExtra: function(ls) {
+          return [
+            { rot: "Gestor justificou", val: ls.filter(function(l) { return l.justif > 0; }).length },
+            { rot: "Justificativa nos 23", val: ls.filter(function(l) { return l.justif >= 23; }).length },
+            { rot: "Justificou, sem parecer", val: ls.filter(function(l) { return l.justif > 0 && l.estado !== "ok"; }).length }
+          ];
+        },
+        filtrosExtra: [
+          { id: "just", rot: "Com justificativa", dica: "OSs em que o gestor escreveu ao menos uma justificativa no m\u00eas", fn: function(l) { return l.justif > 0; } },
+          { id: "just23", rot: "Justificativa nos 23", dica: "OSs com justificativa do gestor nos 23 indicadores", fn: function(l) { return l.justif >= 23; } },
+          { id: "justpend", rot: "Com justificativa, sem parecer", dica: "Gestor j\u00e1 justificou e os pareceres ainda n\u00e3o est\u00e3o prontos", fn: function(l) { return l.justif > 0 && l.estado !== "ok"; } }
+        ],
+        acaoLista: {
+          rot: "\ud83e\udd16 Gerar pareceres da lista",
+          dica: "Abre o agente da nuvem j\u00e1 preenchido com a Aba 1, este m\u00eas e as OSs da lista que ainda n\u00e3o est\u00e3o prontas",
+          alvo: function(v) { return v.filter(function(l) { return l.estado !== "ok" && l.os; }); },
+          fn: function(alvo) { abrirFecharMesIA({ ano: ano, mes: mes, os: alvo.map(function(l) { return l.os; }) }); }
+        }
       });
     }
     window.situacaoPareceresMes = situacaoPareceresMes;
@@ -9616,7 +9701,7 @@ function hydrateFromPowerBI() {
     // NPE-Iniciar-Agente com login + token da sessao; o fluxo confere o perfil e dispara o agente.
     // A senha e pedida de novo aqui (acao de impacto e, quando a sessao foi retomada pelo servidor,
     // o navegador nao tem o token).
-    function abrirFecharMesIA() {
+    function abrirFecharMesIA(preset) {
       if (!window.isMaster) { showToast("\u26a0\ufe0f Apenas usu\u00e1rios M\u00e1ster."); return; }
       var url = String(safeGetStorage("npe_flow_iniciar_agente_url", "https://defaultdff5d80f6e7141999a3fbf5dc8891d.18.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/15/workflows/0c3c4372cc7144c5a86f8996ff8cd732/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lpOJZksnp3DkRTmvuy_pzzGVTuG6jCGB4i4kyAwTIcA") || "");
       if (url.indexOf("https://") !== 0) {
@@ -9917,6 +10002,15 @@ function hydrateFromPowerBI() {
       document.body.appendChild(fundo);
       ajustarCaixaAoVisual(fundo);
       try { window.scrollTo(0, 0); } catch (e) {}
+      // 15/12/2026 (usuario): aberto pela situacao dos pareceres -- ja vem com a Aba 1, o mes e as OSs filtradas
+      if (preset && typeof preset === "object") {
+        ["fmEtAba1", "fmEtAba5", "fmEtAba3", "fmEtAba4", "fmEtAba6", "fmEtAba6g", "fmEtAba6s", "fmEtAba6d"].forEach(function(id) { if (el(id)) el(id).checked = (id === "fmEtAba1"); });
+        if (preset.ano) el("fmAno").value = String(preset.ano);
+        if (preset.mes) el("fmMes").value = String(preset.mes);
+        if (preset.os && preset.os.length) el("fmOs").value = preset.os.join(", ");
+        el("fmGravar").checked = true; el("fmRefazer").checked = false;
+        msg("Preenchido pela situa\u00e7\u00e3o dos pareceres: Aba 1, m\u00eas " + preset.mes + ", " + (preset.os || []).length + " OS(s). Digite sua senha, confira e clique em Iniciar o agente.", "#0f2b5c");
+      }
       atualizarBotaoIniciar();
       var c0 = window._NPE_TOKEN_AGENTE;
       if (c0 && c0.login === login && (Date.now() - c0.ts) < 3 * 3600 * 1000) atualizarAndamento(false);
