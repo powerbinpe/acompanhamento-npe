@@ -2993,7 +2993,9 @@
     // 2. indicadores mes a mes
     h.push('<section class="rl-cap"><h2><span>2</span>Indicadores mês a mês</h2><div class="rl-tab"><table><thead><tr><th>Indicador</th><th>Situação em ' + MES[b.mes] + '</th><th>Jan → ' + MES[b.mes] + '</th><th>Valores do mês</th></tr></thead><tbody>' +
       indsOrd(b.inds).map(function (x) { return "<tr><td>#" + x.id + " " + esc(x.nome) + '</td><td><span class="bk-pill ' + x.st + '">' + esc(x.pill) + "</span></td><td>" + stripHtml(x.strip) + '</td><td class="rl-cx">' + esc(x.val || "") + "</td></tr>"; }).join("") +
-      '</tbody></table><p class="rl-nota">Todos os meses avaliados pelos números do sistema, com ou sem comentário.</p></div></section>');
+      '</tbody></table><p class="rl-nota">Todos os meses avaliados pelos números do sistema, com ou sem comentário.</p></div>' +
+      // 16/12/2026 (usuario): o quadro dos Redutores da Meritocracia, que so aparecia na Gerencia, tambem no book da OS
+      '<div class="pa pa-embed">' + paRedutores(b) + "</div></section>");
     // 3. destaques positivos
     h.push('<section class="rl-cap"><h2><span>3</span>Destaques positivos: o que manter</h2>' + cardsPositivos(t.positivos) + "</section>");
     // 4. pontos de atencao
@@ -3780,7 +3782,8 @@
     ".pa-box.pa-larga{margin-top:18px}.pa-cartao,.pa-duas{gap:18px;margin-top:18px}.pa-idx a{border-color:#C3CEDD;box-shadow:0 1px 3px rgba(20,32,74,.08)}" +
     ".pa-ind tbody tr:nth-child(even) td,.pa-std tbody tr:nth-child(even) td{background:#F5F7FB}.pa-indbox .pa-ind{margin-top:2px}" +
     ".pa h3{padding-bottom:4px;border-bottom:2px solid var(--pa-navy)}" +
-    "@media(max-width:1100px){.pa-cartao,.pa-duas{grid-template-columns:1fr}}";
+    "@media(max-width:1100px){.pa-cartao,.pa-duas{grid-template-columns:1fr}}" +
+    ".pa.pa-embed{background:transparent;padding:0;border-radius:0;margin-top:18px}";
   (function () { var s = document.createElement("style"); s.id = "paCss"; s.textContent = PA_CSS; document.head.appendChild(s); })();
 
 
