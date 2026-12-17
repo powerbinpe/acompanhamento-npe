@@ -4305,6 +4305,7 @@
     var tg = '<div class="rl-tab"><table><thead><tr><th rowspan="2">Versão</th><th rowspan="2">Faturamento</th><th rowspan="2">Resultado</th><th rowspan="2">Margem</th><th colspan="3" style="text-align:center">Atual menos a versão</th></tr><tr><th style="text-align:right">Faturamento</th><th>Resultado</th><th>Margem</th></tr></thead><tbody>' +
       '<tr><td><b>Atual</b> (' + per + ")</td><td><b>" + moeda(A.f) + "</b></td><td><b>" + moeda(A.r) + "</b></td><td><b>" + pct(A.m) + "</b></td><td>–</td><td>–</td><td>–</td></tr>" +
       V.map(function (o) {
+        if (o.vazio && o.id === "REV4T") return "";   // 17/12 (usuario): a do 3o tri e a ultima do ano; a do 4o so se for cadastrada
         if (o.vazio) return '<tr><td>' + esc(o.rot) + '</td><td colspan="6" style="color:#64748B">aguardando o arquivo</td></tr>';
         var om = consMg(o.r, o.f);
         return "<tr><td>" + esc(o.rot) + "</td><td>" + moeda(o.f) + "</td><td>" + moeda(o.r) + "</td><td>" + pct(om) + "</td><td>" + consDif(A.f - o.f) + "</td><td>" + consDif(A.r - o.r) + "</td><td>" + consPP(A.m, om) + "</td></tr>";
