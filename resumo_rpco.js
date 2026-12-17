@@ -879,7 +879,7 @@
     // 07/12/2026 (usuario): a meta saiu da comparacao; fica so como referencia (linha da tabela), como o executivo
     if (S.semFc) {
       var nv = S.nova;
-      B.push({ t: "li", x: "**OS nova** (não estava no FCST anterior): " + MESX_E[m] + " com faturamento " + rsk(nv.fm) + " e resultado " + rsks(nv.rm) + (m < 12 ? "; " + restoTxt(m) + " com faturamento " + rsk(nv.fRes) + " e resultado " + rsks(nv.rRes) : "") + "." });
+      B.push({ t: "li", x: "**OS nova** (não estava no FCST anterior): " + MESX_E[m] + " com faturamento " + rsk(nv.fm) + " e resultado " + rsks(nv.rm) + "." });
       if (nv.mobiliz) B.push({ t: "sub", x: "Em mobilização: o custo entra antes do faturamento" + (nv.negDepois ? ", e a projeção segue negativa mesmo faturando" : "") + "." });
       else if (nv.negDepois) B.push({ t: "sub", x: "A projeção segue negativa mesmo faturando." });
     } else {

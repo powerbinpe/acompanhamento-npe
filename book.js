@@ -2711,7 +2711,7 @@
     if (EN) L.push("OSs ENCERRADAS (incluídas no total): " + EN.n + " OSs, resultado " + rs(EN.ra) + ", faturamento " + rs(EN.fa) + (S.enc.length ? "; maiores: " + S.enc.slice(0, 3).map(function (i) { return i.nome + " " + rs(i.ra) + ctD(i.ct); }).join("; ") : "") + ".");
     if (S.vf.top.length) L.push("  contra o FCST anterior (ano " + rs(T.dA) + "): " + S.vf.top.map(function (i) { return i.nome + " " + rs(i.ra) + " x " + rs(i.ra - i.dA) + " (" + MESF[mes] + " " + rs(i.dM) + ", projeção " + rs(i.dR) + (i.semFc ? ", OS nova" : "") + (i.enc ? ", encerrada" : "") + ")" + ctD(i.ct); }).join("; ") + ".");
     if (S.vf.confirmar.length) L.push("  a confirmar (o mês e a projeção andaram em sentidos opostos): " + S.vf.confirmar.map(function (i) { return i.nome + " " + MESF[mes] + " " + rs(i.dM) + ", projeção " + rs(i.dR) + ctD(i.ct); }).join("; ") + ".");
-    if (S.novas.length) { L.push("OSs NOVAS (não estavam no FCST anterior): somam resultado " + rs(S.nv.ra) + " e faturamento " + rs(S.nv.fa) + " no ano."); S.novas.forEach(function (x) { L.push("  " + x.nome + " (estágio " + (x.est || "–") + (x.ini ? ", início " + x.ini.split("-").reverse().join("/") : "") + "): " + MESF[mes] + " faturamento " + rs(x.fm) + ", resultado " + rs(x.rm) + "; restante do ano faturamento " + rs(x.fRes) + ", resultado " + rs(x.rRes) + "; ano " + rs(x.ra) + (x.mobiliz ? " — em mobilização: custo antes do faturamento" : "") + (x.negDepois ? " — projeção negativa mesmo faturando" : "") + "."); }); }
+    if (S.novas.length) { L.push("OSs NOVAS (não estavam no FCST anterior): somam resultado " + rs(S.nv.ra) + " e faturamento " + rs(S.nv.fa) + " no ano."); S.novas.forEach(function (x) { L.push("  " + x.nome + " (estágio " + (x.est || "–") + (x.ini ? ", início " + x.ini.split("-").reverse().join("/") : "") + "): " + MESF[mes] + " faturamento " + rs(x.fm) + ", resultado " + rs(x.rm) + "; ano faturamento " + rs(x.fa) + ", resultado " + rs(x.ra) + (x.mobiliz ? " — em mobilização: custo antes do faturamento" : "") + (x.negDepois ? " — projeção negativa mesmo faturando" : "") + "."); }); }
     return L;
   }
   function conferirGrupo(j, nivel) {
@@ -3136,8 +3136,8 @@
         return "<tr><td>" + esc(i.nome) + esc(nota) + "</td><td>" + moeda(i.ra) + "</td><td>" + moeda(i.ra - i.dA) + "</td>" + dif(i.dA) + dif(i.dM) + dif(i.dR) + "</tr>";
       })));
     if (S.novas.length) h += figura("OSs novas (não estavam no FCST anterior)", "somam " + moeda(S.nv.ra) + " de resultado e " + moeda(S.nv.fa) + " de faturamento no ano",
-      tab(["OS", "Estágio · início", "Faturamento de " + MES[m], "Resultado de " + MES[m], "Faturamento do restante", "Resultado do restante", "Resultado do ano"], S.novas.map(function (x) {
-        return "<tr><td>" + esc(x.nome) + (x.mobiliz ? "<br><small>em mobilização: o custo entra antes do faturamento</small>" : "") + (x.negDepois ? "<br><small>projeção negativa mesmo faturando: cobrar quando vira positiva</small>" : "") + "</td><td>" + esc((x.est || "–") + (x.ini ? " · " + x.ini.split("-").reverse().join("/") : "")) + "</td><td>" + moeda(x.fm) + "</td><td>" + moeda(x.rm) + "</td><td>" + moeda(x.fRes) + "</td><td>" + moeda(x.rRes) + '</td><td class="' + (x.ra < 0 ? "neg" : "pos") + '">' + moeda(x.ra) + "</td></tr>";
+      tab(["OS", "Estágio · início", "Faturamento de " + MES[m], "Resultado de " + MES[m], "Faturamento do ano", "Resultado do ano"], S.novas.map(function (x) {
+        return "<tr><td>" + esc(x.nome) + (x.mobiliz ? "<br><small>em mobilização: o custo entra antes do faturamento</small>" : "") + (x.negDepois ? "<br><small>projeção negativa mesmo faturando: cobrar quando vira positiva</small>" : "") + "</td><td>" + esc((x.est || "–") + (x.ini ? " · " + x.ini.split("-").reverse().join("/") : "")) + "</td><td>" + moeda(x.fm) + "</td><td>" + moeda(x.rm) + "</td><td>" + moeda(x.fa) + '</td><td class="' + (x.ra < 0 ? "neg" : "pos") + '">' + moeda(x.ra) + "</td></tr>";
       })));
     return h;
   }
@@ -3909,11 +3909,11 @@
     });
     L.push("");
     L.push("EMPRESA, ANO " + ano + " (realizado até " + MESF[mes] + " + projetado até dezembro): total faturamento " + rs(T.fa) + " x FCST anterior " + rs(T.fp) + " | total resultado " + rs(T.ra) + " x FCST anterior " + rs(T.rp) + " | margem " + mg(T.ra, T.fa) + " x " + mg(T.rp, T.fp) + ".");
-    if (MT) L.push("REFERÊNCIA (fora da comparação; não use para avaliar): meta da empresa (soma das metas dos negócios) faturamento " + rs(MT.f) + ", resultado " + rs(MT.r) + ", margem " + mg(MT.r, MT.f) + ".");
+    if (MT) L.push("REFERÊNCIA (fora da comparação; não use para avaliar): Meta Operacional (soma das metas dos negócios) faturamento " + rs(MT.f) + ", resultado " + rs(MT.r) + ", margem " + mg(MT.r, MT.f) + ".");
     L.push("ANO x FCST ANTERIOR: resultado " + rs(T.dA) + " = " + MESF[mes] + " " + rs(T.dM) + " + projeção de " + resto + " " + rs(T.dR) + ". Faturamento do ano " + rs(T.fa - T.fp) + ".");
     if (E.novas.length) {
       L.push("OSs NOVAS (não estavam no FCST anterior): somam resultado " + rs(E.nv.ra) + " e faturamento " + rs(E.nv.fa) + " no ano; as OSs que já existiam variaram " + rs(T.dA - E.nv.ra) + ".");
-      E.novas.forEach(function (x) { L.push("  " + x.nome + " (estágio " + (x.est || "–") + (x.ini ? ", início " + x.ini.split("-").reverse().join("/") : "") + "): " + MESF[mes] + " faturamento " + rs(x.fm) + ", resultado " + rs(x.rm) + "; restante do ano faturamento " + rs(x.fRes) + ", resultado " + rs(x.rRes) + "; ano " + rs(x.ra) + (x.mobiliz ? " — em mobilização: custo antes do faturamento" : "") + (x.negDepois ? " — projeção negativa mesmo faturando" : "") + "."); });
+      E.novas.forEach(function (x) { L.push("  " + x.nome + " (estágio " + (x.est || "–") + (x.ini ? ", início " + x.ini.split("-").reverse().join("/") : "") + "): " + MESF[mes] + " faturamento " + rs(x.fm) + ", resultado " + rs(x.rm) + "; ano faturamento " + rs(x.fa) + ", resultado " + rs(x.ra) + (x.mobiliz ? " — em mobilização: custo antes do faturamento" : "") + (x.negDepois ? " — projeção negativa mesmo faturando" : "") + "."); });
     }
     E.N.forEach(function (z) {
       var A = z.A, Op = z.op || A;
@@ -3982,14 +3982,14 @@
       '</div><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez x FCST anterior</h3>' +
       (temFp ? varCel("Faturamento", T.fa, T.fp, moeda) : "") + varCel("Resultado", T.ra, T.rp, moeda) + (temFp && T.fa && T.fp ? varCel("Margem", T.ra / T.fa, T.rp / T.fp, pct, true) : "") + "</div></section>");
     // 07/12/2026 (usuario): a meta saiu da comparacao; o valor da meta da empresa aparece so como referencia
-    if (MT) h.push('<p class="rl-nota">Meta da empresa (referência, fora da comparação; soma das metas dos negócios): faturamento ' + moeda(MT.f) + " · resultado " + moeda(MT.r) + " · margem " + pct(MT.f ? MT.r / MT.f : null) + ".</p>");
+    if (MT) h.push('<p class="rl-nota">Meta Operacional (referência, fora da comparação; soma das metas dos negócios): faturamento ' + moeda(MT.f) + " · resultado " + moeda(MT.r) + " · margem " + pct(MT.f ? MT.r / MT.f : null) + ".</p>");
     if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
     if (b.D) h.push(secIdxDir(b.D, b));
-    var tabN = tab(["Negócio", "Resultado de " + MES[m], "FCST de " + MES[m], "Resultado do ano", "FCST anterior", "OSs ativas", "Meta (referência)", "Encerradas"], E.N.map(function (z) {
+    var tabN = tab(["Negócio", "Resultado de " + MES[m], "FCST de " + MES[m], "Resultado do ano", "FCST anterior", "OSs ativas", "Meta Operacional (referência)", "Encerradas"], E.N.map(function (z) {
       var o = z.op || z.A;
       return "<tr><td>" + esc(z.neg) + '</td><td class="' + (z.A.rm < z.A.rmp ? "neg" : "pos") + '">' + moeda(z.A.rm) + "</td><td>" + moeda(z.A.rmp) + '</td><td class="' + (z.A.ra < z.A.rp ? "neg" : "pos") + '">' + moeda(z.A.ra) + "</td><td>" + moeda(z.A.rp) +
         '</td><td>' + moeda(o.ra) + "</td><td>" + (z.meta ? moeda(z.meta.r) : "–") + "</td><td>" + (z.enc ? moeda(z.enc.ra) : "–") + "</td></tr>";
-    }), "Resultado do ano = total do negócio, contra o FCST anterior. A meta do painel Acompanhamento Operacional (OSs novas, ativas e atuais) aparece só como referência, fora da comparação; as encerradas ficam na última coluna.");
+    }), "Resultado do ano = total do negócio, contra o FCST anterior. A Meta Operacional (meta do painel Acompanhamento Operacional; OSs novas, ativas e atuais) aparece só como referência, fora da comparação; as encerradas ficam na última coluna.");
     h.push(cap(++nc, "Sumário executivo", '<div class="rl-txt">' + par(t.sumario) + "</div>" + figura("Os negócios", "ano e " + mesN, tabN)));
     E.N.forEach(function (z) {
       var corpo = par(t.negocios && t.negocios[z.neg]), vm = z.vm;
@@ -4002,8 +4002,8 @@
       h.push(cap(++nc, z.neg, corpo));
     });
     if (E.novas.length) h.push(cap(++nc, "OSs novas (não estavam no FCST anterior)", figura("Quanto cada OS nova mudou o ano", "somam " + moeda(E.nv.ra) + " de resultado e " + moeda(E.nv.fa) + " de faturamento",
-      tab(["OS", "Estágio · início", "Faturamento de " + MES[m], "Resultado de " + MES[m], "Faturamento do restante", "Resultado do restante", "Resultado do ano"], E.novas.map(function (x) {
-        return "<tr><td>" + esc(x.nome) + (x.mobiliz ? "<br><small>em mobilização: o custo entra antes do faturamento</small>" : "") + (x.negDepois ? "<br><small>projeção negativa mesmo faturando: cobrar quando vira positiva</small>" : "") + "</td><td>" + esc((x.est || "–") + (x.ini ? " · " + x.ini.split("-").reverse().join("/") : "")) + "</td><td>" + moeda(x.fm) + "</td><td>" + moeda(x.rm) + "</td><td>" + moeda(x.fRes) + "</td><td>" + moeda(x.rRes) + '</td><td class="' + (x.ra < 0 ? "neg" : "pos") + '">' + moeda(x.ra) + "</td></tr>";
+      tab(["OS", "Estágio · início", "Faturamento de " + MES[m], "Resultado de " + MES[m], "Faturamento do ano", "Resultado do ano"], E.novas.map(function (x) {
+        return "<tr><td>" + esc(x.nome) + (x.mobiliz ? "<br><small>em mobilização: o custo entra antes do faturamento</small>" : "") + (x.negDepois ? "<br><small>projeção negativa mesmo faturando: cobrar quando vira positiva</small>" : "") + "</td><td>" + esc((x.est || "–") + (x.ini ? " · " + x.ini.split("-").reverse().join("/") : "")) + "</td><td>" + moeda(x.fm) + "</td><td>" + moeda(x.rm) + "</td><td>" + moeda(x.fa) + '</td><td class="' + (x.ra < 0 ? "neg" : "pos") + '">' + moeda(x.ra) + "</td></tr>";
       })))));
     if (E.sup && E.sup.length) {
       var ns = E.sup.filter(function (s) { return s.topMes.length; }).map(function (s) { return "<p>" + esc(s.nome) + ": em " + esc(mesN) + ", quase toda a diferença está em " + esc(s.topMes.map(function (o) { return o.nome + " (" + (o.dM > 0 ? "+" : "") + moeda(o.dM) + ")"; }).join(" e ")) + ".</p>"; }).join("");
@@ -4032,7 +4032,7 @@
   async function gravarConsAtual(d, login) {
     if (!d || !d.ano) return;
     var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
-    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, neg: d.neg, negCls: d.negCls, ss: d.ss, em: new Date().toISOString(), por: login || (s && s.login) || "" };
+    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, neg: d.neg, negCls: d.negCls, ss: d.ss, meta: d.meta || null, em: new Date().toISOString(), por: login || (s && s.login) || "" };
     await gravar("dir", "CONSELHO " + d.ano, reg);
     return reg;
   }
@@ -4056,7 +4056,15 @@
       var k = cls[c] || "SEM CLASSIFICACAO NA CTT", a = (negCls[n] = negCls[n] || {}), b = (a[k] = a[k] || { fa: 0, ra: 0, n: 0 });
       b.fa += vals[c].fa; b.ra += vals[c].ra; b.n++;
     });
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss };
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss, meta: consMetaDeE(E) };
+  }
+  // 17/12/2026 (usuario): Meta Operacional = soma das metas dos negocios (a mesma do relatorio da empresa, E.metaT),
+  // aberta por negocio; nao tem classificacao.
+  function consMetaDeE(E) {
+    if (!E || !E.metaT || !(E.metaT.f || E.metaT.r)) return null;
+    var m = { f: E.metaT.f, r: E.metaT.r, neg: {} };
+    (E.N || []).forEach(function (z) { if (z.meta && (z.meta.f || z.meta.r)) m.neg[z.neg] = { f: z.meta.f, r: z.meta.r }; });
+    return m;
   }
   async function gerarDiretoria(opts) {
     opts = opts || {};
@@ -4236,7 +4244,8 @@
       _cons = { ano: ano, p: null, d: null, erro: "" };
       _cons.p = (async function () {
         var salvo = null;
-        try { var mp = await lerNivel("dir", !!recarregar), r0 = mp["CONSELHO " + ano]; if (r0 && r0.d && r0.d.ano === ano) salvo = r0.d; } catch (eL) {}
+        try { var mp = await lerNivel("dir", !!recarregar), r0 = mp["CONSELHO " + ano]; if (r0 && r0.d && r0.d.ano === ano) salvo = r0.d;
+          var re = mp.EMPRESA; if (salvo && !salvo.meta && re && re.d && +re.d.ano === +ano && re.d.E) salvo.meta = consMetaDeE(re.d.E); } catch (eL) {}
         if (salvo && !recarregar) { _cons.d = salvo; return; }
         try {
           var d = await anoAtualEmpresa(ano);
@@ -4266,6 +4275,14 @@
   function consDif(v) { return v == null || isNaN(v) ? "–" : (v > 0 ? "+" : "") + moeda(v); }
   function consPP(a, b) { if (a == null || b == null) return "–"; var d = (a - b) * 100; return (d > 0 ? "+" : "") + fmt(d, 2) + " p.p."; }
   function consMg(r, f) { return f ? r / f : null; }
+  // 17/12/2026 (usuario): seta ao lado de cada referencia (Budget, revisoes, Meta Operacional): o Atual, que e o
+  // ponto de comparacao, esta acima (▲, verde) ou abaixo (▼, vermelho) dela. O numero fica na cor normal.
+  function consSeta(a, v, ehMg) {
+    if (a == null || v == null || isNaN(a) || isNaN(v)) return "";
+    var d = a - v; if (Math.abs(d) < (ehMg ? 0.00005 : 0.5)) return '<span class="cons-seta eq" title="Atual igual">=</span>';
+    return d > 0 ? '<span class="cons-seta up" title="Atual acima">▲</span>' : '<span class="cons-seta dn" title="Atual abaixo">▼</span>';
+  }
+  var CONS_NOTA_SETA = "▲ / ▼ ao lado de cada referência (Budget, revisões e Meta Operacional): o Atual, que é o ponto de comparação, está acima (▲) ou abaixo (▼) dela.";
   function htmlConselho(ano, n0) {
     var parte = typeof n0 === "number", k0 = parte ? n0 : 0;
     var fim = function (html, n) { return parte ? { html: html, n: n } : html; };
@@ -4275,6 +4292,7 @@
     if (!d) return fim((parte ? faixa("") : "") + '<p class="bk-vazio">Não consegui ler o ano no painel' + (_cons.erro ? ": " + esc(_cons.erro) : "") + ". Clique em ↻ Atualizar.</p>", 0);
     var A = { f: d.fa, r: d.ra, m: consMg(d.ra, d.fa) }, bud = V.filter(function (o) { return o.id === "BUDGET" && !o.vazio; })[0] || null;
     var ult = cheias[cheias.length - 1]; if (ult === bud) ult = null;
+    var MO = d.meta && (d.meta.f || d.meta.r) ? { id: "META", rot: "Meta Operacional", f: d.meta.f, r: d.meta.r, neg: d.meta.neg || {} } : null;
     if (!cheias.some(function (o) { return o.id === consVer; })) consVer = cheias[0].id;
     var ref = V.filter(function (o) { return o.id === consVer; })[0];
     var per = "realizado até " + MES[d.mes] + " + projetado até dez";
@@ -4292,7 +4310,7 @@
     // cartoes: Atual contra o Budget e contra a ultima revisao (cor so no fundo; valor negativo em vermelho)
     function grupo(tit, o) {
       if (!o) return "";
-      var om = consMg(o.r, o.f), rc = o.id === "BUDGET" ? "Budget" : "revisão";
+      var om = consMg(o.r, o.f), rc = o.id === "BUDGET" ? "Budget" : o.id === "META" ? "meta" : "revisão";
       function cel(l, v, s2, bom) { return '<div class="rl-num ' + (bom == null ? "" : bom ? "ok" : "bad") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s2 + "</span></div>"; }
       return '<div class="rl-nums-g"><h3>' + esc(tit) + "</h3>" +
         cel("Faturamento", consDif(A.f - o.f), "atual " + moeda(A.f) + " · " + rc + " " + moeda(o.f), A.f >= o.f) +
@@ -4300,7 +4318,8 @@
         cel("Margem", consPP(A.m, om), "atual " + pct(A.m) + " · " + rc + " " + pct(om), A.m != null && om != null ? A.m >= om : null) + "</div>";
     }
     h.push(htmlAvisos + linhaLido);
-    h.push('<section class="rl-nums">' + grupo("Atual × " + (bud ? bud.rot : ""), bud) + (ult ? grupo("Atual × " + ult.rot, ult) : "") + "</section>");
+    h.push('<section class="rl-nums' + (MO && bud && ult ? " cons-nums3" : "") + '">' + grupo("Atual × " + (bud ? bud.rot : ""), bud) + (ult ? grupo("Atual × " + ult.rot, ult) : "") + (MO ? grupo("Atual × Meta Operacional", MO) : "") + "</section>");
+    h.push('<p class="cons-nota-seta">' + esc(CONS_NOTA_SETA) + (MO ? "" : " A Meta Operacional aparece depois de ↻ Atualizar dados.") + "</p>");
     // 1. comparativo geral entre as versoes
     // 17/12/2026 (usuario): uma tabela so, sem grafico repetindo os mesmos numeros; as diferencas entre as versoes ficam
     // na propria tabela: Atual menos a versao e a versao menos a anterior (1o tri x Budget, 2o x 1o, 3o x 2o).
@@ -4311,14 +4330,16 @@
         if (o.vazio) return '<tr><td>' + esc(o.rot) + '</td><td colspan="9" style="color:#64748B">aguardando o arquivo</td></tr>';
         var om = consMg(o.r, o.f), a = antes, am = a ? consMg(a.r, a.f) : null; antes = o;
         var cmp = a ? "<td>" + consDif(o.f - a.f) + "</td><td>" + consDif(o.r - a.r) + "</td><td>" + consPP(om, am) + "</td>" : '<td colspan="3" style="color:#64748B;text-align:center">referência</td>';
-        return "<tr><td>" + esc(o.rot) + (a ? '<small class="rl-v">anterior: ' + esc(CONS_CURTO[a.id] || a.rot) + "</small>" : "") + "</td><td>" + moeda(o.f) + "</td><td>" + moeda(o.r) + "</td><td>" + pct(om) + "</td><td>" + consDif(A.f - o.f) + "</td><td>" + consDif(A.r - o.r) + '</td><td class="cons-sep">' + consPP(A.m, om) + "</td>" + cmp + "</tr>";
-      }).join("") + "</tbody></table></div>";
+        return "<tr><td>" + esc(o.rot) + (a ? '<small class="rl-v">anterior: ' + esc(CONS_CURTO[a.id] || a.rot) + "</small>" : "") + "</td><td>" + moeda(o.f) + consSeta(A.f, o.f) + "</td><td>" + moeda(o.r) + consSeta(A.r, o.r) + "</td><td>" + pct(om) + consSeta(A.m, om, true) + "</td><td>" + consDif(A.f - o.f) + "</td><td>" + consDif(A.r - o.r) + '</td><td class="cons-sep">' + consPP(A.m, om) + "</td>" + cmp + "</tr>";
+      }).join("") +
+      (MO ? (function () { var om = consMg(MO.r, MO.f); return '<tr class="cons-meta"><td>Meta Operacional<small class="rl-v">soma das metas dos negócios</small></td><td>' + moeda(MO.f) + consSeta(A.f, MO.f) + "</td><td>" + moeda(MO.r) + consSeta(A.r, MO.r) + "</td><td>" + pct(om) + consSeta(A.m, om, true) + "</td><td>" + consDif(A.f - MO.f) + "</td><td>" + consDif(A.r - MO.r) + '</td><td class="cons-sep">' + consPP(A.m, om) + '</td><td colspan="3" style="color:#64748B;text-align:center">fora da sequência das versões</td></tr>'; })() : "") +
+      "</tbody></table></div>";
     h.push('<section class="rl-cap"><h2><span>' + (k0 + 1) + '</span>Comparativo geral entre as versões</h2>' + tg + "</section>");
     h.push(consCincoVersoes(A, d, V, k0 + 2, per));
     // 3. por negocio -- 17/12/2026 (usuario): uma tabela so, para impressao (antes, botoes para escolher a versao).
     // Cada negocio em tres linhas (faturamento, resultado, margem); colunas: Atual e cada versao com a diferenca
     // Atual menos a versao ao lado. A classificacao fica no quadro anterior.
-    var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], VN = V.filter(function (o) { return !o.vazio; });
+    var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], VN = V.filter(function (o) { return !o.vazio; }).concat(MO ? [MO] : []);
     VN.forEach(function (o) { Object.keys(o.neg).forEach(function (n) { if (negs.indexOf(n) < 0) negs.push(n); }); });
     var blocos = [];
     negs.forEach(function (n) {
@@ -4337,17 +4358,19 @@
         var difV = function (a, b) { return L[1] === "m" ? consPP(a, b) : consDif(a - b); };
         var va = val(B.a);
         return '<tr class="' + (B.tot ? "cons-tot" : li === 0 ? "cons-ini" : "") + '">' + (li === 0 ? '<td rowspan="3" class="cons-neg-n">' + esc(B.rot) + "</td>" : "") + '<td style="text-align:left;color:#24324D">' + L[0] + '</td><td class="cons-sep"><b>' + fmtV(va) + "</b></td>" +
-          B.v.map(function (x) { if (!x) return '<td>–</td><td class="cons-sep">–</td>'; var vv = val(x); return "<td>" + fmtV(vv) + '</td><td class="cons-sep">' + difV(va, vv) + "</td>"; }).join("") + "</tr>";
+          B.v.map(function (x) { if (!x) return '<td>–</td><td class="cons-sep">–</td>'; var vv = val(x); return "<td>" + fmtV(vv) + consSeta(va, vv, L[1] === "m") + '</td><td class="cons-sep">' + difV(va, vv) + "</td>"; }).join("") + "</tr>";
       }).join("");
     }).join("");
     var tn = '<div class="rl-tab cons5 consneg"><table><thead><tr>' + th1 + "</tr><tr>" + th2 + "</tr></thead><tbody>" + corpo + "</tbody></table></div>";
-    h.push('<section class="rl-cap"><h2><span>' + (k0 + 3) + '</span>Por negócio · Atual × Budget × revisões</h2>' +
-      '<figure class="rl-fig"><figcaption><b>Faturamento, resultado e margem</b><span>diferença = Atual menos a versão; margem = resultado ÷ faturamento, diferença em p.p.</span></figcaption>' + tn + "</figure></section>");
+    h.push('<section class="rl-cap"><h2><span>' + (k0 + 3) + '</span>Por negócio · Atual × Budget × revisões' + (MO ? " × Meta Operacional" : "") + '</h2>' +
+      '<figure class="rl-fig"><figcaption><b>Faturamento, resultado e margem</b><span>diferença = Atual menos a referência; margem = resultado ÷ faturamento, diferença em p.p.; ▲ / ▼ = Atual acima / abaixo da referência</span></figcaption>' + tn + "</figure></section>");
     // notas
     var nc = V.filter(function (o) { return o.c; }), notas = [];
     notas.push("Atual = ano da empresa no painel RESULTADOS: ROTINA, PARADA, LOCACOES e OFICINA, realizado até " + MESF[d.mes] + " + projetado até dezembro, encerradas incluídas, sem encargos financeiros. É o mesmo total do relatório da empresa.");
     notas.push("Este comparativo é o resultado da Operação: os créditos tributários (F95000, Overhead) ficam fora de todas as linhas" + (nc.length ? " (" + nc.map(function (o) { return o.rot.toLowerCase() + " " + moeda(o.c); }).join("; ") + ")" : "") + ".");
     notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
+    if (MO) notas.push("Meta Operacional = soma das metas dos negócios no cadastro de metas, a mesma do relatório da empresa. Não é aberta por classificação, por isso fica fora do quadro por classificação. Aqui ela é comparada com o Atual inteiro (encerradas incluídas), como as demais versões.");
+    notas.push(CONS_NOTA_SETA);
     notas.push("Budget e revisões: valores do ano cadastrados em Cadastro › Budget e FCST do Conselho. Origem de cada versão: " + V.filter(function (o) { return !o.vazio && o.origem; }).map(function (o) { return (CONS_CURTO[o.id] || o.rot) + " = " + o.origem; }).join("; ") + ".");
     h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
     return parte ? fim(h.join(""), 3) : '<article class="rl">' + h.join("") + "</article>";
@@ -4358,7 +4381,7 @@
   // por versao, faturamento, lucro bruto e % do ano. Graficos: faturamento e resultado do ano por versao, um grafico
   // para cada medida (escalas diferentes), barras a partir do zero. Creditos tributarios seguem fora (consVersoes).
   var CONS_CLS = ["CARTEIRA", "ENCERRADO", "PROSPECCAO", "PROSPECCAO NOVA", "SPOT'S"], CONS_NEG = ["LOCACOES", "OFICINA", "PARADA", "ROTINA"];
-  var CONS_CURTO = { BUDGET: "Budget", REV1T: "1º tri", REV2T: "2º tri", REV3T: "3º tri", REV4T: "4º tri" };
+  var CONS_CURTO = { BUDGET: "Budget", REV1T: "1º tri", REV2T: "2º tri", REV3T: "3º tri", REV4T: "4º tri", META: "Meta Operacional" };
   function consCincoVersoes(A0, d, V, num, per) {
     var cols = [{ id: "ATUAL", rot: "Atual", f: A0.f, r: A0.r, get: function (c, n) { var x = d.negCls && d.negCls[n] && d.negCls[n][c]; return x ? { f: x.fa || 0, r: x.ra || 0 } : null; } }];
     V.forEach(function (o) {
@@ -4378,25 +4401,32 @@
     // valores em R$ sem o simbolo (dito no titulo), para caber as cinco versoes; negativo entre parenteses e em vermelho
     var nv = function (v) { if (v == null || isNaN(v)) return "–"; var t = fmt(Math.abs(v), 0); return v < 0 ? '<span class="cons-neg">(' + t + ")</span>" : t; };
     var np = function (r, f) { if (!f) return "–"; var p = r / f; return p < 0 ? '<span class="cons-neg">' + pct(p, 1) + "</span>" : pct(p, 1); };
-    var cel = function (x, vazio) { if (vazio || !x) return '<td>–</td><td>–</td><td class="cons-sep">–</td>'; return "<td>" + nv(x.f) + "</td><td>" + nv(x.r) + '</td><td class="cons-sep">' + np(x.r, x.f) + "</td>"; };
+    var cel = function (x, vazio, ax) {
+      if (vazio || !x) return '<td>–</td><td>–</td><td class="cons-sep">–</td>';
+      var sF = ax ? consSeta(ax.f, x.f) : "", sR = ax ? consSeta(ax.r, x.r) : "", sM = ax && ax.f && x.f ? consSeta(ax.r / ax.f, x.r / x.f, true) : "";
+      return "<td>" + nv(x.f) + sF + "</td><td>" + nv(x.r) + sR + '</td><td class="cons-sep">' + np(x.r, x.f) + sM + "</td>";
+    };
+    var linha = function (xs) { return xs.map(function (x, i) { return cel(x, cols[i].vazio, i > 0 ? xs[0] : null); }).join(""); };
     var h = '<div class="rl-tab cons5"><table><thead><tr><th rowspan="2">Descrição</th>' +
       cols.map(function (c) { return '<th colspan="3" class="cons-sep" style="text-align:center">' + esc(c.rot) + (c.id === "ATUAL" ? '<small class="rl-v" style="color:#fff">' + esc(per.replace("realizado até ", "real. até ").replace("projetado até ", "proj. até ")) + "</small>" : c.vazio ? '<small class="rl-v" style="color:#fff">aguardando</small>' : "") + "</th>"; }).join("") + "</tr><tr>" +
       cols.map(function () { return '<th>Fat. ano</th><th>Lucro bruto</th><th class="cons-sep">%</th>'; }).join("") + "</tr></thead><tbody>";
     cls.forEach(function (c) {
       var ns = negPor[c].slice().sort(ordem(negPor[c], CONS_NEG));
-      h += '<tr class="cons-cls"><td>' + esc(nomeCls(c)) + "</td>" + cols.map(function (k) {
-        if (k.vazio) return cel(null, true);
-        var s = null; ns.forEach(function (n) { var x = k.get(c, n); if (x) { s = s || { f: 0, r: 0 }; s.f += x.f; s.r += x.r; } }); return cel(s);
-      }).join("") + "</tr>";
-      ns.forEach(function (n) { h += '<tr><td style="padding-left:26px">' + esc(n) + "</td>" + cols.map(function (k) { return cel(k.vazio ? null : k.get(c, n), k.vazio); }).join("") + "</tr>"; });
+      h += '<tr class="cons-cls"><td>' + esc(nomeCls(c)) + "</td>" + linha(cols.map(function (k) {
+        if (k.vazio) return null;
+        var s = null; ns.forEach(function (n) { var x = k.get(c, n); if (x) { s = s || { f: 0, r: 0 }; s.f += x.f; s.r += x.r; } }); return s;
+      })) + "</tr>";
+      ns.forEach(function (n) { h += '<tr><td style="padding-left:26px">' + esc(n) + "</td>" + linha(cols.map(function (k) { return k.vazio ? null : k.get(c, n); })) + "</tr>"; });
     });
-    h += '<tr class="cons-tot"><td>Total</td>' + cols.map(function (k) { return cel(k.vazio ? null : { f: k.f, r: k.r }, k.vazio); }).join("") + "</tr></tbody></table></div>";
+    h += '<tr class="cons-tot"><td>Total</td>' + linha(cols.map(function (k) { return k.vazio ? null : { f: k.f, r: k.r }; })) + "</tr></tbody></table></div>";
     return '<section class="rl-cap"><h2><span>' + num + "</span>Por classificação e negócio · Atual × Budget × revisões</h2>" +
-      '<figure class="rl-fig"><figcaption><b>Faturamento, lucro bruto e % de cada versão</b><span>valores do ano em R$, na mesma estrutura do arquivo do Conselho; % = lucro bruto ÷ faturamento; – = a versão não tem a linha</span></figcaption>' + h + "</figure></section>";
+      '<figure class="rl-fig"><figcaption><b>Faturamento, lucro bruto e % de cada versão</b><span>valores do ano em R$, na mesma estrutura do arquivo do Conselho; % = lucro bruto ÷ faturamento; – = a versão não tem a linha; ▲ / ▼ = Atual acima / abaixo da versão</span></figcaption>' + h + "</figure></section>";
   }
   var CONS_CSS = "\n.rl-tab.cons5 table{font-size:15px}.rl-tab.cons5 th,.rl-tab.cons5 td{padding:5px 6px}.rl-tab.cons5 th.cons-sep,.rl-tab.cons5 td.cons-sep,.rl-tab td.cons-sep,.rl-tab th.cons-sep{border-right:2px solid #DCE3F0}" +
     ".rl-tab.cons5 thead tr:first-child th{border-right:2px solid rgba(255,255,255,.35)}.rl-tab.cons5 tr.cons-cls td{font-weight:800;color:#14204A;background:#EEF2FA!important}.rl-tab.cons5 tr.cons-tot td{font-weight:900;border-top:2px solid #14204A;background:#E2E8F3!important}" +
-    ".ges-com p.ges-lista{font-size:15px!important;color:#475569;font-style:italic}.ges-tres{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;align-items:start}.ges-tres .rl-fig{margin:6px 0}@media (max-width:1100px){.ges-tres{grid-template-columns:1fr}}.rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}";
+    ".ges-com p.ges-lista{font-size:15px!important;color:#475569;font-style:italic}.ges-tres{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;align-items:start}.ges-tres .rl-fig{margin:6px 0}@media (max-width:1100px){.ges-tres{grid-template-columns:1fr}}.rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}" +
+    ".cons-seta{display:inline-block;font-size:9px;margin-left:2px;vertical-align:1px;font-weight:700}.cons-seta.up{color:#15803D}.cons-seta.dn{color:#B42318}.cons-seta.eq{color:#64748B}" +
+    ".rl-nums.cons-nums3{grid-template-columns:repeat(3,1fr)}@media (max-width:1100px){.rl-nums.cons-nums3{grid-template-columns:1fr}}.cons-nota-seta{margin:0 0 10px;font-size:14px;color:#475569}.rl-tab tr.cons-meta td{border-top:2px dashed #C9D3E6}";
   (function () { var s = document.getElementById("bkCss"); if (s) s.textContent += CONS_CSS; })();
 
   // ------------------------------------------------------------------ Gestão das OSs (10/12 e 11/12/2026)
