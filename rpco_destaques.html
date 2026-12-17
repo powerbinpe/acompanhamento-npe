@@ -136,6 +136,14 @@
   tr.foco td { background: #dbeafe !important; }
   tr.novo td { background: #f0fdf4; }
   tr.desativada td { opacity: .45; text-decoration: line-through; }
+  table.grade.bc { table-layout: auto; min-width: 1700px; }
+  table.grade.bc td, table.grade.bc th { padding: 5px 6px; }
+  table.grade.bc td:first-child { min-width: 220px; }
+  table.grade.bc td input.v { min-width: 96px; padding: 5px 6px; }
+  table.grade.bc tr.bc-tot td { background: var(--bg-soft); font-weight: 700; border-top: 2px solid var(--line); }
+  .bc-colar { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+  .bc-colar textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 Consolas, monospace; border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+  .bc-colar-bot { display: flex; gap: 8px; }
   tr.grupo-linha td { background: var(--bg-soft); border-top: 2px solid var(--line); padding: 8px 10px; }
   tr.grupo-linha b { font-size: .86rem; }
   textarea.obs-geral { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.5; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-card); color: inherit; resize: vertical; }
@@ -568,6 +576,7 @@
     CAMPOS_TXT.forEach(function (c) { r[c] = it[c] == null ? "" : String(it[c]); });
     ["FatMeta", "ResMeta", "MargemMeta", "OrdemRanking"].forEach(function (c) { r[c] = it[c] == null || it[c] === "" ? null : Number(it[c]); });
     r.Ano = Number(it.Ano) || 0;
+    r.Mes = it.Mes == null || it.Mes === "" ? null : Number(it.Mes);   // Budget/FCST do Conselho: 0 = ano, 1-12 = mes
     // margem sempre visivel: linhas antigas gravadas so com resultado ganham a margem calculada (sem contar como alteracao)
     if (r.MargemMeta == null && r.FatMeta > 0 && r.ResMeta != null) r.MargemMeta = Math.round(r.ResMeta / r.FatMeta * 1e6) / 1e6;
     snapshot(r);
@@ -837,6 +846,7 @@
   function tratarResp(res) {
     if (res && res.status === 200 && res.json && Array.isArray(res.json.parametros)) {
       RESP = res.json.parametros.filter(function (p) { return String(p.tipo) === "RESPONSAVEL" && String(p.ativo) === "Sim"; });
+      BC_ANT = res.json.parametros.filter(function (p) { return String(p.tipo) === "BUDGET_CONSELHO" && String(p.ativo) === "Sim"; });
       RESP_OK = true;
     } else RESP_OK = false;
   }
@@ -972,7 +982,7 @@
     if (erroCarga) return '<div class="aviso erro"><h3>Metas indisponíveis</h3><p>' + esc(erroCarga) + '</p></div><button type="button" class="btn" data-acao="recarregar">Tentar de novo</button>';
     var edita = ehProprietario();
     return '<div id="topoMetas">' + htmlTopo(edita) + "</div>" + '<div id="rapido">' + htmlRapido(edita) + "</div>" + '<div id="barraMetas">' + htmlBarra(edita) + "</div>" +
-      (MODO_LOC ? htmlOS(false) : htmlEmpresa(edita) + htmlSupers(edita) + htmlOutrosGerentes(edita) + htmlOS(edita) + htmlObservacoes(edita));
+      (MODO_LOC ? htmlOS(false) : htmlEmpresa(edita) + htmlConselhoMetas(edita) + htmlSupers(edita) + htmlOutrosGerentes(edita) + htmlOS(edita) + htmlObservacoes(edita));
   }
 
   // ---- aviso de OS vigente sem meta: clicar abre o cadastro rapido logo abaixo
@@ -1095,6 +1105,172 @@
       tabela("", "<thead>" + cabecalho("Empresa · por negócio", "EN", edita ? botaoNovo("EMPRESA", "N") : "") + tit("Negócio") + "</thead><tbody>" + linhasEmpresa(n, edita, "N", todas) + "</tbody>") +
       tabela("", "<thead>" + cabecalho("Empresa · por classificação", "EC", edita ? botaoNovo("EMPRESA", "C") : "") + tit("Classificação") + "</thead><tbody>" + linhasEmpresa(c, edita, "C", todas) + "</tbody>") +
       "</section>";
+  }
+
+  // ---- Budget e FCST do Conselho (17/12/2026, pedido do usuario: centralizar na aba Metas)
+  // Base na META_FINANCEIRA: Nivel CONSELHO_<versao> (BUDGET, REV1T a REV4T), por negocio x classificacao.
+  // Coluna Mes: 1 a 12 = valor do mes; 0 = ano inteiro sem abertura (2026 so tem o total do ano de cada versao).
+  // Descricao = o negocio como veio no arquivo do Conselho, quando difere (ex.: AUMENTO DE CARTEIRA -> ROTINA).
+  // Justificativa = arquivo de origem. O valor do ano e a soma dos meses (ou a linha do mes 0).
+  var BC_V = [["BUDGET", "Budget"], ["REV1T", "1º tri"], ["REV2T", "2º tri"], ["REV3T", "3º tri"], ["REV4T", "4º tri"]];
+  var BC_MES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  var bcVer = "BUDGET", bcColar = false, bcPrevia = null, BC_ANT = [];
+  function bcNivel(v) { return "CONSELHO_" + v; }
+  function bcDaVersao(v) { return linhas.filter(function (r) { return r.Nivel === bcNivel(v); }); }
+  function bcChave(r) { return [r.Negocio || "", r.Descricao || "", r.Classificacao || ""].join("|"); }
+  function bcGrupos(v) {
+    var g = {}, ordem = [];
+    bcDaVersao(v).forEach(function (r) {
+      var k = bcChave(r);
+      if (!g[k]) { g[k] = { k: k, neg: r.Negocio, desc: r.Descricao, cls: r.Classificacao, m: {} }; ordem.push(k); }
+      g[k].m[r.Mes == null ? 0 : r.Mes] = r;
+    });
+    return ordem.map(function (k) { return g[k]; }).sort(function (a, b) { return (a.neg + "|" + a.desc + "|" + a.cls) < (b.neg + "|" + b.desc + "|" + b.cls) ? -1 : 1; });
+  }
+  function bcVal(r, c) { return r && r.Ativo !== "Nao" ? r[c] : null; }
+  function bcAno(G, c) {
+    var s = null;
+    Object.keys(G.m).forEach(function (m) { var v = bcVal(G.m[m], c); if (v != null) s = (s || 0) + v; });
+    return s;
+  }
+  function bcMensal(G) { return Object.keys(G.m).some(function (m) { return +m > 0 && G.m[m].Ativo !== "Nao"; }); }
+  function bcNovaLinha(v, neg, desc, cls, mes) {
+    var r = linhaVazia(bcNivel(v)); r.Negocio = neg; r.Descricao = desc || ""; r.Classificacao = cls; r.Mes = mes; r.EntradaPor = "VALOR";
+    linhas.push(r); return r;
+  }
+  function bcPor(r, f, res) {
+    r.FatMeta = f; r.ResMeta = res; r.EntradaPor = "VALOR";
+    r.MargemMeta = f ? Math.round(res / f * 1e6) / 1e6 : null;
+  }
+  // numero colado do Excel: 1.234.567,89 | (1.234) | -1.234 | R$ 1.234
+  function bcNum(t) {
+    var s = String(t == null ? "" : t).replace(/R\$/gi, "").replace(/\s/g, "");
+    if (!s || s === "-") return null;
+    var neg = /^\(.*\)$/.test(s) || /^-/.test(s); s = s.replace(/[()]/g, "").replace(/^-/, "");
+    var n = lerNumero(s); if (n == null || isNaN(n)) return NaN;
+    return neg ? -n : n;
+  }
+  function bcCel(r, c, edita, G, mes) {
+    var v = bcVal(r, c);
+    var mod = r && r.id && alterado(r, c) ? " alterado" : "";
+    if (!edita) return '<td class="n">' + fmtVal(v) + "</td>";
+    return '<td class="n"><input class="v' + mod + '" data-bck="' + esc(G.k) + '" data-bcmes="' + mes + '" data-bcc="' + c + '" value="' + esc(fmtVal(v)) + '" inputmode="decimal" aria-label="' + (c === "FatMeta" ? "Faturamento" : "Resultado") + " " + (mes ? BC_MES[mes - 1] : "ano") + '"></td>';
+  }
+  function htmlConselhoMetas(edita) {
+    var gs = bcGrupos(bcVer), mensal = gs.some(bcMensal), anual = gs.some(function (G) { return !bcMensal(G); });
+    var temAnt = BC_ANT.some(function (p) { return Math.floor((parseInt(p.vigencia, 10) || 0) / 100) === ANO; });
+    var faltaAnt = temAnt && BC_V.some(function (v) { return !bcDaVersao(v[0]).length && BC_ANT.some(function (p) { return String(p.valor).split("|")[0] === v[0] && Math.floor((parseInt(p.vigencia, 10) || 0) / 100) === ANO; }); });
+    var abas = BC_V.map(function (v) {
+      var n = bcGrupos(v[0]).length;
+      return '<button type="button" class="btn peq' + (v[0] === bcVer ? "" : " sec") + '" data-bcver="' + v[0] + '">' + v[1] + (n ? " · " + n : "") + "</button>";
+    }).join("");
+    var acoes = edita ? '<button type="button" class="btn peq sec" data-bcacao="colar">' + (bcColar ? "Fechar a colagem" : "Colar do Excel") + "</button>" +
+      (faltaAnt ? '<button type="button" class="btn peq" data-bcacao="trazer" title="Copia, sem alterar nada, o total do ano de cada versão do cadastro antigo (Acompanhamento › Cadastro › Budget e FCST do Conselho)">Trazer ' + ANO + " do cadastro do Acompanhamento</button>" : "") : "";
+    var h = '<h2 class="grupo-titulo">Budget e FCST do Conselho</h2><section class="caixa" id="cx-BC"><div class="caixa-topo"><h3>Por negócio e classificação · ' + ANO + '</h3><div class="dir">' + abas + acoes + "</div></div>";
+    if (bcColar && edita) {
+      h += '<div class="bc-colar"><p class="dica">Cole as linhas do Excel na versão <b>' + esc(BC_V.filter(function (v) { return v[0] === bcVer; })[0][1]) + "</b>, uma por linha, nesta ordem: <b>Negócio · Classificação · Mês · Faturamento · Resultado</b>. Mês de 1 a 12, ou 0 para o ano inteiro sem abertura. A colagem substitui a versão inteira: o que não vier nela fica desativado ao salvar.</p>" +
+        '<textarea id="bcTexto" rows="6" aria-label="Linhas coladas do Excel"></textarea><div class="bc-colar-bot"><button type="button" class="btn peq" data-bcacao="conferir">Conferir</button>' +
+        (bcPrevia && bcPrevia.ok.length && !bcPrevia.erros.length ? '<button type="button" class="btn peq ok" data-bcacao="aplicar">Aplicar ' + bcPrevia.ok.length + " linhas</button>" : "") + "</div>" +
+        (bcPrevia ? '<p class="dica">' + bcPrevia.ok.length + " linha(s) lidas · faturamento " + fmtVal(bcPrevia.f) + " · resultado " + fmtVal(bcPrevia.r) + "</p>" + (bcPrevia.erros.length ? '<div class="aviso erro"><p>' + bcPrevia.erros.slice(0, 8).map(esc).join("<br>") + (bcPrevia.erros.length > 8 ? "<br>… e mais " + (bcPrevia.erros.length - 8) : "") + "</p></div>" : "") : "") + "</div>";
+    }
+    if (!gs.length) return h + '<p class="vazio" style="padding:14px">Nenhum valor cadastrado nesta versão para ' + ANO + "." + (edita ? " Use Colar do Excel" + (faltaAnt ? " ou Trazer " + ANO + " do cadastro do Acompanhamento" : "") + "." : "") + "</p></section>";
+    var cab = '<tr class="titulos"><th>Negócio · classificação</th><th></th>' + BC_MES.map(function (m) { return '<th class="n">' + m + "</th>"; }).join("") + '<th class="n">Ano</th><th class="n">% ano</th><th></th></tr>';
+    var tot = { f: [], r: [] };
+    var corpo = gs.map(function (G) {
+      var men = bcMensal(G), del = Object.keys(G.m).every(function (m) { return G.m[m].Ativo === "Nao"; });
+      var fA = bcAno(G, "FatMeta"), rA = bcAno(G, "ResMeta");
+      [["FatMeta", "f"], ["ResMeta", "r"]].forEach(function (c) { for (var i = 1; i <= 12; i++) { var v = bcVal(G.m[i], c[0]); if (v != null) tot[c[1]][i] = (tot[c[1]][i] || 0) + v; } tot[c[1]][0] = (tot[c[1]][0] || 0) + (c[1] === "f" ? fA || 0 : rA || 0); });
+      var nome = "<b>" + esc(G.neg) + "</b>" + (G.desc && G.desc !== G.neg ? ' <span class="dica">(' + esc(G.desc) + " no arquivo)</span>" : "") + '<br><span class="dica">' + esc(G.cls) + "</span>";
+      var linha = function (c, rot, primeira) {
+        var cels = "";
+        for (var i = 1; i <= 12; i++) cels += men || !G.m[0] ? bcCel(G.m[i], c, edita, G, i) : '<td class="n dica">–</td>';
+        var ano = men ? '<td class="n"><b>' + fmtVal(c === "FatMeta" ? fA : rA) + "</b></td>" : bcCel(G.m[0], c, edita, G, 0).replace('<td class="n">', '<td class="n"><b>').replace("</td>", "</b></td>");
+        return "<tr" + (del ? ' class="desativada"' : "") + ">" + (primeira ? '<td rowspan="2">' + nome + "</td>" : "") + '<td class="dica">' + rot + "</td>" + cels + ano +
+          (primeira ? '<td class="n" rowspan="2">' + fmtPct(fA ? rA / fA : null) + "</td>" + (edita ? '<td rowspan="2"><button type="button" class="x" data-bcrem="' + esc(G.k) + '" title="' + (del ? "Manter esta linha" : "Desativar esta linha ao salvar") + '" aria-label="Remover linha">×</button></td>' : "<td></td>") : "") + "</tr>";
+      };
+      return linha("FatMeta", "Faturamento", true) + linha("ResMeta", "Resultado", false);
+    }).join("");
+    var tl = function (k, rot, primeira) {
+      var c = ""; for (var i = 1; i <= 12; i++) c += '<td class="n">' + (mensal ? fmtVal(tot[k][i]) : "–") + "</td>";
+      return '<tr class="bc-tot">' + (primeira ? '<td rowspan="2"><b>Total</b></td>' : "") + '<td class="dica">' + rot + "</td>" + c + '<td class="n"><b>' + fmtVal(tot[k][0]) + "</b></td>" + (primeira ? '<td class="n" rowspan="2"><b>' + fmtPct(tot.f[0] ? tot.r[0] / tot.f[0] : null) + '</b></td><td rowspan="2"></td>' : "") + "</tr>";
+    };
+    var cred = gs.some(function (G) { return /^CREDITOS? TRIBUTARIOS?$/.test(G.neg); });
+    var nota = (anual || cred) ? '<p class="dica" style="padding:8px 14px">' + (anual ? (mensal ? "Linhas sem abertura mensal (–) têm só o total do ano." : "Esta versão tem só o total do ano de cada linha, sem abertura mensal.") + " O ano é a soma dos meses quando eles existem. " : "") +
+      (cred ? "O total inclui os créditos tributários; no comparativo do Conselho, na Diretoria, eles ficam fora (resultado da Operação)." : "") + "</p>" : "";
+    return h + '<div class="rolagem"><table class="grade bc"><thead>' + cab + "</thead><tbody>" + corpo + tl("f", "Faturamento", true) + tl("r", "Resultado", false) + "</tbody></table></div>" + nota + "</section>";
+  }
+  function bcEditar(el) {
+    var k = el.getAttribute("data-bck"), mes = parseInt(el.getAttribute("data-bcmes"), 10) || 0, c = el.getAttribute("data-bcc");
+    var G = bcGrupos(bcVer).filter(function (x) { return x.k === k; })[0]; if (!G) return;
+    var n = bcNum(el.value);
+    if (isNaN(n)) { msgStatus = "Valor inválido: use números, por exemplo 844.354.000"; corStatus = "erro"; render(); return; }
+    var r = G.m[mes];
+    if (!r) { if (n == null) return; r = bcNovaLinha(bcVer, G.neg, G.desc, G.cls, mes); }
+    var f = c === "FatMeta" ? n : r.FatMeta, res = c === "ResMeta" ? n : r.ResMeta;
+    bcPor(r, f, res);
+    msgStatus = ""; corStatus = ""; render();
+  }
+  function bcRemover(k) {
+    var G = bcGrupos(bcVer).filter(function (x) { return x.k === k; })[0]; if (!G) return;
+    var todasOff = Object.keys(G.m).every(function (m) { return G.m[m].Ativo === "Nao"; });
+    Object.keys(G.m).forEach(function (m) { var r = G.m[m]; if (!r.id) linhas = linhas.filter(function (x) { return x !== r; }); else r.Ativo = todasOff ? "Sim" : "Nao"; });
+    render();
+  }
+  function bcConferir() {
+    var t = document.getElementById("bcTexto"), txt = t ? t.value : "";
+    var P = { ok: [], erros: [], f: 0, r: 0, texto: txt }, vistos = {};
+    var negs = opcoesNeg(), clss = opcoesCls();
+    txt.split(/\r?\n/).forEach(function (l, i) {
+      if (!l.trim()) return;
+      var c = l.split("\t").map(function (x) { return x.trim(); });
+      if (c.length < 5) { P.erros.push("Linha " + (i + 1) + ": esperava 5 colunas separadas por tabulação (Negócio, Classificação, Mês, Faturamento, Resultado)."); return; }
+      if (i === 0 && isNaN(parseInt(c[2], 10)) && !/^ano$/i.test(c[2])) return;   // cabecalho
+      var neg = semAcento(c[0]).toUpperCase(), cls = semAcento(c[1]).toUpperCase(), mes = /^ano$/i.test(c[2]) ? 0 : parseInt(c[2], 10);
+      var f = bcNum(c[3]), r = bcNum(c[4]);
+      if (!neg || !cls) { P.erros.push("Linha " + (i + 1) + ": negócio e classificação são obrigatórios."); return; }
+      if (negs.length && negs.indexOf(neg) < 0) P.erros.push("Linha " + (i + 1) + ": o negócio " + neg + " não está na CTT. Confira a grafia.");
+      if (clss.length && clss.indexOf(cls) < 0) P.erros.push("Linha " + (i + 1) + ": a classificação " + cls + " não está na CTT. Confira a grafia.");
+      if (!(mes >= 0 && mes <= 12)) { P.erros.push("Linha " + (i + 1) + ": mês deve ser de 1 a 12, ou 0 para o ano."); return; }
+      if (isNaN(f) || isNaN(r)) { P.erros.push("Linha " + (i + 1) + ": faturamento ou resultado não é número."); return; }
+      var k = neg + "|" + cls + "|" + mes;
+      if (vistos[k]) { P.erros.push("Linha " + (i + 1) + ": " + neg + " · " + cls + " · mês " + mes + " repetido."); return; }
+      vistos[k] = 1;
+      P.ok.push({ neg: neg, cls: cls, mes: mes, f: f || 0, r: r || 0 }); P.f += f || 0; P.r += r || 0;
+    });
+    // um negocio x classificacao nao mistura mes 0 com meses
+    var tipo = {}; P.ok.forEach(function (x) { var k = x.neg + "|" + x.cls, t = x.mes ? "M" : "A"; if (tipo[k] && tipo[k] !== t) P.erros.push(x.neg + " · " + x.cls + ": não misture o mês 0 (ano) com meses."); tipo[k] = t; });
+    if (!P.ok.length && !P.erros.length) P.erros.push("Nada colado.");
+    bcPrevia = P; render();
+    var t2 = document.getElementById("bcTexto"); if (t2) t2.value = txt;
+  }
+  function bcAplicar() {
+    var P = bcPrevia; if (!P || P.erros.length || !P.ok.length) return;
+    var atuais = bcDaVersao(bcVer), usados = {};
+    P.ok.forEach(function (x) {
+      var r = atuais.filter(function (y) { return y.Negocio === x.neg && y.Classificacao === x.cls && (y.Mes || 0) === x.mes && !usados[y.uid]; })[0];
+      if (!r) r = bcNovaLinha(bcVer, x.neg, "", x.cls, x.mes);
+      usados[r.uid] = 1; r.Ativo = "Sim"; bcPor(r, x.f, x.r);
+    });
+    atuais.forEach(function (y) { if (!usados[y.uid]) { if (!y.id) linhas = linhas.filter(function (z) { return z !== y; }); else y.Ativo = "Nao"; } });
+    bcPrevia = null; bcColar = false;
+    msgStatus = P.ok.length + " linha(s) prontas na versão " + BC_V.filter(function (v) { return v[0] === bcVer; })[0][1] + ". Confira e clique em Salvar alterações."; corStatus = "";
+    render();
+  }
+  // copia o total do ano de cada versao do cadastro antigo (PARAM, tipo BUDGET_CONSELHO), valores exatos
+  function bcTrazer() {
+    var n = 0;
+    BC_V.forEach(function (v) {
+      if (bcDaVersao(v[0]).length) return;
+      BC_ANT.filter(function (p) { return String(p.valor).split("|")[0] === v[0] && Math.floor((parseInt(p.vigencia, 10) || 0) / 100) === ANO; }).forEach(function (p) {
+        var x = String(p.valor).split("|");   // VERSAO|NEGOCIO_RESUMIDO|NEGOCIO|CLASSIFICACAO|FATURAMENTO|RESULTADO
+        var r = bcNovaLinha(v[0], x[1] || "", x[2] && x[2] !== x[1] ? x[2] : "", x[3] || "", 0);
+        bcPor(r, parseFloat(x[4]) || 0, parseFloat(x[5]) || 0);
+        r.Justificativa = String(p.comentario || "");
+        n++;
+      });
+    });
+    msgStatus = n + " linha(s) trazidas do cadastro do Acompanhamento (total do ano, sem abertura mensal). Confira e clique em Salvar alterações."; corStatus = "";
+    render();
   }
 
   // ---- Arvore na mesma caixa: Superintendente (uma linha) > Gerente (uma linha) > detalhe.
@@ -2169,6 +2345,7 @@
     else if (r.Nivel === "OBSERVACAO" || r.Nivel === "ORDEM_DESTAQUES") campos.Justificativa = r.Justificativa || "";
     else ["ClassificacaoAdicional", "Descricao", "Cliente"].forEach(function (c) { campos[c] = r[c] || ""; });
     campos.FatMeta = r.FatMeta; campos.ResMeta = r.ResMeta; campos.MargemMeta = r.MargemMeta;
+    if (/^CONSELHO_/.test(r.Nivel)) { campos.Mes = r.Mes == null ? 0 : r.Mes; campos.Justificativa = r.Justificativa || ""; }
     // posicao manual nos quadros de destaques (so vai quando existe ou mudou)
     if (r.OrdemRanking != null || alterado(r, "OrdemRanking")) campos.OrdemRanking = r.OrdemRanking;
     campos.AtualizadoPor = sessao.login; campos.AtualizadoEm = new Date().toISOString();
@@ -2335,6 +2512,16 @@
     }
     if (t.hasAttribute("data-voltar")) { voltarPendente(t.getAttribute("data-voltar")); return; }
     if (t.hasAttribute("data-usar-real")) { usarReal(t.getAttribute("data-usar-real")); return; }
+    if (t.hasAttribute("data-bcver")) { bcVer = t.getAttribute("data-bcver"); bcPrevia = null; render(); return; }
+    if (t.hasAttribute("data-bcrem")) { bcRemover(t.getAttribute("data-bcrem")); return; }
+    if (t.hasAttribute("data-bcacao")) {
+      var ba = t.getAttribute("data-bcacao");
+      if (ba === "colar") { bcColar = !bcColar; bcPrevia = null; render(); var bt = document.getElementById("bcTexto"); if (bt) bt.focus(); }
+      else if (ba === "conferir") bcConferir();
+      else if (ba === "aplicar") bcAplicar();
+      else if (ba === "trazer") bcTrazer();
+      return;
+    }
     if (t.hasAttribute("data-novo")) { novaLinha(t.getAttribute("data-novo"), t.getAttribute("data-cod") || ""); return; }
     if (t.hasAttribute("data-remover")) { remover(t.getAttribute("data-remover")); return; }
     var a = t.getAttribute("data-acao");
@@ -2360,6 +2547,7 @@
   });
   document.addEventListener("change", function (ev) {
     if (ev.target.matches("#painel input[data-f], #painel textarea[data-f]")) editar(ev.target);
+    if (ev.target.matches("#painel input[data-bck]")) { bcEditar(ev.target); return; }
     if (ev.target.matches("#painel input[data-nivel]")) {
       var kn = ev.target.getAttribute("data-nivel");
       NIVEIS[kn] = ev.target.checked;

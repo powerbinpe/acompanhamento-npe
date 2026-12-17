@@ -4032,7 +4032,7 @@
   async function gravarConsAtual(d, login) {
     if (!d || !d.ano) return;
     var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
-    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, neg: d.neg, negCls: d.negCls, ss: d.ss, meta: d.meta || null, em: new Date().toISOString(), por: login || (s && s.login) || "" };
+    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, neg: d.neg, negCls: d.negCls, ss: d.ss, meta: d.meta || null, versoes: d.versoes || null, em: new Date().toISOString(), por: login || (s && s.login) || "" };
     await gravar("dir", "CONSELHO " + d.ano, reg);
     return reg;
   }
@@ -4066,7 +4066,21 @@
         var x = (meta.cls[c] = meta.cls[c] || { f: 0, r: 0 }); x.f += +m.FatMeta || 0; x.r += +m.ResMeta || 0;
       });
     }
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss, meta: meta };
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss, meta: meta, versoes: consVersoesDeMetas(dados.meta, ano) };
+  }
+  // 17/12/2026 (usuario): Budget e revisoes do Conselho passaram para a aba Metas do Destaques (META_FINANCEIRA,
+  // Nivel CONSELHO_<versao>, por negocio x classificacao, Mes 0 = ano ou 1-12). Aqui vira o total do ano por linha,
+  // no mesmo formato do cadastro antigo (bcLinhas), e fica gravado com o Atual.
+  function consVersoesDeMetas(metas, ano) {
+    var out = {}, idx = {}, tem = false;
+    (metas || []).forEach(function (m) {
+      var nv = String(m && m.Nivel || "").toUpperCase(), mm = /^CONSELHO_(\w+)$/.exec(nv);
+      if (!mm || String(m.Ativo || "") === "Nao" || (m.Ano && +m.Ano !== +ano)) return;
+      var v = mm[1], negR = String(m.Negocio || ""), neg = String(m.Descricao || "") || negR, cla = String(m.Classificacao || ""), k = v + "|" + negR + "|" + neg + "|" + cla;
+      if (!idx[k]) { idx[k] = { negR: negR, neg: neg, cla: cla, fat: 0, res: 0, p: { comentario: String(m.Justificativa || "") } }; (out[v] = out[v] || []).push(idx[k]); }
+      idx[k].fat += +m.FatMeta || 0; idx[k].res += +m.ResMeta || 0; tem = true;
+    });
+    return tem ? out : null;
   }
   // 17/12/2026 (usuario): Meta Operacional = soma das metas dos negocios (a mesma do relatorio da empresa, E.metaT),
   // aberta por negocio; nao tem classificacao.
@@ -4272,7 +4286,9 @@
   function consVersoes(ano) {
     var CRED = /^CREDITOS? TRIBUTARIOS?$/i, VS = window.BC_VERSOES || [];
     return VS.map(function (vs) {
-      var ls = typeof window.bcLinhas === "function" ? window.bcLinhas(ano, vs[0]) : [], o = { id: vs[0], rot: vs[1], vazio: !ls.length, f: 0, r: 0, c: 0, neg: {}, origem: ls.length && ls[0].p ? String(ls[0].p.comentario || "") : "" };
+      // a base da aba Metas (gravada com o Atual) vale quando tem a versao; senao, o cadastro antigo do Acompanhamento
+      var nova = _cons.ano === ano && _cons.d && _cons.d.versoes && _cons.d.versoes[vs[0]] && _cons.d.versoes[vs[0]].length ? _cons.d.versoes[vs[0]] : null;
+      var ls = nova || (typeof window.bcLinhas === "function" ? window.bcLinhas(ano, vs[0]) : []), o = { id: vs[0], rot: vs[1], vazio: !ls.length, f: 0, r: 0, c: 0, neg: {}, origem: ls.length && ls[0].p ? String(ls[0].p.comentario || "") : "" };
       ls.forEach(function (x) {
         if (CRED.test(x.negR)) { o.c += x.res; return; }
         o.f += x.fat; o.r += x.res;
@@ -4381,7 +4397,7 @@
     notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
     if (MO) notas.push("Meta Operacional = metas da Empresa na aba Metas do Destaques (por negócio e por classificação), a mesma do relatório da empresa. No quadro por classificação ela aparece só na linha da classificação, sem os negócios. Aqui é comparada com o Atual inteiro (encerradas incluídas), como as demais versões.");
     notas.push(CONS_NOTA_SETA);
-    notas.push("Budget e revisões: valores do ano cadastrados em Cadastro › Budget e FCST do Conselho. Origem de cada versão: " + V.filter(function (o) { return !o.vazio && o.origem; }).map(function (o) { return (CONS_CURTO[o.id] || o.rot) + " = " + o.origem; }).join("; ") + ".");
+    notas.push("Budget e revisões: valores do ano cadastrados na aba Metas do Destaques (Budget e FCST do Conselho)" + (d.versoes ? "" : "; enquanto a base nova não foi lida, vale o cadastro antigo do Acompanhamento") + ". Origem de cada versão: " + V.filter(function (o) { return !o.vazio && o.origem; }).map(function (o) { return (CONS_CURTO[o.id] || o.rot) + " = " + o.origem; }).join("; ") + ".");
     h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
     return parte ? fim(h.join(""), 3) : '<article class="rl">' + h.join("") + "</article>";
   }
