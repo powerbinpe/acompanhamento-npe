@@ -11612,9 +11612,37 @@ function hydrateFromPowerBI() {
     function bcPct(r, f) { if (!f) return "–"; var p = r / f * 100, t = p.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%"; return p < 0 ? '<span style="color:#b91c1c;">' + t + "</span>" : t; }
     // Linhas coladas: NEGOCIO RESUMIDO ; NEGOCIO ; CLASSIFICACAO ; FATURAMENTO ; RESULTADO (tab ou ponto e virgula).
     // Com 4 colunas, o negocio resumido e o proprio negocio. Linha sem numero (cabecalho) e ignorada.
+    // 17/12/2026 (usuario): tambem aceita a tabela do arquivo do Conselho como vem no Excel -- DESCRICAO ; FAT. ANO ;
+    // LUCRO BRUTO ANO ; % -- com a classificacao (CARTEIRA, ENCERRADO, PROSPECCAO, PROSPECCAO NOVA, SPOT's) como titulo e os
+    // negocios embaixo. AUMENTO DE CARTEIRA entra em ROTINA (decisao do usuario 17/12: aumento de carteira nas OSs existentes).
+    // Confere cada classificacao e o TOTAL contra a soma dos negocios; o que nao reconhece vira erro (nao adivinha).
+    var BC_CLS_CONS = ["CARTEIRA", "ENCERRADO", "PROSPECCAO", "PROSPECCAO NOVA", "SPOT'S"];
+    var BC_NEG_CONS = { "LOCACOES": "LOCACOES", "OFICINA": "OFICINA", "PARADA": "PARADA", "ROTINA": "ROTINA", "CREDITOS TRIBUTARIOS": "CREDITOS TRIBUTARIOS", "AUMENTO DE CARTEIRA": "ROTINA" };
+    function bcSemAcento(t) { return bcLimpo(t).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    function bcEhConselho(linhas) {
+      return linhas.some(function (l) { var c = l.split(/\t|;/).map(function (x) { return x.trim(); }); return c.length >= 3 && c.length <= 4 && !!c[0] && bcNum(c[1]) != null && bcNum(c[2]) != null && (c.length === 3 || !c[3] || /%$/.test(c[3])); });
+    }
+    function bcLerConselho(linhas) {
+      var out = [], erros = [], cla = null, tot = null, cab = {};
+      var fecha = function () { if (cla && cab[cla]) { var s = out.filter(function (x) { return x.cla === cla; }).reduce(function (a, x) { return [a[0] + x.fat, a[1] + x.res]; }, [0, 0]); if (Math.abs(s[0] - cab[cla].f) > 0.05 || Math.abs(s[1] - cab[cla].r) > 0.05) erros.push(cla + ": a soma dos negócios (" + s[0].toFixed(2) + " ; " + s[1].toFixed(2) + ") não fecha com a linha da classificação (" + cab[cla].f.toFixed(2) + " ; " + cab[cla].r.toFixed(2) + ")"); } };
+      linhas.forEach(function (l, i) {
+        if (!l.trim()) return;
+        var c = l.split(/\t|;/).map(function (x) { return x.trim(); }), nome = bcSemAcento(c[0]), f = bcNum(c[1]), r = bcNum(c[2]);
+        if (f == null && r == null) return;   // cabecalho (DESCRICAO, FAT. ANO...) ou linha vazia
+        if (nome === "TOTAL") { tot = { f: f || 0, r: r || 0 }; return; }
+        if (BC_CLS_CONS.indexOf(nome) >= 0) { fecha(); cla = nome; cab[cla] = { f: f || 0, r: r || 0 }; return; }
+        if (!(nome in BC_NEG_CONS)) { erros.push("linha " + (i + 1) + ": \"" + bcLimpo(c[0]) + "\" não é classificação nem negócio conhecido"); return; }
+        if (!cla) { erros.push("linha " + (i + 1) + ": negócio " + bcLimpo(c[0]) + " antes de qualquer classificação"); return; }
+        out.push({ negR: BC_NEG_CONS[nome], neg: nome, cla: cla, fat: f || 0, res: r || 0 });
+      });
+      fecha();
+      if (tot) { var s = out.reduce(function (a, x) { return [a[0] + x.fat, a[1] + x.res]; }, [0, 0]); if (Math.abs(s[0] - tot.f) > 0.05 || Math.abs(s[1] - tot.r) > 0.05) erros.push("TOTAL: a soma das linhas (" + s[0].toFixed(2) + " ; " + s[1].toFixed(2) + ") não fecha com o TOTAL colado (" + tot.f.toFixed(2) + " ; " + tot.r.toFixed(2) + ")"); }
+      return { linhas: out, erros: erros };
+    }
     function bcLerColado(txt) {
-      var out = [], erros = [];
-      String(txt || "").split(/\r?\n/).forEach(function (l, i) {
+      var out = [], erros = [], todas = String(txt || "").split(/\r?\n/);
+      if (bcEhConselho(todas)) return bcLerConselho(todas);
+      todas.forEach(function (l, i) {
         if (!l.trim()) return;
         var c = l.split(/\t|;/).map(function (x) { return x.trim(); });
         if (c.length !== 4 && c.length !== 5) { erros.push("linha " + (i + 1) + ": " + c.length + " colunas (esperado 4 ou 5)"); return; }
@@ -11738,7 +11766,7 @@ function hydrateFromPowerBI() {
           "</span></div>";
         if (BC_COLAR === vs[0]) {
           h += '<div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:10px; margin-bottom:10px; font-size:0.78rem; color:#334155;">' +
-            "Cole uma linha por negócio e classificação, com as colunas <b>NEGÓCIO RESUMIDO ; NEGÓCIO ; CLASSIFICAÇÃO ; FATURAMENTO ; RESULTADO</b> (tab ou ponto e vírgula; com 4 colunas, sem o negócio resumido). Valores do ano." +
+            "Cole a tabela do arquivo do Conselho como está no Excel: <b>DESCRIÇÃO ; FAT. ANO ; LUCRO BRUTO ANO ; %</b>, com a classificação (CARTEIRA, ENCERRADO, PROSPECCAO, PROSPECCAO NOVA, SPOT\'s) como título e os negócios embaixo, até a linha TOTAL. Ou uma linha por negócio: <b>NEGÓCIO RESUMIDO ; NEGÓCIO ; CLASSIFICAÇÃO ; FATURAMENTO ; RESULTADO</b>. Valores do ano." +
             '<textarea id="bcTexto" rows="8" style="width:100%; margin-top:6px; font-family:Consolas,monospace; font-size:0.78rem; border:1.5px solid #cbd5e1; border-radius:6px; padding:6px;"></textarea>' +
             '<div style="display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap;"><input id="bcOrigem" placeholder="Arquivo de origem (obrigatório)" style="flex:1; min-width:260px; padding:5px 8px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:0.78rem;" />' +
             '<button type="button" onclick="bcConferir()" style="background:#0f2b5c; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer;">Conferir</button>' +
@@ -13056,7 +13084,7 @@ function hydrateFromPowerBI() {
   
     </script>
   <script src="resumo_rpco.js?v=2026-12-08_0100"></script>
-  <script src="book.js?v=2026-12-16_0900"></script>
+  <script src="book.js?v=2026-12-17_1000"></script>
 <script src="negativo_vermelho.js?v=2026-12-07"></script>
 </body>
 </html>
