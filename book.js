@@ -4995,7 +4995,16 @@
   function cssTxt(t) { return '"' + String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"'; }
   function cssImpressao(rodape) {
     var pe = "font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#24324D;vertical-align:top;padding-top:2.5mm;";
-    return "@media screen{#bkImpressao{display:none!important}}\n" +
+    // 17/12/2026 (usuario): no papel, textos menores e nomes das tabelas numa linha so (a tabela e reduzida ate caber)
+    var nw = "#bkImpMedindo table.imp-nw td:first-child,#bkImpressao table.imp-nw td:first-child{white-space:nowrap}\n";
+    var tx = "#bkImpressao .rl p{font-size:15px!important;line-height:1.45!important;margin:0 0 7px!important}" +
+      "#bkImpressao .rl .ges-com p,#bkImpressao .ges-com p{font-size:13.5px!important;line-height:1.4!important}#bkImpressao .ges-com p.ges-lista{font-size:12.5px!important}#bkImpressao .ges-com b{font-size:12px}" +
+      "#bkImpressao .rl-plano li{font-size:15px;line-height:1.4}#bkImpressao .rl-diag-c li{font-size:14px;line-height:1.4}#bkImpressao .rl .rl-nota,#bkImpressao .rl-nota-enc{font-size:13.5px;line-height:1.4}" +
+      "#bkImpressao .rl-alerta{font-size:14px;line-height:1.4}#bkImpressao .rl-manchete{font-size:20px!important;line-height:1.35!important}#bkImpressao .rl .rl-veredito{font-size:16px}" +
+      "#bkImpressao .rl-fig figcaption{font-size:15px}#bkImpressao .rl-fig figcaption span{font-size:13.5px}#bkImpressao .bk-fontes{font-size:12.5px;line-height:1.4}" +
+      "#bkImpressao .ges-os-n{font-size:15px}#bkImpressao .ges-os-n small{font-size:12.5px}#bkImpressao .ges-os-v{font-size:14px;line-height:1.4}#bkImpressao .ges-rec{font-size:13.5px}" +
+      "#bkImpressao .rl-cap h2{font-size:22px}#bkImpressao .rl-sub{font-size:18px;margin:16px 0 8px;padding-top:10px}";
+    return "@media screen{#bkImpressao{display:none!important}}\n" + nw +
       "#bkImpTopo .rl-capa{box-shadow:none!important;padding:16px 28px;border-radius:12px}\n" +
       "@page{size:A3 portrait;margin:10mm 12mm 16mm 12mm;" +
       "@bottom-left{content:" + cssTxt(rodape) + ";" + pe + "text-align:left}" +
@@ -5017,7 +5026,7 @@
       "#bkImpressao .rl-cap h2,#bkImpressao figcaption{break-after:avoid}" +
       "#bkImpressao .rl thead{display:table-header-group}" +
       "#bkImpressao .rl-tab tbody tr:hover td{background:inherit}" +
-      "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}}";
+      "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}" + tx + "}";
   }
   function copiarTexto(t) {
     var ok = false;
@@ -5052,8 +5061,9 @@
     try {
       Array.prototype.forEach.call(box.querySelectorAll(".rl-tab"), function (t) {
         var tb = t.querySelector("table"); if (!tb) return;
-        tb.style.zoom = "";
+        tb.style.zoom = ""; tb.classList.add("imp-nw");
         var disp = t.clientWidth, larg = tb.scrollWidth;
+        if (disp > 0 && larg > disp + 1 && disp / larg < 0.6) { tb.classList.remove("imp-nw"); larg = tb.scrollWidth; }
         if (disp > 0 && larg > disp + 1) tb.style.zoom = String(Math.floor(disp / larg * 1000) / 1000);
       });
       // o que ainda passar da folha (grade de cartoes, figura, svg): reduz o bloco inteiro
