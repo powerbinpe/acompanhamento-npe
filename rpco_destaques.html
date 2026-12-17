@@ -1636,7 +1636,8 @@
     tab.querySelectorAll("tr").forEach(function (tr) {
       var cels = Array.prototype.filter.call(tr.children, visivel);
       if (!cels.length) return;
-      linhasH.push("<tr>" + cels.map(function (td) {
+      var negrito = tr.classList.contains("nivel1") || tr.classList.contains("ref") || tr.classList.contains("titulos");
+      linhasH.push("<tr" + (negrito ? ' style="font-weight:bold"' : "") + ">" + cels.map(function (td) {
         var tag = td.tagName === "TH" ? "th" : "td", v = td.getAttribute("data-v"), tp = td.getAttribute("data-t");
         if (v != null && tag === "td") return "<td style=\"mso-number-format:'" + (tp === "p" ? "0.00%" : "#,##0") + "'\">" + v + "</td>";
         return "<" + tag + ">" + esc(textoCel(td)) + "</" + tag + ">";
@@ -1790,6 +1791,9 @@
     return '<div class="rolagem"><table class="grade destaques"><thead><tr class="titulos"><th class="c rk">POSIÇÃO · RANKING</th><th class="cli">' + rotNome + "</th>" + cabCols(cols) + "</tr></thead><tbody>" +
       corpo + '<tr class="ref"><td class="rk"></td><td class="cli">TOTAL GERAL</td>' + celCols(cols, total) + "</tr></tbody></table></div>";
   }
+  function abrirClientesD(key, abrir) {
+    (GRUPOS_QUADRO[key] || []).forEach(function (l) { if (!l.fixo && l.cliente) abertosD["cli:" + key + ":" + l.cliente] = abrir; });
+  }
   function rotuloEstado(d) {
     var st = { A: "ATIVO", U: "ATUAL", E: "ENCERRADO" }[d.status] || d.status;
     var es = { E: "EXECUCAO", D: "DEMOBILIZACAO", N: "NOVA", F: "FINALIZADA", X: "SEM ESTAGIO" }[d.estagio] || d.estagio;
@@ -1829,13 +1833,17 @@
       var corpo = tabelaQuadro(key, itensQ, cols, o);
       var n = (GRUPOS_QUADRO[key] || []).filter(function (l) { return !l.fixo; }).length;
       var sub = "ordem pelo maior " + subOrdem + " · " + n + (modoQuadro() === "C" ? " clientes" : " OSs") + " no ranking";
-      return secaoD(key, titulo, sub, corpo, true, restaurar(key));
+      // 17/12/2026 (usuario): abrir as OSs de todos os clientes do quadro de uma vez (antes, so um a um)
+      var gs = (GRUPOS_QUADRO[key] || []).filter(function (l) { return !l.fixo && l.cliente; });
+      var todosAb = gs.length && gs.every(function (l) { return abertosD["cli:" + key + ":" + l.cliente] === true; });
+      var botCli = modoQuadro() === "C" && NIVEIS.os && gs.length ? '<button type="button" class="btn abre peq' + (todosAb ? " on" : "") + '" data-dclitodos="' + key + '|' + (todosAb ? "0" : "1") + '">' + (todosAb ? "Fechar as OSs" : "Abrir as OSs de todos") + "</button>" : "";
+      return secaoD(key, titulo, sub, corpo, true, botCli + restaurar(key));
     };
     var barra = '<div class="barra"><span class="chip def">Fechamento ' + rotuloMes() + "</span>" +
       '<span class="status ' + corStatus + '" role="status">' + esc(msgStatus) + "</span>" +
       '<div class="dir">' + (pend.total ? '<span class="chip sem">' + pend.total + (pend.total === 1 ? " alteração não gravada" : " alterações não gravadas") + "</span>" : '<span class="chip def">ranking gravado</span>') +
       '<button type="button" class="btn abre peq' + (painelColunas ? " on" : "") + '" data-acao="colunas">Colunas</button>' +
-      '<button type="button" class="btn abre peq" data-dtudo="1">Abrir todas</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher todas</button>' +
+      '<button type="button" class="btn abre peq" data-dtudo="1" title="Abre os quadros e as OSs de todos os clientes">Abrir tudo</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher tudo</button>' +
       '<button type="button" class="btn ok" data-acao="salvarRanking"' + (pend.total && !gravando ? "" : " disabled") + ">" + (gravando ? "Gravando..." : "Salvar ranking") + "</button></div></div>" +
       htmlPainelColunas() + htmlCopiaExcel() +
       // Legenda do atingimento (regra do RPCO): o real do ano contra a meta do ano
@@ -2286,15 +2294,25 @@
       return;
     }
     if (t.hasAttribute("data-dger")) { gerSel = t.getAttribute("data-dger"); render(); return; }
-    if (t.hasAttribute("data-dexcel")) { exportarQuadro(t.getAttribute("data-dexcel"), t.getAttribute("data-titulo") || ""); return; }
+    if (t.hasAttribute("data-dexcel")) {
+      // 17/12/2026 (usuario): o Excel sai com a abertura por OS de todos os clientes, mesmo com o quadro fechado na
+      // tela; abre tudo, copia (no mesmo clique, por causa do clipboard do Power BI) e volta a tela como estava
+      var kx = t.getAttribute("data-dexcel"), tx = t.getAttribute("data-titulo") || "", bkD = Object.assign({}, abertosD);
+      abertosD["sec:" + kx] = true; abrirClientesD(kx, true); render();
+      exportarQuadro(kx, tx);
+      Object.keys(abertosD).forEach(function (k) { delete abertosD[k]; }); Object.assign(abertosD, bkD); render();
+      var tax = document.getElementById("copiaExcel"); if (tax) { tax.focus(); tax.select(); }
+      return;
+    }
     if (t.hasAttribute("data-dreset")) { restaurarOrdem(t.getAttribute("data-dreset")); return; }
     if (t.hasAttribute("data-colstodas")) { COLS_OCULTAS = {}; aplicarColunasOcultas(); render(); return; }
     if (t.hasAttribute("data-dsec")) { var ks = "sec:" + t.getAttribute("data-dsec"); abertosD[ks] = abertosD[ks] === false; render(); return; }
     if (t.hasAttribute("data-dcli")) { var kc = t.getAttribute("data-dcli"); abertosD[kc] = !(t.getAttribute("aria-expanded") === "true"); render(); return; }
     if (t.hasAttribute("data-dtodos")) { var kt = t.getAttribute("data-dtodos"); todosD[kt] = !todosD[kt]; render(); return; }
+    if (t.hasAttribute("data-dclitodos")) { var pc = t.getAttribute("data-dclitodos").split("|"); abrirClientesD(pc[0], pc[1] === "1"); render(); return; }
     if (t.hasAttribute("data-dtudo")) {
       var abrirD = t.getAttribute("data-dtudo") === "1";
-      SECOES_D.forEach(function (k) { abertosD["sec:" + k] = abrirD; });
+      SECOES_D.forEach(function (k) { abertosD["sec:" + k] = abrirD; abrirClientesD(k, abrirD); });
       render();
       return;
     }
