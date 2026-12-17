@@ -4396,7 +4396,7 @@
   }
   var CONS_CSS = "\n.rl-tab.cons5 table{font-size:15px}.rl-tab.cons5 th,.rl-tab.cons5 td{padding:5px 6px}.rl-tab.cons5 th.cons-sep,.rl-tab.cons5 td.cons-sep,.rl-tab td.cons-sep,.rl-tab th.cons-sep{border-right:2px solid #DCE3F0}" +
     ".rl-tab.cons5 thead tr:first-child th{border-right:2px solid rgba(255,255,255,.35)}.rl-tab.cons5 tr.cons-cls td{font-weight:800;color:#14204A;background:#EEF2FA!important}.rl-tab.cons5 tr.cons-tot td{font-weight:900;border-top:2px solid #14204A;background:#E2E8F3!important}" +
-    ".rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}";
+    ".ges-com p.ges-lista{font-size:15px!important;color:#475569;font-style:italic}.ges-tres{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;align-items:start}.ges-tres .rl-fig{margin:6px 0}@media (max-width:1100px){.ges-tres{grid-template-columns:1fr}}.rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}";
   (function () { var s = document.getElementById("bkCss"); if (s) s.textContent += CONS_CSS; })();
 
   // ------------------------------------------------------------------ Gestão das OSs (10/12 e 11/12/2026)
@@ -4577,9 +4577,17 @@
     function tab(cab, linhas, vazio, cls) { return linhas.length ? '<div class="rl-tab' + (cls ? " " + cls : "") + '"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table></div>" : '<p class="rl-nota">' + vazio + "</p>"; }
     function fig(t, s, c) { return '<figure class="rl-fig"><figcaption><b>' + t + "</b>" + (s ? "<span>" + s + "</span>" : "") + "</figcaption>" + c + "</figure>"; }
     function nota(t) { return '<p class="rl-nota">' + t + "</p>"; }
+    // 17/12/2026 (usuario): comentario com lista colada (ex.: N14200, os desligados um a um) deixava o cartao fora do
+    // padrao dos demais. Mostra o texto do gestor como esta e, no lugar da lista (bloco com 4 linhas ou mais), so
+    // quantas linhas ela tem -- a lista inteira continua na Aba 1.
+    function comTexto(t) {
+      var ps = String(t || "").split(/\n\s*\n/), out = [], lista = 0;
+      ps.forEach(function (p) { var ls = p.split(/\n/).filter(function (l) { return l.trim(); }); if (!ls.length) return; if (ls.length >= 4) { lista += ls.length; if (!out.length && ps.length === 1) out.push(ls.slice(0, 2).join("\n")); return; } out.push(p.trim()); });
+      return "<p>" + esc(out.join("\n\n")) + "</p>" + (lista ? '<p class="ges-lista">+ lista com ' + lista + " linhas no comentário do gestor (completa na Aba 1)</p>" : "");
+    }
     function coms(c, ids, ents) {
       var lst = ents || ids.map(function (id) { var x = R.com(c, id); return x ? Object.assign({ rot: x.m !== R.mes ? "último comentário" : "" }, x) : null; });
-      var out = lst.filter(Boolean).map(function (x) { if (x.vazio) return '<div class="ges-com vazio">Sem comentário do gestor sobre ' + esc(NOME_IND[x.id] || "#" + x.id) + " em " + MES[x.m] + " (" + (x.rotV || "mês da ocorrência") + ").</div>"; return '<div class="ges-com"><b>Comentário do gestor · ' + esc(NOME_IND[x.id] || "#" + x.id) + " · " + MES[x.m] + (x.rot ? " (" + x.rot + ")" : "") + "</b><p>" + esc(x.txt) + "</p></div>"; });
+      var out = lst.filter(Boolean).map(function (x) { if (x.vazio) return '<div class="ges-com vazio">Sem comentário do gestor sobre ' + esc(NOME_IND[x.id] || "#" + x.id) + " em " + MES[x.m] + " (" + (x.rotV || "mês da ocorrência") + ").</div>"; return '<div class="ges-com"><b>Comentário do gestor · ' + esc(NOME_IND[x.id] || "#" + x.id) + " · " + MES[x.m] + (x.rot ? " (" + x.rot + ")" : "") + "</b>" + comTexto(x.txt) + "</div>"; });
       return out.length ? out.join("") : '<div class="ges-com vazio">Sem comentário do gestor sobre ' + ids.map(function (id) { return esc(NOME_IND[id] || "#" + id); }).join(" e ") + " em " + R.ano + ".</div>";
     }
     function cartao(o, nums, chips, ids, rec, ents) {
@@ -4589,14 +4597,16 @@
     function tendTxt(t, f) { return t ? "início do ano (" + t.iniRot + ") " + f(t.ini) + " → agora (" + t.fimRot + ") " + f(t.fim) : ""; }
     h.push('<div class="rl-parte"><span class="t">' + esc(titulo || "Gestão das OSs") + " · " + per + "</span><h1>Gestão das OSs</h1><p>" + R.n + " OSs elegíveis no mês · comentários dos gestores, tendência no ano e efeito das ações · sem IA</p></div>");
     // acompanhamento: adesao por Superintendente
-    var AD = R.adesao, c1 = "";
+    // 17/12/2026 (usuario): o resumo da adesao ficava largo demais sozinho; agora divide a linha com as melhores e
+    // as piores notas (tres quadros lado a lado) e o detalhe por Superintendente segue abaixo, na largura toda.
+    var AD = R.adesao, c1 = "", notaAd = "", tabAd = "";
     if (!AD.tem) c1 = nota("Não consegui ler a elegibilidade do mês (dElegivelMes).");
     else {
       var tot = AD.sup.reduce(function (s, g) { return [s[0] + g.n, s[1] + g.ok, s[2] + g.par, s[3] + g.sem]; }, [0, 0, 0, 0]);
       var ls = AD.sup.map(function (g) { return "<tr><td><b>" + esc(g.s) + "</b></td><td>" + g.n + "</td><td>" + g.ok + "</td><td>" + g.par + "</td><td>" + g.sem + "</td><td>" + pc(g.n ? (g.ok + g.par) / g.n * 100 : null, 0) + "</td></tr>"; });
       ls.push('<tr style="border-top:2px solid #14204A"><td><b>Total</b></td><td><b>' + tot[0] + "</b></td><td><b>" + tot[1] + "</b></td><td><b>" + tot[2] + "</b></td><td><b>" + tot[3] + "</b></td><td><b>" + pc(tot[0] ? (tot[1] + tot[2]) / tot[0] * 100 : null, 0) + "</b></td></tr>");
-      c1 += nota("OSs elegíveis em " + MES[R.mes] + " pela dElegivelMes. Regra da Aba 5: <b>100%</b> = os 21 indicadores justificados pelo gestor; <b>parcial</b> = de 1 a 20; <b>sem acompanhamento</b> = nenhum. Adesão = 100% + parcial.");
-      c1 += tab(["Superintendente", "Elegíveis", "100%", "Parcial", "Sem acompanhamento", "Adesão"], ls, "");
+      notaAd = nota("OSs elegíveis em " + MES[R.mes] + " pela dElegivelMes. Regra da Aba 5: <b>100%</b> = os 21 indicadores justificados pelo gestor; <b>parcial</b> = de 1 a 20; <b>sem acomp.</b> = nenhum. Adesão = 100% + parcial.");
+      tabAd = tab(["Superintendente", "Elegíveis", "100%", "Parcial", "Sem acomp.", "Adesão"], ls, "");
       var ORD = { SEM: 0, PARCIAL: 1, OK: 2 }, ROT = { SEM: ["ruim", "Sem acompanhamento"], PARCIAL: ["ate", "Parcial"], OK: ["bom", "100%"] };
       AD.sup.forEach(function (g) {
         var lo = g.os.slice().sort(function (a, b) { return ORD[a.st] - ORD[b.st] || a.t - b.t || porCodigoOS(a.k, b.k); }).map(function (x) {
@@ -4605,12 +4615,13 @@
           tab(["OS", "Gerente", "Situação em " + MES[R.mes], "Indicadores justificados", "Meses com acompanhamento no ano"], lo, ""));
       });
     }
-    h.push(cap("Acompanhamento de performance: adesão por Superintendente", c1));
     var nt = R.notas, top = nt.slice(0, 5), pio = nt.slice(-5).reverse().filter(function (x) { return top.indexOf(x) < 0; });
     var ln = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + fmt(x.acum, 1) + "</td><td>" + (x.mes != null ? fmt(x.mes, 1) : "–") + "</td></tr>"; };
     var subN = "nota acumulada dos meses validados · nota de " + MES[R.mes] + " (– = mês ainda não validado)";
-    h.push(cap("Acompanhamento de performance: melhores e piores notas", '<div class="rl-duas">' + fig("Melhores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], top.map(ln), "Sem notas gravadas.")) +
-      fig("Piores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], pio.map(ln), "Sem notas gravadas.")) + "</div>"));
+    h.push(cap("Acompanhamento de performance: adesão e notas", notaAd + '<div class="ges-tres">' +
+      (tabAd ? fig("Adesão por Superintendente", "OSs elegíveis do mês", tabAd) : "") +
+      fig("Melhores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], top.map(ln), "Sem notas gravadas.")) +
+      fig("Piores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], pio.map(ln), "Sem notas gravadas.")) + "</div>" + c1));
     // absenteismo
     var ativo = function (x) { return x.ef >= 10; };
     var cartTaxa = function (x, id) { var v = gesVeredito(x.d, id, x.t);
