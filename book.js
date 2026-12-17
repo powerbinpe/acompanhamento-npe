@@ -4056,7 +4056,17 @@
       var k = cls[c] || "SEM CLASSIFICACAO NA CTT", a = (negCls[n] = negCls[n] || {}), b = (a[k] = a[k] || { fa: 0, ra: 0, n: 0 });
       b.fa += vals[c].fa; b.ra += vals[c].ra; b.n++;
     });
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss, meta: consMetaDeE(E) };
+    var meta = consMetaDeE(E);
+    if (meta) {
+      // 17/12/2026 (usuario): a Meta Operacional tambem e aberta por classificacao (aba Metas do Destaques: Empresa por classificacao)
+      meta.cls = {};
+      (dados.meta || []).forEach(function (m) {
+        if (!m || String(m.Ativo || "") === "Nao" || (m.Ano && +m.Ano !== +ano) || String(m.Nivel || "").toUpperCase() !== "EMPRESA" || String(m.Negocio || "").trim()) return;
+        var c = String(m.Classificacao || "").trim().toUpperCase(); if (!c) return;
+        var x = (meta.cls[c] = meta.cls[c] || { f: 0, r: 0 }); x.f += +m.FatMeta || 0; x.r += +m.ResMeta || 0;
+      });
+    }
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, neg: neg, negCls: negCls, ss: ss, meta: meta };
   }
   // 17/12/2026 (usuario): Meta Operacional = soma das metas dos negocios (a mesma do relatorio da empresa, E.metaT),
   // aberta por negocio; nao tem classificacao.
@@ -4369,7 +4379,7 @@
     notas.push("Atual = ano da empresa no painel RESULTADOS: ROTINA, PARADA, LOCACOES e OFICINA, realizado até " + MESF[d.mes] + " + projetado até dezembro, encerradas incluídas, sem encargos financeiros. É o mesmo total do relatório da empresa.");
     notas.push("Este comparativo é o resultado da Operação: os créditos tributários (F95000, Overhead) ficam fora de todas as linhas" + (nc.length ? " (" + nc.map(function (o) { return o.rot.toLowerCase() + " " + moeda(o.c); }).join("; ") + ")" : "") + ".");
     notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
-    if (MO) notas.push("Meta Operacional = soma das metas dos negócios no cadastro de metas, a mesma do relatório da empresa. Não é aberta por classificação, por isso fica fora do quadro por classificação. Aqui ela é comparada com o Atual inteiro (encerradas incluídas), como as demais versões.");
+    if (MO) notas.push("Meta Operacional = metas da Empresa na aba Metas do Destaques (por negócio e por classificação), a mesma do relatório da empresa. No quadro por classificação ela aparece só na linha da classificação, sem os negócios. Aqui é comparada com o Atual inteiro (encerradas incluídas), como as demais versões.");
     notas.push(CONS_NOTA_SETA);
     notas.push("Budget e revisões: valores do ano cadastrados em Cadastro › Budget e FCST do Conselho. Origem de cada versão: " + V.filter(function (o) { return !o.vazio && o.origem; }).map(function (o) { return (CONS_CURTO[o.id] || o.rot) + " = " + o.origem; }).join("; ") + ".");
     h.push('<div class="bk-fontes">' + notas.map(esc).join("<br>") + "</div>");
@@ -4389,11 +4399,16 @@
       cols.push({ id: o.id, rot: CONS_CURTO[o.id] || o.rot, vazio: o.vazio, f: o.f, r: o.r, get: function (c, n) {
         var cc = Object.keys((o.neg[n] || { cls: {} }).cls).filter(function (k) { return k.toUpperCase() === c; })[0], x = cc && o.neg[n].cls[cc]; return x ? { f: x.f, r: x.r } : null; } });
     });
+    // Meta Operacional: so por classificacao (sem negocio dentro da classificacao) e o total
+    var mc = d.meta && d.meta.cls && Object.keys(d.meta.cls).length ? d.meta.cls : null;
+    if (d.meta && (d.meta.f || d.meta.r)) cols.push({ id: "META", rot: "Meta Operacional", f: d.meta.f, r: d.meta.r, semCls: !mc, get: function () { return null; },
+      getCls: function (c) { var x = mc && mc[c]; return x ? { f: x.f, r: x.r } : null; } });
     // classificacoes e negocios presentes em alguma coluna (ordem do arquivo do Conselho; o que vier de novo vai no fim)
     var cls = [], negPor = {};
     var add = function (c, n) { c = String(c || "(sem classificação)").toUpperCase(); if (cls.indexOf(c) < 0) cls.push(c); (negPor[c] = negPor[c] || []).indexOf(n) < 0 && negPor[c].push(n); };
     Object.keys(d.negCls || {}).forEach(function (n) { Object.keys(d.negCls[n]).forEach(function (c) { var x = d.negCls[n][c]; if (x && (x.fa || x.ra)) add(c, n); }); });
     V.forEach(function (o) { Object.keys(o.neg).forEach(function (n) { Object.keys(o.neg[n].cls).forEach(function (c) { var x = o.neg[n].cls[c]; if (x.f || x.r) add(c, n); }); }); });
+    Object.keys((d.meta && d.meta.cls) || {}).forEach(function (c) { if (cls.indexOf(c) < 0) { cls.push(c); negPor[c] = negPor[c] || []; } });
     var ordem = function (lista, ref) { return function (a, b) { var ia = ref.indexOf(a), ib = ref.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); }; };
     cls.sort(ordem(cls, CONS_CLS));
     var nomeCls = function (c) { return c === "SPOT'S" ? "SPOT's" : c; };
@@ -4408,21 +4423,22 @@
     };
     var linha = function (xs) { return xs.map(function (x, i) { return cel(x, cols[i].vazio, i > 0 ? xs[0] : null); }).join(""); };
     var h = '<div class="rl-tab cons5"><table><thead><tr><th rowspan="2">Descrição</th>' +
-      cols.map(function (c) { return '<th colspan="3" class="cons-sep" style="text-align:center">' + esc(c.rot) + (c.id === "ATUAL" ? '<small class="rl-v" style="color:#fff">' + esc(per.replace("realizado até ", "real. até ").replace("projetado até ", "proj. até ")) + "</small>" : c.vazio ? '<small class="rl-v" style="color:#fff">aguardando</small>' : "") + "</th>"; }).join("") + "</tr><tr>" +
+      cols.map(function (c) { return '<th colspan="3" class="cons-sep" style="text-align:center">' + esc(c.rot) + (c.id === "ATUAL" ? '<small class="rl-v" style="color:#fff">' + esc(per.replace("realizado até ", "real. até ").replace("projetado até ", "proj. até ")) + "</small>" : c.vazio ? '<small class="rl-v" style="color:#fff">aguardando</small>' : c.id === "META" ? '<small class="rl-v" style="color:#fff">' + (c.semCls ? "só o total: ↻ Atualizar dados" : "por classificação") + "</small>" : "") + "</th>"; }).join("") + "</tr><tr>" +
       cols.map(function () { return '<th>Fat. ano</th><th>Lucro bruto</th><th class="cons-sep">%</th>'; }).join("") + "</tr></thead><tbody>";
     cls.forEach(function (c) {
       var ns = negPor[c].slice().sort(ordem(negPor[c], CONS_NEG));
       h += '<tr class="cons-cls"><td>' + esc(nomeCls(c)) + "</td>" + linha(cols.map(function (k) {
         if (k.vazio) return null;
+        if (k.getCls) return k.getCls(c);
         var s = null; ns.forEach(function (n) { var x = k.get(c, n); if (x) { s = s || { f: 0, r: 0 }; s.f += x.f; s.r += x.r; } }); return s;
       })) + "</tr>";
       ns.forEach(function (n) { h += '<tr><td style="padding-left:26px">' + esc(n) + "</td>" + linha(cols.map(function (k) { return k.vazio ? null : k.get(c, n); })) + "</tr>"; });
     });
     h += '<tr class="cons-tot"><td>Total</td>' + linha(cols.map(function (k) { return k.vazio ? null : { f: k.f, r: k.r }; })) + "</tr></tbody></table></div>";
-    return '<section class="rl-cap"><h2><span>' + num + "</span>Por classificação e negócio · Atual × Budget × revisões</h2>" +
+    return '<section class="rl-cap"><h2><span>' + num + "</span>Por classificação e negócio · Atual × Budget × revisões" + (d.meta && (d.meta.f || d.meta.r) ? " × Meta Operacional" : "") + "</h2>" +
       '<figure class="rl-fig"><figcaption><b>Faturamento, lucro bruto e % de cada versão</b><span>valores do ano em R$, na mesma estrutura do arquivo do Conselho; % = lucro bruto ÷ faturamento; – = a versão não tem a linha; ▲ / ▼ = Atual acima / abaixo da versão</span></figcaption>' + h + "</figure></section>";
   }
-  var CONS_CSS = "\n.rl-tab.cons5 table{font-size:15px}.rl-tab.cons5 th,.rl-tab.cons5 td{padding:5px 6px}.rl-tab.cons5 th.cons-sep,.rl-tab.cons5 td.cons-sep,.rl-tab td.cons-sep,.rl-tab th.cons-sep{border-right:2px solid #DCE3F0}" +
+  var CONS_CSS = "\n.rl-tab.cons5 table{font-size:14px}.rl-tab.cons5 th,.rl-tab.cons5 td{padding:4px 5px}.rl-tab.cons5 th.cons-sep,.rl-tab.cons5 td.cons-sep,.rl-tab td.cons-sep,.rl-tab th.cons-sep{border-right:2px solid #DCE3F0}" +
     ".rl-tab.cons5 thead tr:first-child th{border-right:2px solid rgba(255,255,255,.35)}.rl-tab.cons5 tr.cons-cls td{font-weight:800;color:#14204A;background:#EEF2FA!important}.rl-tab.cons5 tr.cons-tot td{font-weight:900;border-top:2px solid #14204A;background:#E2E8F3!important}" +
     ".ges-com p.ges-lista{font-size:15px!important;color:#475569;font-style:italic}.ges-tres{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;align-items:start}.ges-tres .rl-fig{margin:6px 0}@media (max-width:1100px){.ges-tres{grid-template-columns:1fr}}.rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}" +
     ".cons-seta{display:inline-block;font-size:9px;margin-left:2px;vertical-align:1px;font-weight:700}.cons-seta.up{color:#15803D}.cons-seta.dn{color:#B42318}.cons-seta.eq{color:#64748B}" +
