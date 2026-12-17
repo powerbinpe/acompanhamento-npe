@@ -5002,7 +5002,7 @@
       "body>*:not(#bkImpressao){display:none!important}" +
       "#bkImpressao{display:block!important;max-width:none!important;margin:0!important;padding:0!important;gap:0}" +
       "#bkImpTopo{position:fixed;top:0;left:0;right:0;z-index:5}" +
-      ".bk-imp-mold{width:100%;border-collapse:collapse;border-spacing:0}.bk-imp-mold>thead>tr>td,.bk-imp-mold>tbody>tr>td{padding:0;border:0;vertical-align:top}" +
+      ".bk-imp-mold{width:100%;table-layout:fixed;border-collapse:collapse;border-spacing:0}.bk-imp-mold>thead>tr>td,.bk-imp-mold>tbody>tr>td{padding:0;border:0;vertical-align:top}" +
       ".bk-imp-mold>thead{display:table-header-group}" +
       "#bkImpressao .rl{gap:5mm}" +
       "#bkImpressao .rl-duas,#bkImpressao .rl-diag{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums-g{grid-template-columns:repeat(3,1fr)}" +
@@ -5035,6 +5035,32 @@
     inp.onfocus = function () { inp.select(); };
     f.querySelector("#bkImpCopiar").onclick = function () { inp.select(); toast(copiarTexto(url) ? "Endereço copiado." : "Não consegui copiar: selecione o texto e use Ctrl+C."); };
     f.querySelector("#bkImpFechar").onclick = function () { f.remove(); };
+  }
+  // 17/12/2026 (usuario: "a impressao vai sair cortada"): nada pode passar da largura da folha. A moldura e uma tabela
+  // (para repetir a faixa no topo) e celula de tabela cresce com o conteudo: uma tabela larga (Conselho, ~1.900 px)
+  // alargava a pagina inteira e o navegador cortava a direita. Agora a moldura tem largura fixa e cada tabela ou bloco
+  // mais largo que a folha e reduzido (zoom) ate caber, medido na largura da A3 (IMP_LARG).
+  function caberNaFolha(box) {
+    var med = document.createElement("div");
+    med.className = "bk-wrap"; med.style.cssText = "position:absolute;left:-99999px;top:0;width:" + IMP_LARG + "px";
+    var idOrig = box.id; box.id = "bkImpMedindo";
+    var mold = box.querySelector(".bk-imp-mold"); if (mold) { mold.style.tableLayout = "fixed"; mold.style.width = "100%"; }
+    med.appendChild(box); document.body.appendChild(med);
+    try {
+      Array.prototype.forEach.call(box.querySelectorAll(".rl-tab"), function (t) {
+        var tb = t.querySelector("table"); if (!tb) return;
+        tb.style.zoom = "";
+        var disp = t.clientWidth, larg = tb.scrollWidth;
+        if (disp > 0 && larg > disp + 1) tb.style.zoom = String(Math.floor(disp / larg * 1000) / 1000);
+      });
+      // o que ainda passar da folha (grade de cartoes, figura, svg): reduz o bloco inteiro
+      var lim = (box.querySelector(".bk-imp-mold>tbody>tr>td") || box).clientWidth;
+      Array.prototype.forEach.call(box.querySelectorAll(".rl-cap, .rl-nums, .rl-fig, .bk-fontes"), function (b) {
+        var w = b.scrollWidth, cw = b.clientWidth;
+        if (cw > 0 && w > cw + 1 && !b.querySelector(".rl-tab table[style*='zoom']")) b.style.zoom = String(Math.floor(cw / w * 1000) / 1000);
+      });
+      box._largura = { folha: lim, maior: Math.max.apply(null, Array.prototype.map.call(box.querySelectorAll(".rl-cap"), function (b) { return b.scrollWidth; }).concat([0])) };
+    } finally { med.removeChild(box); med.remove(); box.id = idOrig; }
   }
   async function imprimirDir(opc) {
     var mapa = await lerNivel("dir"), reg = mapa.EMPRESA;
@@ -5069,6 +5095,7 @@
     if (capa) box.querySelector("#bkImpTopo").appendChild(capa);
     box.querySelector(".bk-imp-mold>tbody>tr>td").appendChild(art);
     pintarNeg(box);
+    caberNaFolha(box);
     document.body.appendChild(box);
     var abriu = false, limpo = false;
     function antes() { abriu = true; }
