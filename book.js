@@ -4988,6 +4988,9 @@
   // cada folha) e todas mostram "Pagina X de Y" (caixas de margem do @page: Edge/Chrome 131+).
   // O visual do Power BI e um iframe sem allow-modals: la o print() e ignorado sem erro. Nesse caso o app copia o
   // endereco do painel e explica como imprimir pelo navegador.
+  // 17/12/2026 (usuario): na tela a fonte esta boa, no papel ficou grande. A impressao sai a 80% (fonte, espacos e a
+  // faixa do topo), para caber mais em cada folha; a tela nao muda.
+  var IMP_ESC = 0.8;
   var IMP_LARG = 1032;   // largura util da A3 em pe com 12 mm de margem de cada lado (273 mm a 96 dpi)
   function cssTxt(t) { return '"' + String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"'; }
   function cssImpressao(rodape) {
@@ -5074,6 +5077,8 @@
     var tmp = document.createElement("div"); tmp.innerHTML = renderRelatorioDir(b);
     var art = tmp.querySelector("article.rl") || tmp.firstElementChild;
     await gesAnexar(art, elegiveis(), "dir", "Empresa", { cons: true });   // 11/12/2026: Budget/FCST do Conselho e Gestao das OSs saem na impressao
+    // 17/12/2026 (usuario: "nao saiu as paginas do conselho"): se o Conselho vier sem os quadros, avisa antes de imprimir
+    if (art && !art.querySelector("#bkConsParte .rl-tab")) toast("Atenção: o Budget e FCST do Conselho não entrou com os quadros nesta impressão (" + (_cons.erro || (_cons.d ? "sem Budget/revisões cadastrados" : "Atual não lido")) + "). Abra a guia Conselho da Diretoria, clique em ↻ Atualizar dados e imprima de novo.");
     var capa = art ? art.querySelector(".rl-capa") : null;
     Array.prototype.forEach.call(tmp.querySelectorAll("details"), function (d) { d.open = true; });
     // a faixa sai do corpo e vira o topo fixo; mede a altura dela na largura da folha para reservar o espaco
@@ -5082,6 +5087,7 @@
       capa.parentNode.removeChild(capa);
       var med = document.createElement("div");
       med.className = "bk-wrap"; med.style.cssText = "position:absolute;left:-99999px;top:0;width:" + IMP_LARG + "px";
+      capa.style.zoom = String(IMP_ESC);
       med.innerHTML = '<div id="bkImpTopoMed"></div>'; med.firstChild.appendChild(capa.cloneNode(true));
       med.firstChild.id = "bkImpTopo";   // mesmo seletor do CSS de impressao (padding da faixa)
       document.body.appendChild(med);
@@ -5093,6 +5099,7 @@
     box.innerHTML = (capa ? '<div id="bkImpTopo"></div>' : "") +
       '<table class="bk-imp-mold"><thead><tr><td><div style="height:' + (capa ? alt + 18 : 0) + 'px"></div></td></tr></thead><tbody><tr><td></td></tr></tbody></table>';
     if (capa) box.querySelector("#bkImpTopo").appendChild(capa);
+    if (art) art.style.zoom = String(IMP_ESC);
     box.querySelector(".bk-imp-mold>tbody>tr>td").appendChild(art);
     pintarNeg(box);
     caberNaFolha(box);
