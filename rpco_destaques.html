@@ -1613,10 +1613,17 @@
 
   // ---- exportar o quadro para o Excel (arquivo .xls) e copiar para colar ----
   var copiaExcel = null;   // { titulo, tsv } da ultima exportacao, para a caixa de copia manual
+  // key = um quadro, ou lista [[key, titulo], ...] para exportar varios num Excel so (17/12/2026)
   function exportarQuadro(key, titulo) {
-    var sec = document.querySelector('section.caixa[data-sec="' + key + '"]');
-    var tab = sec && sec.querySelector("table");
-    if (!tab) { msgStatus = "Abra o quadro antes de exportar."; corStatus = "erro"; render(); return; }
+    var lista = Array.isArray(key) ? key : [[key, titulo]];
+    // cada tabela do quadro entra (Gerenciais tem tres: destaques do gerente, ranking e classificacao), com o titulo dela
+    var tituloDe = function (t) { var p = t.closest("div,figure"), h = t.previousElementSibling || (p && p.previousElementSibling); return h ? h.textContent.replace(/\s+/g, " ").trim() : ""; };
+    var qs = [];
+    lista.forEach(function (q) {
+      var sec = document.querySelector('section.caixa[data-sec="' + q[0] + '"]'), ts = sec ? sec.querySelectorAll("table") : [];
+      Array.prototype.forEach.call(ts, function (t, i) { qs.push({ tit: ts.length > 1 ? q[1] + " · " + (tituloDe(t) || "tabela " + (i + 1)) : q[1], tab: t }); });
+    });
+    if (!qs.length) { msgStatus = "Abra o quadro antes de exportar."; corStatus = "erro"; render(); return; }
     var visivel = function (el) { return getComputedStyle(el).display !== "none"; };
     var textoCel = function (td) {
       var c = td.cloneNode(true);
@@ -1632,8 +1639,11 @@
       var n = Number(v);
       return tp === "p" ? (n * 100).toFixed(2).replace(".", ",") + "%" : String(Math.round(n));
     };
-    var linhasH = [], tsv = [];
-    tab.querySelectorAll("tr").forEach(function (tr) {
+    var partesH = [], tsv = [], linhasH;
+    qs.forEach(function (q, qi) {
+    if (qs.length > 1) { if (qi) tsv.push(""); tsv.push(q.tit); partesH.push("<h3>" + esc(q.tit) + "</h3>"); }
+    linhasH = [];
+    q.tab.querySelectorAll("tr").forEach(function (tr) {
       var cels = Array.prototype.filter.call(tr.children, visivel);
       if (!cels.length) return;
       var negrito = tr.classList.contains("nivel1") || tr.classList.contains("ref") || tr.classList.contains("titulos");
@@ -1644,7 +1654,9 @@
       }).join("") + "</tr>");
       tsv.push(cels.map(valorExcel).join("\t"));
     });
-    var tabelaHtml = '<table border="1">' + linhasH.join("") + "</table>";
+    partesH.push('<table border="1">' + linhasH.join("") + "</table>");
+    });
+    var tabelaHtml = partesH.join("<br>");
     var texto = tsv.join("\r\n");
     // copia dentro do proprio clique (o visual do Power BI bloqueia o clipboard assincrono)
     var copiou = false;
@@ -1850,7 +1862,7 @@
       '<span class="status ' + corStatus + '" role="status">' + esc(msgStatus) + "</span>" +
       '<div class="dir">' + (pend.total ? '<span class="chip sem">' + pend.total + (pend.total === 1 ? " alteração não gravada" : " alterações não gravadas") + "</span>" : '<span class="chip def">ranking gravado</span>') +
       '<button type="button" class="btn abre peq' + (painelColunas ? " on" : "") + '" data-acao="colunas">Colunas</button>' +
-      '<button type="button" class="btn abre peq" data-dtudo="1">Abrir todas</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher todas</button>' + botOS + '' +
+      '<button type="button" class="btn abre peq" data-dtudo="1">Abrir todas</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher todas</button>' + botOS + '<button type="button" class="btn abre peq" data-dexcel="todos" data-titulo="Todos os quadros" title="Um Excel com todos os quadros, com as OSs de cada cliente">Excel de todos os quadros</button>' +
       '<button type="button" class="btn ok" data-acao="salvarRanking"' + (pend.total && !gravando ? "" : " disabled") + ">" + (gravando ? "Gravando..." : "Salvar ranking") + "</button></div></div>" +
       htmlPainelColunas() + htmlCopiaExcel() +
       // Legenda do atingimento (regra do RPCO): o real do ano contra a meta do ano
@@ -2301,8 +2313,10 @@
       // 17/12/2026 (usuario): o Excel sai com a abertura por OS de todos os clientes, mesmo com o quadro fechado na
       // tela; abre tudo, copia (no mesmo clique, por causa do clipboard do Power BI) e volta a tela como estava
       var kx = t.getAttribute("data-dexcel"), tx = t.getAttribute("data-titulo") || "", bkD = Object.assign({}, abertosD);
-      abertosD["sec:" + kx] = true; abrirClientesD(kx, true); render();
-      exportarQuadro(kx, tx);
+      var QX = [["rotina", "Rotina"], ["locofi", "Locações e Oficina"], ["parada", "Paradas"], ["mes", "Destaques do mês"], ["gerenciais", "Gerenciais"]];
+      var alvo = kx === "todos" ? QX : [[kx, tx]];
+      alvo.forEach(function (q) { abertosD["sec:" + q[0]] = true; abrirClientesD(q[0], true); }); render();
+      exportarQuadro(kx === "todos" ? alvo : kx, kx === "todos" ? "Todos os quadros" : tx);
       Object.keys(abertosD).forEach(function (k) { delete abertosD[k]; }); Object.assign(abertosD, bkD); render();
       var tax = document.getElementById("copiaExcel"); if (tax) { tax.focus(); tax.select(); }
       return;
