@@ -1833,27 +1833,30 @@
       var corpo = tabelaQuadro(key, itensQ, cols, o);
       var n = (GRUPOS_QUADRO[key] || []).filter(function (l) { return !l.fixo; }).length;
       var sub = "ordem pelo maior " + subOrdem + " · " + n + (modoQuadro() === "C" ? " clientes" : " OSs") + " no ranking";
-      // 17/12/2026 (usuario): abrir as OSs de todos os clientes do quadro de uma vez (antes, so um a um)
-      var gs = (GRUPOS_QUADRO[key] || []).filter(function (l) { return !l.fixo && l.cliente; });
-      var todosAb = gs.length && gs.every(function (l) { return abertosD["cli:" + key + ":" + l.cliente] === true; });
-      var botCli = modoQuadro() === "C" && NIVEIS.os && gs.length ? '<button type="button" class="btn abre peq' + (todosAb ? " on" : "") + '" data-dclitodos="' + key + '|' + (todosAb ? "0" : "1") + '">' + (todosAb ? "Fechar as OSs" : "Abrir as OSs de todos") + "</button>" : "";
-      return secaoD(key, titulo, sub, corpo, true, botCli + restaurar(key));
+      return secaoD(key, titulo, sub, corpo, true, restaurar(key));
     };
+    // os quadros primeiro: eles guardam as linhas (GRUPOS_QUADRO) que o botao das OSs, na barra, usa
+    var quadrosHtml =
+      quadro("rotina", "Rotina", doNeg("R"), COLS.rotina, { campo: "facu", vazio: "Nenhum destaque de rotina." }, "faturamento acumulado") +
+      quadro("locofi", "Locações e Oficina", doNeg("O"), COLS.demais, { campo: "facu", fixos: [{ cliente: "LOCACOES", fixo: "total do negócio", t: tLoc }], vazio: "Nenhum destaque de oficina." }, "faturamento acumulado") +
+      quadro("parada", "Paradas", doNeg("P"), COLS.parada, { campo: "facu", vazio: "Nenhum destaque de parada." }, "faturamento acumulado") +
+      quadro("mes", "Destaques do mês", itens, COLS.mes, { campo: "fmes", vazio: "Nenhum destaque no mês." }, "faturamento do mês");
+    // 17/12/2026 (usuario): um botao so, na barra, abre ou fecha as OSs de todos os clientes em todos os quadros
+    var gsT = [];
+    ["rotina", "locofi", "parada", "mes"].forEach(function (k) { (GRUPOS_QUADRO[k] || []).forEach(function (l) { if (!l.fixo && l.cliente) gsT.push(abertosD["cli:" + k + ":" + l.cliente] === true); }); });
+    var osAbertas = gsT.length && gsT.every(Boolean);
+    var botOS = modoQuadro() === "C" && NIVEIS.os && gsT.length ? '<button type="button" class="btn abre peq' + (osAbertas ? " on" : "") + '" data-dclitodos="' + (osAbertas ? "0" : "1") + '" title="Vale para todos os quadros">' + (osAbertas ? "Fechar as OSs" : "Abrir as OSs de todos os clientes") + "</button>" : "";
     var barra = '<div class="barra"><span class="chip def">Fechamento ' + rotuloMes() + "</span>" +
       '<span class="status ' + corStatus + '" role="status">' + esc(msgStatus) + "</span>" +
       '<div class="dir">' + (pend.total ? '<span class="chip sem">' + pend.total + (pend.total === 1 ? " alteração não gravada" : " alterações não gravadas") + "</span>" : '<span class="chip def">ranking gravado</span>') +
       '<button type="button" class="btn abre peq' + (painelColunas ? " on" : "") + '" data-acao="colunas">Colunas</button>' +
-      '<button type="button" class="btn abre peq" data-dtudo="1" title="Abre os quadros e as OSs de todos os clientes">Abrir tudo</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher tudo</button>' +
+      '<button type="button" class="btn abre peq" data-dtudo="1">Abrir todas</button><button type="button" class="btn abre peq" data-dtudo="0">Recolher todas</button>' + botOS + '' +
       '<button type="button" class="btn ok" data-acao="salvarRanking"' + (pend.total && !gravando ? "" : " disabled") + ">" + (gravando ? "Gravando..." : "Salvar ranking") + "</button></div></div>" +
       htmlPainelColunas() + htmlCopiaExcel() +
       // Legenda do atingimento (regra do RPCO): o real do ano contra a meta do ano
       '<div class="legenda-atin"><b>ATIN. META FAT/RES ANO</b> · real do ano (' + ANO + ', realizado + projetado) sobre a meta do ano: ' +
       '<span class="ok-mark">✔</span> atingiu 96% ou mais da meta · <span class="alerta-mark">⚠</span> entre 90% e 96% · <span class="nao-mark">✘</span> abaixo de 90% · em branco: sem meta cadastrada. Cliente e total são ponderados: soma do real das OSs com meta ÷ soma das metas das OSs; OS sem meta fica fora do atingimento.</div>';
-    return '<div class="destaques-tela">' + barra +
-      quadro("rotina", "Rotina", doNeg("R"), COLS.rotina, { campo: "facu", vazio: "Nenhum destaque de rotina." }, "faturamento acumulado") +
-      quadro("locofi", "Locações e Oficina", doNeg("O"), COLS.demais, { campo: "facu", fixos: [{ cliente: "LOCACOES", fixo: "total do negócio", t: tLoc }], vazio: "Nenhum destaque de oficina." }, "faturamento acumulado") +
-      quadro("parada", "Paradas", doNeg("P"), COLS.parada, { campo: "facu", vazio: "Nenhum destaque de parada." }, "faturamento acumulado") +
-      quadro("mes", "Destaques do mês", itens, COLS.mes, { campo: "fmes", vazio: "Nenhum destaque no mês." }, "faturamento do mês") +
+    return '<div class="destaques-tela">' + barra + quadrosHtml +
       secaoD("gerenciais", "Gerenciais", "por gerente · ordem pelo maior faturamento acumulado", htmlGerenciaisD(itens), false) + "</div>";
   }
   var gerSel = "";
@@ -2309,10 +2312,10 @@
     if (t.hasAttribute("data-dsec")) { var ks = "sec:" + t.getAttribute("data-dsec"); abertosD[ks] = abertosD[ks] === false; render(); return; }
     if (t.hasAttribute("data-dcli")) { var kc = t.getAttribute("data-dcli"); abertosD[kc] = !(t.getAttribute("aria-expanded") === "true"); render(); return; }
     if (t.hasAttribute("data-dtodos")) { var kt = t.getAttribute("data-dtodos"); todosD[kt] = !todosD[kt]; render(); return; }
-    if (t.hasAttribute("data-dclitodos")) { var pc = t.getAttribute("data-dclitodos").split("|"); abrirClientesD(pc[0], pc[1] === "1"); render(); return; }
+    if (t.hasAttribute("data-dclitodos")) { var abC = t.getAttribute("data-dclitodos") === "1"; ["rotina", "locofi", "parada", "mes"].forEach(function (k) { abrirClientesD(k, abC); if (abC) abertosD["sec:" + k] = true; }); render(); return; }
     if (t.hasAttribute("data-dtudo")) {
       var abrirD = t.getAttribute("data-dtudo") === "1";
-      SECOES_D.forEach(function (k) { abertosD["sec:" + k] = abrirD; abrirClientesD(k, abrirD); });
+      SECOES_D.forEach(function (k) { abertosD["sec:" + k] = abrirD; });
       render();
       return;
     }
