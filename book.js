@@ -4315,35 +4315,34 @@
       }).join("") + "</tbody></table></div>";
     h.push('<section class="rl-cap"><h2><span>' + (k0 + 1) + '</span>Comparativo geral entre as versões</h2>' + tg + "</section>");
     h.push(consCincoVersoes(A, d, V, k0 + 2, per));
-    // 2. por negocio (classificacao recolhida), contra a versao escolhida
-    var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"];
-    Object.keys(ref.neg).forEach(function (n) { if (negs.indexOf(n) < 0) negs.push(n); });
-    var ordCls = function (a, b) { var o = ["CARTEIRA", "PROSPECCAO", "ENCERRADO"], ia = o.indexOf(a), ib = o.indexOf(b); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib) || (a < b ? -1 : 1); };
-    var linhas = [];
+    // 3. por negocio -- 17/12/2026 (usuario): uma tabela so, para impressao (antes, botoes para escolher a versao).
+    // Cada negocio em tres linhas (faturamento, resultado, margem); colunas: Atual e cada versao com a diferenca
+    // Atual menos a versao ao lado. A classificacao fica no quadro anterior.
+    var negs = ["ROTINA", "PARADA", "LOCACOES", "OFICINA"], VN = V.filter(function (o) { return !o.vazio; });
+    VN.forEach(function (o) { Object.keys(o.neg).forEach(function (n) { if (negs.indexOf(n) < 0) negs.push(n); }); });
+    var blocos = [];
     negs.forEach(function (n) {
-      var an = d.neg[n] || { fa: 0, ra: 0 }, vn = ref.neg[n] || { f: 0, r: 0, cls: {} };
-      if (!an.fa && !an.ra && !vn.f && !vn.r) return;
-      var ac = d.negCls && d.negCls[n] || {}, ks = Object.keys(ac).concat(Object.keys(vn.cls)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(ordCls);
-      linhas.push({ n: n, rot: n, af: an.fa, ar: an.ra, vf: vn.f, vr: vn.r, filhos: ks.length > 0 });
-      if (consAberto[n]) ks.forEach(function (k) { var x = ac[k] || { fa: 0, ra: 0 }, y = vn.cls[k] || { f: 0, r: 0 }; linhas.push({ sub: true, rot: k, af: x.fa, ar: x.ra, vf: y.f, vr: y.r }); });
+      var an = d.neg[n] || { fa: 0, ra: 0 };
+      if (!an.fa && !an.ra && !VN.some(function (o) { var x = o.neg[n]; return x && (x.f || x.r); })) return;
+      blocos.push({ rot: n, a: { f: an.fa || 0, r: an.ra || 0 }, v: VN.map(function (o) { var x = o.neg[n]; return x ? { f: x.f, r: x.r } : null; }) });
     });
-    linhas.push({ tot: true, rot: "Total", af: A.f, ar: A.r, vf: ref.f, vr: ref.r });
-    function rotulo(L) {
-      if (L.tot) return "<b>Total</b>";
-      if (L.sub) return '<span style="padding-left:26px;display:inline-block">' + esc(L.rot) + "</span>";
-      return L.filhos ? '<button type="button" data-action="book:consneg:' + esc(L.n) + '" style="border:0;background:none;padding:0;font:inherit;color:#14204A;font-weight:700;cursor:pointer" title="Clique para ver a classificação">' + (consAberto[L.n] ? "▾ " : "▸ ") + esc(L.rot) + "</button>" : "<b>" + esc(L.rot) + "</b>";
-    }
-    function estilo(L) { return L.tot ? ' style="border-top:2px solid #14204A"' : L.sub ? ' style="font-size:.94em"' : ""; }
-    var rv = esc(ref.rot.replace(" aprovado pelo Conselho", ""));
-    var tf = '<div class="rl-tab"><table><thead><tr><th>Negócio</th><th>Atual</th><th>' + rv + "</th><th>Diferença</th><th>Diferença %</th></tr></thead><tbody>" +
-      linhas.map(function (L) { var df = L.af - L.vf; return "<tr" + estilo(L) + "><td>" + rotulo(L) + "</td><td>" + moeda(L.af) + "</td><td>" + moeda(L.vf) + "</td><td>" + consDif(df) + "</td><td>" + (L.vf ? (df > 0 ? "+" : "") + pct(df / Math.abs(L.vf)) : "–") + "</td></tr>"; }).join("") + "</tbody></table></div>";
-    var tr = '<div class="rl-tab"><table><thead><tr><th rowspan="2">Negócio</th><th colspan="3" style="text-align:center">Resultado</th><th colspan="3" style="text-align:center">Margem</th></tr><tr><th style="text-align:right">Atual</th><th>' + rv + "</th><th>Diferença</th><th>Atual</th><th>" + rv + "</th><th>Diferença</th></tr></thead><tbody>" +
-      linhas.map(function (L) { var ma = consMg(L.ar, L.af), mv = consMg(L.vr, L.vf); return "<tr" + estilo(L) + "><td>" + rotulo(L) + "</td><td>" + moeda(L.ar) + "</td><td>" + moeda(L.vr) + "</td><td>" + consDif(L.ar - L.vr) + "</td><td>" + pct(ma) + "</td><td>" + pct(mv) + "</td><td>" + consPP(ma, mv) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-    var chips = '<div class="rl-ficha" style="margin:0 0 12px;align-items:center"><span style="font-size:17px;color:#24324D">Comparar o Atual com:</span><span class="bk-vista" style="margin-left:0">' +
-      cheias.map(function (o) { return '<button type="button" class="' + (o.id === consVer ? "on" : "") + '" data-action="book:consver:' + o.id + '">' + esc(o.rot.replace(" aprovado pelo Conselho", "")) + "</button>"; }).join("") + "</span></div>";
-    h.push('<section class="rl-cap"><h2><span>' + (k0 + 3) + '</span>Por negócio · Atual × ' + esc(ref.rot) + "</h2>" + chips +
-      '<figure class="rl-fig"><figcaption><b>Faturamento</b><span>clique no negócio para ver a classificação</span></figcaption>' + tf + "</figure>" +
-      '<figure class="rl-fig"><figcaption><b>Resultado e margem</b><span>margem = resultado ÷ faturamento</span></figcaption>' + tr + "</figure></section>");
+    blocos.push({ rot: "Total", tot: true, a: { f: A.f, r: A.r }, v: VN.map(function (o) { return { f: o.f, r: o.r }; }) });
+    var th1 = '<th rowspan="2">Negócio</th><th rowspan="2"></th><th rowspan="2" class="cons-sep">Atual</th>' + VN.map(function (o) { return '<th colspan="2" class="cons-sep" style="text-align:center">' + esc(CONS_CURTO[o.id] || o.rot) + "</th>"; }).join("");
+    var th2 = VN.map(function () { return '<th>Valor</th><th class="cons-sep">Diferença</th>'; }).join("");
+    var corpo = blocos.map(function (B) {
+      var linhas = [["Faturamento", "f"], ["Resultado", "r"], ["Margem", "m"]];
+      return linhas.map(function (L, li) {
+        var val = function (x) { return L[1] === "m" ? consMg(x.r, x.f) : x[L[1]]; };
+        var fmtV = function (v) { return L[1] === "m" ? pct(v) : moeda(v); };
+        var difV = function (a, b) { return L[1] === "m" ? consPP(a, b) : consDif(a - b); };
+        var va = val(B.a);
+        return '<tr class="' + (B.tot ? "cons-tot" : li === 0 ? "cons-ini" : "") + '">' + (li === 0 ? '<td rowspan="3" class="cons-neg-n">' + esc(B.rot) + "</td>" : "") + '<td style="text-align:left;color:#24324D">' + L[0] + '</td><td class="cons-sep"><b>' + fmtV(va) + "</b></td>" +
+          B.v.map(function (x) { if (!x) return '<td>–</td><td class="cons-sep">–</td>'; var vv = val(x); return "<td>" + fmtV(vv) + '</td><td class="cons-sep">' + difV(va, vv) + "</td>"; }).join("") + "</tr>";
+      }).join("");
+    }).join("");
+    var tn = '<div class="rl-tab cons5 consneg"><table><thead><tr>' + th1 + "</tr><tr>" + th2 + "</tr></thead><tbody>" + corpo + "</tbody></table></div>";
+    h.push('<section class="rl-cap"><h2><span>' + (k0 + 3) + '</span>Por negócio · Atual × Budget × revisões</h2>' +
+      '<figure class="rl-fig"><figcaption><b>Faturamento, resultado e margem</b><span>diferença = Atual menos a versão; margem = resultado ÷ faturamento, diferença em p.p.</span></figcaption>' + tn + "</figure></section>");
     // notas
     var nc = V.filter(function (o) { return o.c; }), notas = [];
     notas.push("Atual = ano da empresa no painel RESULTADOS: ROTINA, PARADA, LOCACOES e OFICINA, realizado até " + MESF[d.mes] + " + projetado até dezembro, encerradas incluídas, sem encargos financeiros. É o mesmo total do relatório da empresa.");
@@ -4397,7 +4396,7 @@
   }
   var CONS_CSS = "\n.rl-tab.cons5 table{font-size:15px}.rl-tab.cons5 th,.rl-tab.cons5 td{padding:5px 6px}.rl-tab.cons5 th.cons-sep,.rl-tab.cons5 td.cons-sep,.rl-tab td.cons-sep,.rl-tab th.cons-sep{border-right:2px solid #DCE3F0}" +
     ".rl-tab.cons5 thead tr:first-child th{border-right:2px solid rgba(255,255,255,.35)}.rl-tab.cons5 tr.cons-cls td{font-weight:800;color:#14204A;background:#EEF2FA!important}.rl-tab.cons5 tr.cons-tot td{font-weight:900;border-top:2px solid #14204A;background:#E2E8F3!important}" +
-    ".rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}";
+    ".rl-tab.cons5 .cons-neg{color:#B42318;font-weight:700}.rl-tab.cons5 td:first-child{white-space:nowrap}.rl-tab.consneg td.cons-neg-n{font-weight:800;color:#14204A;vertical-align:middle;background:#F5F7FC!important}.rl-tab.consneg tr.cons-ini td{border-top:2px solid #C9D3E6}.rl-tab.consneg tr.cons-tot td{font-weight:800;background:#E2E8F3!important}.rl-tab.consneg tbody tr:nth-child(even) td{background:transparent}";
   (function () { var s = document.getElementById("bkCss"); if (s) s.textContent += CONS_CSS; })();
 
   // ------------------------------------------------------------------ Gestão das OSs (10/12 e 11/12/2026)
