@@ -3981,6 +3981,17 @@
       varCel("Faturamento", T.fm, T.fmp, moeda) + varCel("Resultado", T.rm, T.rmp, moeda) + (T.fm && T.fmp ? varCel("Margem", T.rm / T.fm, T.rmp / T.fmp, pct, true) : "") +
       '</div><div class="rl-nums-g"><h3>Ano · realizado + projetado até dez x FCST anterior</h3>' +
       (temFp ? varCel("Faturamento", T.fa, T.fp, moeda) : "") + varCel("Resultado", T.ra, T.rp, moeda) + (temFp && T.fa && T.fp ? varCel("Margem", T.ra / T.fa, T.rp / T.fp, pct, true) : "") + "</div></section>");
+    // 18/12/2026 (usuario): creditos tributarios fora dos numeros -- nota com o valor e o resultado do ano como ficaria com eles
+    var CR = E.cred || b.credCons || null;
+    if (CR && (CR.ra || CR.fa)) {
+      var crM = CR.m && CR.m[m] ? CR.m[m].r : 0, fCom = T.fa + CR.fa, rCom = T.ra + CR.ra;
+      h.push('<div class="rl-nota-caixa rl-cred"><p class="rl-nota"><b>Créditos tributários fora dos números.</b> Os créditos tributários (F95000, Overhead) somam ' + moeda(CR.ra) + " no ano" + (crM ? " (" + moeda(crM) + " em " + mesN + ")" : " (nada em " + mesN + ")") +
+        " e não estão nos valores acima: este relatório é o resultado da Operação (ROTINA, PARADA, LOCACOES e OFICINA). Com os créditos, o ano ficaria assim:</p>" +
+        tab(["Ano · realizado + projetado até dez", "Faturamento", "Resultado", "Margem"], [
+          "<tr><td>Sem os créditos (números do relatório)</td><td>" + moeda(T.fa) + "</td><td>" + moeda(T.ra) + "</td><td>" + mg(T.ra, T.fa) + "</td></tr>",
+          "<tr><td>Créditos tributários</td><td>" + (CR.fa ? moeda(CR.fa) : "–") + "</td><td>" + moeda(CR.ra) + "</td><td>–</td></tr>",
+          "<tr><td><b>Com os créditos</b></td><td><b>" + moeda(fCom) + "</b></td><td><b>" + moeda(rCom) + "</b></td><td><b>" + mg(rCom, fCom) + "</b></td></tr>"]) + "</div>");
+    }
     // 07/12/2026 (usuario): a meta saiu da comparacao; o valor da meta da empresa aparece so como referencia
     if (MT) h.push('<p class="rl-nota">Meta Operacional (referência, fora da comparação; soma das metas dos negócios): faturamento ' + moeda(MT.f) + " · resultado " + moeda(MT.r) + " · margem " + pct(MT.f ? MT.r / MT.f : null) + ".</p>");
     if (b.blocos && window.NPE_RESUMO) h.push('<section class="rl-cap rl-resumo"><h2><span>★</span>Resumo para a RPCO · contra o FCST anterior</h2><div style="font-size:18px;line-height:1.55">' + window.NPE_RESUMO.blocosHTML(b.blocos) + "</div></section>");
@@ -4032,9 +4043,23 @@
   async function gravarConsAtual(d, login) {
     if (!d || !d.ano) return;
     var s = A.sessaoAcesso ? A.sessaoAcesso() : null;
-    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, op: d.op || null, neg: d.neg, negCls: d.negCls, ss: d.ss, meta: d.meta || null, versoes: d.versoes || null, em: new Date().toISOString(), por: login || (s && s.login) || "" };
+    var reg = { ano: d.ano, mes: d.mes, fa: d.fa, ra: d.ra, op: d.op || null, neg: d.neg, negCls: d.negCls, ss: d.ss, meta: d.meta || null, versoes: d.versoes || null, cred: d.cred || null, em: new Date().toISOString(), por: login || (s && s.login) || "" };
     await gravar("dir", "CONSELHO " + d.ano, reg);
     return reg;
+  }
+  // 18/12/2026 (usuario): creditos tributarios (negocio CREDITOS TRIBUTARIOS da CTT, F95000, Overhead) ficam fora dos
+  // numeros da Diretoria (resultado da Operacao), mas o valor aparece numa nota com o resultado como ficaria com eles.
+  // Vem do painel pelas linhas DC da Consulta_Dir (r = faturamento, e = resultado, por mes); sem as linhas = null.
+  function credDeDados(dir) {
+    var c = null;
+    (dir || []).forEach(function (r0) {
+      var x = {}; Object.keys(r0).forEach(function (k) { x[String(k).replace(/^.*\[|\]$/g, "")] = r0[k]; });
+      if (x.tipo !== "DC") return;
+      var m = parseInt(x.mes, 10) || 0, f = +x.r || 0, r = +x.e || 0;
+      c = c || { fa: 0, ra: 0, m: {}, neg: String(x.a || "") };
+      c.fa += f; c.ra += r; if (m && (f || r)) c.m[m] = { f: f, r: r };
+    });
+    return c;
   }
   function atualDeDados(dados, ano, mes) {
     var E = window.NPE_RESUMO && window.NPE_RESUMO.empresaFcst ? window.NPE_RESUMO.empresaFcst(dados.dir, dados.meta, ano, mes, grupoFx) : null;
@@ -4073,7 +4098,7 @@
         var x = (meta.cls[c] = meta.cls[c] || { f: 0, r: 0 }); x.f += +m.FatMeta || 0; x.r += +m.ResMeta || 0;
       });
     }
-    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, op: E.T.op ? { fa: E.T.op.fa, ra: E.T.op.ra } : null, neg: neg, negCls: negCls, ss: ss, meta: meta, versoes: consVersoesDeMetas(dados.meta, ano) };
+    return { ano: ano, mes: mes, fa: E.T.fa, ra: E.T.ra, op: E.T.op ? { fa: E.T.op.fa, ra: E.T.op.ra } : null, neg: neg, negCls: negCls, ss: ss, meta: meta, versoes: consVersoesDeMetas(dados.meta, ano), cred: credDeDados(dados.dir) };
   }
   // 17/12/2026 (usuario): Budget e revisoes do Conselho passaram para a aba Metas do Destaques (META_FINANCEIRA,
   // Nivel CONSELHO_<versao>, por negocio x classificacao, Mes 0 = ano ou 1-12). Aqui vira o total do ano por linha,
@@ -4116,7 +4141,7 @@
     // 04/12/2026 (usuario aprovou): empresa contra o FCST anterior e a meta; fluxo antigo (sem as linhas EO) segue o caminho anterior
     var E = null;
     try { E = window.NPE_RESUMO && window.NPE_RESUMO.empresaFcst ? window.NPE_RESUMO.empresaFcst(dados.dir, dados.meta, ano, mes, grupoFx) : null; } catch (eE) { E = null; console.warn("empresa x FCST", eE); }
-    if (E) return gerarEmpresaFcst(opts, ano, mes, D, E);
+    if (E) { E.cred = credDeDados(dados.dir); return gerarEmpresaFcst(opts, ano, mes, D, E); }
     // 23/11/2026: diagnostico por negocio = soma das OSs com book do mesmo mes (a consulta por negocio no modelo
     // estoura o limite de memoria da capacidade; o book de cada OS ja traz o efetivo do executivo e do PR)
     try {
@@ -4248,6 +4273,12 @@
     });
     return raiz;
   }
+  // 18/12/2026: relatorio gravado antes das linhas DC -> creditos da ultima leitura do Atual (CONSELHO <ano>) do mesmo mes
+  function credDoConselho(mapa) {
+    var re = mapa && mapa.EMPRESA, b = re && re.d; if (!b || !b.E || b.E.cred) return;
+    var rc = mapa["CONSELHO " + b.ano], d = rc && rc.d;
+    b.credCons = d && d.cred && +d.ano === +b.ano && +d.mes === +b.mes ? d.cred : null;
+  }
   // 11/12/2026 (usuario): um relatorio so na Diretoria: o relatorio da empresa, depois o Budget e FCST do Conselho e a
   // Gestao das OSs como capitulos abaixo (na tela e na impressao A3)
   async function renderDir(box) {
@@ -4258,7 +4289,7 @@
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div id="bkConteudo"><p class="bk-vazio">Carregando…</p></div></div>';
     if (_prog) progresso(_prog);
     try {
-      var mapa = await lerNivel("dir"), reg = mapa.EMPRESA, c = el("bkConteudo");
+      var mapa = await lerNivel("dir"), reg = mapa.EMPRESA, c = el("bkConteudo"); credDoConselho(mapa);
       if (c) c.innerHTML = reg && reg.d ? renderRelatorioDir(reg.d) : '<article class="rl"><p class="bk-vazio">Ainda não há relatório da Diretoria gravado.</p></article>'; pintarNeg(c);
       if (c) await gesAnexar(c.querySelector("article.rl"), elegiveis(), "dir", "Empresa", { tela: true, cons: true });
     } catch (e) { var c2 = el("bkConteudo"); if (c2) c2.innerHTML = '<p class="bk-vazio">Não consegui ler o relatório: ' + esc(e.message || e) + "</p>"; }
@@ -4409,7 +4440,7 @@
     // notas
     var nc = V.filter(function (o) { return o.c; }), notas = [];
     notas.push("Atual = ano da empresa no painel RESULTADOS: ROTINA, PARADA, LOCACOES e OFICINA, realizado até " + MESF[d.mes] + " + projetado até dezembro, encerradas incluídas, sem encargos financeiros. É o mesmo total do relatório da empresa.");
-    notas.push("Este comparativo é o resultado da Operação: os créditos tributários (F95000, Overhead) ficam fora de todas as linhas" + (nc.length ? " (" + nc.map(function (o) { return o.rot.toLowerCase() + " " + moeda(o.c); }).join("; ") + ")" : "") + ".");
+    notas.push("Este comparativo é o resultado da Operação: os créditos tributários (F95000, Overhead) ficam fora de todas as linhas" + (function () { var l = (d.cred && d.cred.ra ? ["atual " + moeda(d.cred.ra)] : []).concat(nc.map(function (o) { return o.rot.toLowerCase() + " " + moeda(o.c); })); return l.length ? " (" + l.join("; ") + ")" : ""; })() + ".");
     notas.push("Classificação do Atual = a da CTT de cada OS (inclusive ENCERRADO); a do Budget e das revisões = a do arquivo do Conselho.");
     if (MO) notas.push("Meta Operacional = metas da Empresa na aba Metas do Destaques (por negócio e por classificação), a mesma do relatório da empresa. No quadro por classificação ela aparece só na linha da classificação, sem os negócios. " + (d.op ? "É comparada com o Atual sem as OSs encerradas (OSs novas, ativas e atuais; LOCACOES inteiro), a mesma regra do relatório da empresa: faturamento " + moeda(AO.f) + ", resultado " + moeda(AO.r) + ". O Budget e as revisões seguem contra o Atual inteiro." : "Ainda comparada com o Atual inteiro: o Atual sem as encerradas aparece depois de ↻ Atualizar dados."));
     notas.push("Budget e revisões: valores do ano cadastrados na aba Metas do Destaques (Budget e FCST do Conselho)" + (d.versoes ? "" : "; enquanto a base nova não foi lida, vale o cadastro antigo do Acompanhamento") + ". Origem de cada versão: " + V.filter(function (o) { return !o.vazio && o.origem; }).map(function (o) { return (CONS_CURTO[o.id] || o.rot) + " = " + o.origem; }).join("; ") + ".");
@@ -5087,7 +5118,7 @@
     } finally { med.removeChild(box); med.remove(); box.id = idOrig; }
   }
   async function imprimirDir(opc) {
-    var mapa = await lerNivel("dir"), reg = mapa.EMPRESA;
+    var mapa = await lerNivel("dir"), reg = mapa.EMPRESA; credDoConselho(mapa);
     if (!reg || !reg.d) { toast("Ainda não há relatório da Diretoria gravado."); return; }
     var velho = el("bkImpressao"); if (velho) velho.remove();
     var velhoCss = el("bkImpCss"); if (velhoCss) velhoCss.remove();
