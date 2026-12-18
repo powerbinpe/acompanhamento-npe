@@ -4996,14 +4996,25 @@
   function cssImpressao(rodape) {
     var pe = "font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#24324D;vertical-align:top;padding-top:2.5mm;";
     // 17/12/2026 (usuario): no papel, textos menores e nomes das tabelas numa linha so (a tabela e reduzida ate caber)
-    var nw = "#bkImpMedindo table.imp-nw td:first-child,#bkImpressao table.imp-nw td:first-child{white-space:nowrap}\n";
-    var tx = "#bkImpressao .rl p{font-size:15px!important;line-height:1.45!important;margin:0 0 7px!important}" +
-      "#bkImpressao .rl .ges-com p,#bkImpressao .ges-com p{font-size:13.5px!important;line-height:1.4!important}#bkImpressao .ges-com p.ges-lista{font-size:12.5px!important}#bkImpressao .ges-com b{font-size:12px}" +
-      "#bkImpressao .rl-plano li{font-size:15px;line-height:1.4}#bkImpressao .rl-diag-c li{font-size:14px;line-height:1.4}#bkImpressao .rl .rl-nota,#bkImpressao .rl-nota-enc{font-size:13.5px;line-height:1.4}" +
-      "#bkImpressao .rl-alerta{font-size:14px;line-height:1.4}#bkImpressao .rl-manchete{font-size:20px!important;line-height:1.35!important}#bkImpressao .rl .rl-veredito{font-size:16px}" +
-      "#bkImpressao .rl-fig figcaption{font-size:15px}#bkImpressao .rl-fig figcaption span{font-size:13.5px}#bkImpressao .bk-fontes{font-size:12.5px;line-height:1.4}" +
-      "#bkImpressao .ges-os-n{font-size:15px}#bkImpressao .ges-os-n small{font-size:12.5px}#bkImpressao .ges-os-v{font-size:14px;line-height:1.4}#bkImpressao .ges-rec{font-size:13.5px}" +
-      "#bkImpressao .rl-cap h2{font-size:22px}#bkImpressao .rl-sub{font-size:18px;margin:16px 0 8px;padding-top:10px}";
+    // 18/12/2026 (usuario: "linhas altas demais, fontes ainda podem reduzir"; padrao = o tamanho da tabela 12 e das
+    // notas do rodape): no papel tudo perto de 8 pt (13 px x 80%), linhas de tabela baixas e menos espaco entre blocos.
+    // As regras de tabela valem tambem na medicao (#bkImpMedindo), porque mudam a largura que a tabela precisa.
+    var M = function (sel) { return sel.split(",").map(function (x) { return "#bkImpMedindo " + x + ",#bkImpressao " + x; }).join(","); };
+    var nw = M("table.imp-nw td:first-child") + "{white-space:nowrap}" +
+      M(".rl-tab table") + "{font-size:13px!important;line-height:1.2}" + M(".rl-tab th") + "{font-size:11px!important;padding:3px 5px!important;letter-spacing:.2px}" +
+      M(".rl-tab td") + "{padding:2px 5px!important}" + M(".rl-tab small.rl-v,.rl-tab small") + "{font-size:10.5px!important;line-height:1.15}" +
+      M(".rl-tab.cons5 table") + "{font-size:13px!important}" + M(".rl-cx") + "{font-size:12px!important;max-width:360px}\n";
+    var tx = "#bkImpressao .rl p,#bkImpressao .rl li,#bkImpressao .rl-resumo div,#bkImpressao .rl-txt{font-size:13px!important;line-height:1.35!important}#bkImpressao .rl p{margin:0 0 5px!important}" +
+      "#bkImpressao .rl li{margin:1px 0}#bkImpressao .rl ul,#bkImpressao .rl ol{margin:3px 0 5px;padding-left:20px}" +
+      "#bkImpressao .rl .ges-com p,#bkImpressao .ges-com p{font-size:12.5px!important;line-height:1.3!important}#bkImpressao .ges-com p.ges-lista{font-size:12px!important}#bkImpressao .ges-com b{font-size:11px}#bkImpressao .ges-com{margin-top:5px}" +
+      "#bkImpressao .ges-os{padding:7px 10px;margin:6px 0}#bkImpressao .ges-chip{font-size:11.5px;padding:1px 8px}#bkImpressao .ges-os-n{font-size:14px}#bkImpressao .ges-os-n small{font-size:11.5px}#bkImpressao .ges-os-v{font-size:12.5px;line-height:1.3}#bkImpressao .ges-rec{font-size:12px;margin-top:4px}" +
+      "#bkImpressao .rl-plano li{font-size:13px;line-height:1.35}#bkImpressao .rl-diag-c li{font-size:12.5px;line-height:1.35}#bkImpressao .rl-diag-c h4{font-size:12px}#bkImpressao .rl .rl-nota,#bkImpressao .rl-nota-enc{font-size:12px;line-height:1.3}" +
+      "#bkImpressao .rl-alerta{font-size:12.5px;line-height:1.35;padding:6px 10px}#bkImpressao .rl-manchete{font-size:16px!important;line-height:1.3!important}#bkImpressao .rl .rl-veredito{font-size:14px}" +
+      "#bkImpressao .rl-fig{margin:6px 0 8px;padding:7px 9px}#bkImpressao .rl-fig figcaption{font-size:13px;margin-bottom:4px}#bkImpressao .rl-fig figcaption span{font-size:11.5px}#bkImpressao .bk-fontes{font-size:11.5px;line-height:1.3}" +
+      "#bkImpressao .rl-cap{padding:0 16px 10px}#bkImpressao .rl-cap h2{font-size:18px;margin:0 -16px 8px;padding:6px 16px}#bkImpressao .rl-cap h2 span{width:22px;height:22px;font-size:13px}#bkImpressao .rl-sub{font-size:15px;margin:10px 0 5px;padding-top:6px}" +
+      "#bkImpressao .rl-num{padding:5px 8px}#bkImpressao .rl-num .l{font-size:11.5px}#bkImpressao .rl-num .v{font-size:18px}#bkImpressao .rl-nums-fcst .rl-num .v,#bkImpressao .rl-qfer .rl-num .v{font-size:20px}#bkImpressao .rl-num .s,#bkImpressao .rl-num .d{font-size:11.5px}" +
+      "#bkImpressao .rl-nums-g{padding:7px 9px;gap:6px}#bkImpressao .rl-nums-g h3{font-size:11.5px}#bkImpressao .cons-nota-seta{font-size:11px;margin-top:4px}" +
+      "#bkImpressao .rl-parte{padding:10px 16px}#bkImpressao .rl-parte h1{font-size:24px}#bkImpressao .rl .rl-parte p{font-size:13px!important}";
     return "@media screen{#bkImpressao{display:none!important}}\n" + nw +
       "#bkImpTopo .rl-capa{box-shadow:none!important;padding:16px 28px;border-radius:12px}\n" +
       "@page{size:A3 portrait;margin:10mm 12mm 16mm 12mm;" +
@@ -5016,7 +5027,7 @@
       "#bkImpTopo{position:fixed;top:0;left:0;right:0;z-index:5}" +
       ".bk-imp-mold{width:100%;table-layout:fixed;border-collapse:collapse;border-spacing:0}.bk-imp-mold>thead>tr>td,.bk-imp-mold>tbody>tr>td{padding:0;border:0;vertical-align:top}" +
       ".bk-imp-mold>thead{display:table-header-group}" +
-      "#bkImpressao .rl{gap:5mm}" +
+      "#bkImpressao .rl{gap:3mm}" +
       "#bkImpressao .rl-duas,#bkImpressao .rl-diag{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums{grid-template-columns:1fr 1fr}#bkImpressao .rl-nums-g{grid-template-columns:repeat(3,1fr)}" +
       "#bkImpressao .rl-nums-fcst,#bkImpressao .rl-nums-meta{grid-template-columns:1fr}#bkImpressao .rl-nums-meta .rl-nums-g{grid-template-columns:repeat(2,1fr)}" +
       "#bkImpressao .rl-flex{flex-direction:row}#bkImpressao .rl-lado{flex:0 0 46%;width:auto}#bkImpressao .rl-plano{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
