@@ -1043,7 +1043,7 @@ function hydrateFromPowerBI() {
     // Carimbo da versao publicada. O CDN do GitHub Pages guarda a pagina por alguns
     // minutos, entao "ja publiquei" e "ja chegou" nao sao a mesma coisa -- este numero
     // encerra a duvida em vez de a gente testar comportamento numa versao antiga.
-    window.NPE_BUILD = "2026-12-21 15:00";
+    window.NPE_BUILD = "2026-12-21 17:30";
 
     var CHAVES_PERSISTENTES = ["npe_acesso_sessao", "npe_active_role", "pbi_active_tab",
                                "npe_flow_gerar_texto_mini_url", "npe_flow_gerar_texto_gpt41_url", "npe_flow_ler_url_app_url", "npe_flow_iniciar_agente_url", "npe_flow_ler_dados_book_url",
@@ -5633,6 +5633,7 @@ function hydrateFromPowerBI() {
       "pelos n\u00fameros do sistema e pela marca\u00e7\u00e3o do M\u00e1ster na Aba 1, com prazo e preenchimento. " +
       "#1 e #2 com a toler\u00e2ncia da Aba 1 (o book compara sem toler\u00e2ncia). M\u00eas ainda n\u00e3o validado pode mudar na revis\u00e3o.";
     window.REGRA_NOTA_TXT = REGRA_NOTA_TXT;
+    var NOTA_REGRA_DESDE = "2026-12-21T16:40:00Z";   // inicio da regravacao com a conta do book (UTC)
     function mesComAtividadeNota(contract, m) {
       var mh = contract && contract.monthHistory ? contract.monthHistory[m] : null;
       if (!mh) return true;   // sem historico do mes nao da para afirmar que nao houve atividade
@@ -5660,8 +5661,11 @@ function hydrateFromPowerBI() {
       })[0];
       if (!contract) return null;
       var cur = notaBookDoMes(contract, monthNum);
-      var soma = 0, meses = 0;
+      var soma = 0, meses = 0, iniciou = false;
       for (var m = 1; m <= monthNum; m++) {
+        // a apuracao da OS comeca no primeiro mes preenchido (mesma regra do Gravar Notas e da Aba 5)
+        if (!iniciou) { try { iniciou = getOSCompletionStatus(osCode, m).filledCount > 0; } catch (eI) { iniciou = true; } }
+        if (!iniciou) continue;
         var s = notaBookDoMes(contract, m);
         if (s.hasEvaluableData) { meses++; soma += s.monthScore; }
       }
@@ -6378,6 +6382,9 @@ function hydrateFromPowerBI() {
         if (mes > ultimoMesFechado(window.TAB5.ano || new Date().getFullYear())) return;
         var os = blocos.alias[rawOs] || rawOs;
         if (!mesValido(os, mes)) return;
+        // 21/12/2026: so vale nota gravada pela conta do book (regravacao geral do agente, rodada 238). Nota
+        // anterior de mes que hoje nao tem nota (sem atividade, antes do inicio da OS) ficaria puxando a media.
+        if (r.atualizadoEm && String(r.atualizadoEm) < NOTA_REGRA_DESDE) return;
         var e = mapa[os] || (mapa[os] = { meses: {}, ultima: null, ultimoMes: 0 });
         var reg = {
           validado: mesValidado(os, mes),
