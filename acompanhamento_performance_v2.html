@@ -1043,7 +1043,7 @@ function hydrateFromPowerBI() {
     // Carimbo da versao publicada. O CDN do GitHub Pages guarda a pagina por alguns
     // minutos, entao "ja publiquei" e "ja chegou" nao sao a mesma coisa -- este numero
     // encerra a duvida em vez de a gente testar comportamento numa versao antiga.
-    window.NPE_BUILD = "2026-12-21 10:30";
+    window.NPE_BUILD = "2026-12-21 15:00";
 
     var CHAVES_PERSISTENTES = ["npe_acesso_sessao", "npe_active_role", "pbi_active_tab",
                                "npe_flow_gerar_texto_mini_url", "npe_flow_gerar_texto_gpt41_url", "npe_flow_ler_url_app_url", "npe_flow_iniciar_agente_url", "npe_flow_ler_dados_book_url",
@@ -5624,8 +5624,34 @@ function hydrateFromPowerBI() {
       return out;
     }
 
-    // mesesVal (opcional): so estes meses entram na nota ACUMULADA (regra de 10/10: Aba 3, 4 e 5 contam apenas
-    // os meses validados). Sem a lista, o comportamento antigo: todos os meses com dado.
+    // 21/12/2026 (usuario): a nota da Aba 5 segue a CONTA DO BOOK -- todo mes fechado com atividade
+    // (faturamento, custo ou efetivo na folha), pelos numeros do sistema e pela marcacao do Master na Aba 1,
+    // SEM esperar a validacao dos 23 indicadores (a regra de 10/10 deixava o ranking parado em agosto).
+    // Prazo e preenchimento continuam na nota; #1 e #2 com a tolerancia da Aba 1 (o book compara sem
+    // tolerancia). Mes nao validado ainda pode mudar: qualquer revisao do Master regrava a nota do mes.
+    var REGRA_NOTA_TXT = "Nota pela conta do book: todo m\u00eas fechado com atividade (faturamento, custo ou efetivo), " +
+      "pelos n\u00fameros do sistema e pela marca\u00e7\u00e3o do M\u00e1ster na Aba 1, com prazo e preenchimento. " +
+      "#1 e #2 com a toler\u00e2ncia da Aba 1 (o book compara sem toler\u00e2ncia). M\u00eas ainda n\u00e3o validado pode mudar na revis\u00e3o.";
+    window.REGRA_NOTA_TXT = REGRA_NOTA_TXT;
+    function mesComAtividadeNota(contract, m) {
+      var mh = contract && contract.monthHistory ? contract.monthHistory[m] : null;
+      if (!mh) return true;   // sem historico do mes nao da para afirmar que nao houve atividade
+      var fat = mh.fatMesAtualV, res = mh.resMesAtualV, ef = mh.efetivoRealV;
+      var custo = (typeof fat === "number" ? fat : 0) - (typeof res === "number" ? res : 0);
+      return (typeof fat === "number" && Math.abs(fat) >= 1) ||
+             (typeof res === "number" && Math.abs(custo) >= 1000) ||
+             (typeof ef === "number" && ef > 0);
+    }
+    function notaBookDoMes(contract, m) {
+      var k = contract.code + "_m" + m + "_book";
+      if (window._scoreCache[k]) return window._scoreCache[k];
+      var r = calculateOSScoreUncached(contract, m, true);
+      if (!mesComAtividadeNota(contract, m)) r = Object.assign({}, r, { hasEvaluableData: false });
+      window._scoreCache[k] = r;
+      return r;
+    }
+    window.mesComAtividadeNota = mesComAtividadeNota;
+    // mesesVal: mantido so pela assinatura; desde 21/12/2026 a validacao nao filtra mais a nota (ver acima).
     function notasDaOS(osCode, monthNum, mesesVal) {
       if (typeof ACTIVE_CONTRACTS_CATALOG === "undefined" || !ACTIVE_CONTRACTS_CATALOG.length) return null;
       var alvo = extractPrimaryOSCode(osCode);
@@ -5633,11 +5659,10 @@ function hydrateFromPowerBI() {
         return extractPrimaryOSCode(c.code) === alvo;
       })[0];
       if (!contract) return null;
-      var cur = calculateOSScore(contract, monthNum);
+      var cur = notaBookDoMes(contract, monthNum);
       var soma = 0, meses = 0;
       for (var m = 1; m <= monthNum; m++) {
-        if (mesesVal && mesesVal.indexOf(m) === -1) continue;
-        var s = calculateOSScore(contract, m);
+        var s = notaBookDoMes(contract, m);
         if (s.hasEvaluableData) { meses++; soma += s.monthScore; }
       }
       return {
@@ -5671,6 +5696,7 @@ function hydrateFromPowerBI() {
       var n = notasDaOS(osCode, monthNum, mesesValidadosDaOS(osCode, monthNum));
       var statusNota = statusValidacaoDoMes(osCode, monthNum);
       if (!n) return false;
+      if (!n.temDado) return false;   // 21/12/2026: mes sem atividade nao tem nota (gravar zero sujaria o ranking)
       var url = window.FLOW_GRAVAR_NOTAS_URL || "";
       if (url.indexOf("http") !== 0) return false;
       var nomeMes = MESES_PT[monthNum - 1] || "";
@@ -6330,10 +6356,12 @@ function hydrateFromPowerBI() {
 
     function tab5NotasPorOS() {
       var blocos = obterMapaDeBlocosOS();
-      // Regra de 10/10: so contam os meses VALIDADOS. A nota acumulada e recalculada aqui sobre eles
-      // (a gravada no SharePoint pode ter sido calculada com meses ainda pendentes).
+      // 21/12/2026 (usuario): conta do book -- todo mes fechado com nota entra, validado ou nao (a regra de
+      // 10/10 deixava o ranking parado em agosto). A validacao vira so informacao (selo "validado" por mes).
+      // A nota acumulada e recalculada aqui: media das notas do mes gravadas.
       var validados = tab5MesesValidadosPorOS();
-      function mesValido(os, mes) { if (!validados) return true; var v = validados[os]; return !!(v && v[mes]); }
+      function mesValidado(os, mes) { var v = validados ? validados[os] : null; return !!(v && v[mes]); }
+      function mesValido(os, mes) { return true; }
       function mesesValidosAte(os, ate) {
         var out = [];
         for (var q = 1; q <= ate; q++) { if (mesValido(os, q)) out.push(q); }
@@ -6352,6 +6380,7 @@ function hydrateFromPowerBI() {
         if (!mesValido(os, mes)) return;
         var e = mapa[os] || (mapa[os] = { meses: {}, ultima: null, ultimoMes: 0 });
         var reg = {
+          validado: mesValidado(os, mes),
           notaMes: parseFloat(r.notaMes),
           notaAcum: parseFloat(r.notaAcum),
           cats: {
@@ -6377,17 +6406,19 @@ function hydrateFromPowerBI() {
             e = mapa[codPrimario] = { meses: {}, ultima: null, ultimoMes: 0 };
           }
           mesesTab5.forEach(function(m) {
-            if (!e.meses[m] && mesValido(codPrimario, m)) {
+            // 21/12/2026: so com o historico DAQUELE mes (uma OS selecionada); sem ele o calculo usaria os
+            // numeros do mes do filtro para todos os meses
+            if (!e.meses[m] && mesValido(codPrimario, m) && contract.monthHistory && contract.monthHistory[m]) {
               var n = notasDaOS(contract.code, m, mesesValidosAte(codPrimario, m));
               if (n && n.temDado && typeof n.notaMes === "number" && isFinite(n.notaMes)) {
-                e.meses[m] = { notaMes: n.notaMes, notaAcum: n.notaAcum, cats: n.pct };
+                e.meses[m] = { notaMes: n.notaMes, notaAcum: n.notaAcum, cats: n.pct, validado: mesValidado(codPrimario, m) };
               }
             }
           });
         });
       }
 
-      // Acumulado = media da nota do mes sobre os meses validados; "ultima" = o ultimo mes validado.
+      // Acumulado = media da nota do mes sobre os meses fechados com nota; "ultima" = o ultimo desses meses.
       Object.keys(mapa).forEach(function(os) {
         var e = mapa[os];
         var ms = Object.keys(e.meses).map(Number).sort(function(a, b) { return a - b; });
@@ -6567,7 +6598,7 @@ function hydrateFromPowerBI() {
         var n = meses.filter(function(mm) { return v[mm]; }).length;
         var cor = n === 0 ? "#1E293B" : (n === meses.length ? "#15803d" : "#b45309");   // 07/12/2026: vermelho só para negativo; aviso no fundo (bg)
         var bg = n === 0 ? "#fee2e2" : (n === meses.length ? "#dcfce7" : "#fef3c7");
-        return '<span title="Meses com os 23 indicadores validados -- s\u00f3 estes entram na nota" style="display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:0.78rem; font-weight:800; background:' + bg + '; color:' + cor + ';">' +
+        return '<span title="Meses com os 23 indicadores validados pelo M\u00e1ster. Desde 21/12/2026 a nota conta todos os meses fechados com atividade; m\u00eas n\u00e3o validado ainda pode mudar na revis\u00e3o." style="display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:0.78rem; font-weight:800; background:' + bg + '; color:' + cor + ';">' +
           n + ' de ' + meses.length + ' validados</span>';
       }
 
@@ -6589,7 +6620,8 @@ function hydrateFromPowerBI() {
         '<div><h2 style="margin:0; font-size:1.45rem; color:#0f2b5c; font-weight:900;">Vis\u00e3o Geral das OSs \u2014 ' + ano + '</h2>' +
         '<div style="font-size:0.90rem; color:#64748b; margin-top:4px; line-height:1.4;">Ano inteiro, m\u00eas a m\u00eas \u2014 lido da ATA_COMENTARIO. ' +
         'Classifica\u00e7\u00e3o pelos Indicadores Oficiais de Performance.' +
-        '<span style="color:#94a3b8; margin-left:12px; font-size:0.82rem;">vers\u00e3o ' + (window.NPE_BUILD || "?") + '</span></div></div>' +
+        '<span style="color:#94a3b8; margin-left:12px; font-size:0.82rem;">vers\u00e3o ' + (window.NPE_BUILD || "?") + '</span>' +
+        '<div style="font-size:0.80rem; color:#475569; margin-top:4px; line-height:1.4;">\u2139\ufe0f ' + REGRA_NOTA_TXT + '</div></div></div>' +
         '<button type="button" onclick="carregarTab5(true)" style="background:#e0f2fe; color:#075985; border:none; padding:9px 18px; border-radius:8px; font-weight:800; font-size:0.90rem; cursor:pointer;">\u21bb Atualizar</button>' +
       '</div>';
 
@@ -7119,7 +7151,7 @@ function hydrateFromPowerBI() {
         var sess = (typeof sessaoAcesso === "function") ? sessaoAcesso() : null;
         var quem = sess ? (sess.login || "") : (p.get("UserEmail") || "");
         gravarNotaDoMes(os, mes, ano, quem).then(function(ok) {
-          if (ok && typeof showToast === "function") showToast("💾 Nota do mês atualizada.");
+          if (ok && typeof showToast === "function") showToast("💾 Nota do mês atualizada (conta do book; #1 e #2 com a tolerância da Aba 1).");
         });
       }, 2500);
     }
@@ -9218,9 +9250,10 @@ function hydrateFromPowerBI() {
       var meses = [];
       for (var m = inicio; m <= ultimoMes; m++) {
         var n = notasDaOS(os, m, mesesValidadosDaOS(os, m));
-        if (n) meses.push({ mes: m, notaMes: n.notaMes, notaAcum: n.notaAcum, temDado: !!n.temDado, validado: statusValidacaoDoMes(os, m) === "Validado" });
+        // 21/12/2026: conta do book -- so mes com atividade tem nota (os demais nao sao gravados)
+        if (n && n.temDado) meses.push({ mes: m, notaMes: n.notaMes, notaAcum: n.notaAcum, temDado: true, validado: statusValidacaoDoMes(os, m) === "Validado" });
       }
-      if (opts.gravar === false) return { os: os, ultimoMes: ultimoMes, inicio: inicio, meses: meses, gravado: null };
+      if (opts.gravar === false) return { os: os, ultimoMes: ultimoMes, inicio: inicio, meses: meses, gravado: null, regra: REGRA_NOTA_TXT };
       var sess = (typeof sessaoAcesso === "function") ? sessaoAcesso() : null;
       var quem = sess ? (sess.login || "") : (pp.get("UserEmail") || "");
       var ok = 0, falhou = [];
@@ -10481,7 +10514,7 @@ function hydrateFromPowerBI() {
       var comDado = [];
       for (var m = inicio; m <= ultimoMes; m++) {
         var n = notasDaOS(os, m, mesesValidadosDaOS(os, m));
-        if (n) comDado.push(m);
+        if (n && n.temDado) comDado.push(m);
       }
       if (!comDado.length) { showToast("\u26a0\ufe0f Nenhum mes com dado apurado nesta OS."); return; }
 
@@ -10490,6 +10523,7 @@ function hydrateFromPowerBI() {
         "\ud83d\udcc5 Gravar notas do ano",
         "OS <b>" + os + "</b> \u2014 " + ano + "\n\n" +
         "<b>" + comDado.length + " m\u00eas(es)</b> com dado apurado: " + comDado.join(", ") + "\n\n" +
+        REGRA_NOTA_TXT + "\n\n" +
         "Onde j\u00e1 houver nota gravada, ela ser\u00e1 substitu\u00edda pelo valor atual da tela.",
         "Gravar");
       if (!segue) return;
@@ -13084,7 +13118,7 @@ function hydrateFromPowerBI() {
   
     </script>
   <script src="resumo_rpco.js?v=2026-12-17_1900"></script>
-  <script src="book.js?v=2026-12-21_1000"></script>
+  <script src="book.js?v=2026-12-21_1500"></script>
 <script src="negativo_vermelho.js?v=2026-12-07"></script>
 </body>
 </html>

@@ -4731,8 +4731,11 @@
     }
     var nt = R.notas, top = nt.slice(0, 5), pio = nt.slice(-5).reverse().filter(function (x) { return top.indexOf(x) < 0; });
     var ln = function (x) { return "<tr><td>" + rotOS(x.o) + "</td><td>" + fmt(x.acum, 1) + "</td><td>" + (x.mes != null ? fmt(x.mes, 1) : "–") + "</td></tr>"; };
-    var subN = "nota acumulada dos meses validados · nota de " + MES[R.mes] + " (– = mês ainda não validado)";
-    h.push(cap("Acompanhamento de performance: adesão e notas", notaAd + '<div class="ges-tres">' +
+    // 21/12/2026 (usuario): a nota da Aba 5 passou a ser a conta do book (todo mes fechado com atividade), com a
+    // tolerancia da Aba 1 nos #1 e #2 -- o book compara esses dois sem tolerancia; o aviso diz isso
+    var subN = "nota acumulada dos meses fechados com atividade · nota de " + MES[R.mes] + " (– = sem nota no mês)";
+    var notaRegra = nota("Notas da Aba 5, pela conta do book (números do sistema e marcação do Máster, com prazo e preenchimento). Nos #1 e #2 a nota usa a tolerância da Aba 1; os quadros deste book comparam esses dois contra o FCST anterior sem tolerância. Mês ainda não validado pode mudar na revisão.");
+    h.push(cap("Acompanhamento de performance: adesão e notas", notaAd + notaRegra + '<div class="ges-tres">' +
       (tabAd ? fig("Adesão por Superintendente", "OSs elegíveis do mês", tabAd) : "") +
       fig("Melhores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], top.map(ln), "Sem notas gravadas.")) +
       fig("Piores notas", subN, tab(["OS", "Acumulada", MES[R.mes]], pio.map(ln), "Sem notas gravadas.")) + "</div>" + c1));
