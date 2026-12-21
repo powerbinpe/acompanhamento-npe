@@ -4914,6 +4914,7 @@
     Object.keys(mapa).forEach(function (k) { if (!gs.some(function (g) { return g.nome === k; }) && (master() || false)) gs.push({ nome: k, oss: [] }); });
     var sel = st.sel[nivel] && gs.some(function (g) { return g.nome === st.sel[nivel]; }) ? st.sel[nivel] : (gs[0] ? gs[0].nome : "");
     st.sel[nivel] = sel;
+    var reg0 = sel ? mapa[sel] : null;
     // 18/11/2026: rede de seguranca da hierarquia (copia diaria do fluxo NPE-Atualizar-Hierarquia): OS elegivel do painel que nao esta em nenhum grupo
     var avisoHier = "";
     if (master()) {
@@ -4927,6 +4928,7 @@
       '<div class="bk-dd"><span class="bk-dd-rot">' + rot + '</span><button type="button" class="bk-dd-btn" data-action="book:dd" aria-haspopup="listbox">' + esc(sel || "Nenhum grupo") + '</button>' +
       '<div class="bk-dd-pan" id="bkDdPan" style="display:none"><input type="text" id="bkDdBusca" placeholder="Buscar…" autocomplete="off"><div class="bk-dd-lista" id="bkDdLista" role="listbox">' + (itens || '<p class="bk-dd-vazio">Nenhum grupo.</p>') + "</div></div></div>" +
       '<span class="bk-vista"><button type="button" class="' + (st.vista === "pauta" ? "on" : "") + '" data-action="book:vista:pauta">Pauta da reunião</button><button type="button" class="' + (st.vista !== "pauta" ? "on" : "") + '" data-action="book:vista:rel">Relatório</button></span>' +
+      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimir"' + (reg0 && reg0.d ? "" : " disabled") + ' title="Imprime ou salva em PDF o relatório desta ' + rot.toLowerCase() + ' em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button></span>' +
       (master() ? '<span class="bk-acoes">' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerargrp"' + (sel ? "" : " disabled") + ">🤖 Gerar agora (neste navegador)</button>" : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvemgrp" title="O agente da nuvem gera e grava os relatórios de todas as ' + (nivel === "ger" ? "gerências" : "superintendências") + '">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div><div class="bk-dica">O relatório da ' + rot.toLowerCase() + " usa os dados de todas as OSs elegíveis do acompanhamento, direto do painel.</div>" + '<div id="bkConteudo"></div></div>';
@@ -4978,6 +4980,7 @@
     box.innerHTML = '<div class="bk-wrap"><div class="bk-nav"><span class="bk-marca">BOOK</span>' + abas() +
       '<div class="bk-dd"><span class="bk-dd-rot">OS</span><button type="button" class="bk-dd-btn" data-action="book:dd" aria-haspopup="listbox">' + rotSel + '</button>' +
       '<div class="bk-dd-pan" id="bkDdPan" style="display:none"><input type="text" id="bkDdBusca" placeholder="Buscar por código ou nome…" autocomplete="off"><div class="bk-dd-lista" id="bkDdLista" role="listbox">' + (itens || '<p class="bk-dd-vazio">Nenhuma OS disponível.</p>') + "</div></div></div>" +
+      '<span class="bk-acoes"><button type="button" class="bk-bt sec" data-action="book:imprimir"' + (os ? "" : " disabled") + ' title="Imprime ou salva em PDF o book desta OS em folha A3, com o cabeçalho e o número da página em todas as folhas">🖨 Imprimir / PDF (A3)</button></span>' +
       (master() ? '<span class="bk-acoes">' + (temChaveIA() ? '<button type="button" class="bk-bt sec" data-action="book:gerar"' + (podeGerar ? "" : ' disabled title="' + esc(dica) + '"') + ">🤖 Gerar agora (neste navegador)</button>" : "") +
         '<button type="button" class="bk-bt" data-action="book:nuvem"' + (os ? "" : ' disabled title="Escolha uma OS na lista"') + ' title="O agente da nuvem gera e grava o book desta OS em alguns minutos">☁ Gerar pela nuvem</button></span>' : "") +
       '</div><div id="bkProgresso" class="bk-prog" style="display:none"></div>' + (master() && dica ? '<div class="bk-dica">' + esc(dica) + ".</div>" : "") + '<div id="bkConteudo"><p class="bk-vazio">Carregando os books gravados…</p></div></div>';
@@ -5081,7 +5084,7 @@
     var f = document.createElement("div");
     f.className = "bk-modal";
     f.innerHTML = '<div class="bk-modal-box" style="width:560px"><h3>Imprimir pelo navegador</h3><p>O Power BI não deixa imprimir de dentro do visual. ' + (copiou ? "Copiei o endereço deste painel." : "Copie o endereço abaixo.") +
-      '</p><p>Cole no <b>Edge</b> ou no <b>Chrome</b>, entre como Máster, abra <b>Aba 6 › Diretoria</b> e clique em <b>🖨 Imprimir / PDF (A3)</b>. Na janela de impressão, escolha a impressora ou <b>Salvar como PDF</b>.</p>' +
+      '</p><p>Cole no <b>Edge</b> ou no <b>Chrome</b>, entre, abra <b>Aba 6 › ' + ({ os: "OS", ger: "Gerência", sup: "Superintendência" }[st.nivel] || "Diretoria") + '</b>' + (st.nivel === "dir" ? "" : ", escolha o mesmo item na lista") + ' e clique em <b>🖨 Imprimir / PDF (A3)</b>. Na janela de impressão, escolha a impressora ou <b>Salvar como PDF</b>.</p>' +
       '<input type="text" id="bkImpUrl" readonly aria-label="Endereço do painel"><div class="bk-modal-bt"><button type="button" id="bkImpCopiar" class="bk-bt sec">Copiar de novo</button><button type="button" id="bkImpFechar" class="bk-bt">Fechar</button></div></div>';
     document.body.appendChild(f);
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -5117,20 +5120,34 @@
       box._largura = { folha: lim, maior: Math.max.apply(null, Array.prototype.map.call(box.querySelectorAll(".rl-cap"), function (b) { return b.scrollWidth; }).concat([0])) };
     } finally { med.removeChild(box); med.remove(); box.id = idOrig; }
   }
-  async function imprimirDir(opc) {
-    var mapa = await lerNivel("dir"), reg = mapa.EMPRESA; credDoConselho(mapa);
-    if (!reg || !reg.d) { toast("Ainda não há relatório da Diretoria gravado."); return; }
+  // 21/12/2026 (usuario): o mesmo botao e a mesma formatacao A3 nas abas OS, Gerencia e Superintendencia.
+  // Cada aba imprime o relatorio gravado do que esta escolhido na lista (OS, gerencia ou superintendencia); a
+  // Gerencia e a Superintendencia levam junto a Gestao das OSs, como na tela. A Diretoria segue igual.
+  async function imprimirDir(opc) { return imprimirRel("dir", opc); }
+  async function imprimirRel(nivel, opc) {
+    nivel = nivel || "dir";
+    var mapa, reg, html, rotVazio;
+    if (nivel === "dir") { mapa = await lerNivel("dir"); reg = mapa.EMPRESA; credDoConselho(mapa); rotVazio = "Ainda não há relatório da Diretoria gravado."; }
+    else if (nivel === "os") { var osI = st.sel.os || osAtiva(); mapa = await lerNivel("os"); reg = osI ? mapa[osI] : null; rotVazio = osI ? "Ainda não há book gravado para " + osI + "." : "Escolha uma OS na lista."; }
+    else { var gI = st.sel[nivel]; mapa = await lerNivel(nivel); reg = gI ? mapa[gI] : null; rotVazio = gI ? "Ainda não há relatório gravado para " + gI + "." : "Escolha a " + (nivel === "ger" ? "gerência" : "superintendência") + " na lista."; }
+    if (!reg || !reg.d) { toast(rotVazio); return; }
     var velho = el("bkImpressao"); if (velho) velho.remove();
     var velhoCss = el("bkImpCss"); if (velhoCss) velhoCss.remove();
     var b = reg.d, quando = b.em ? new Date(b.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     var css = document.createElement("style"); css.id = "bkImpCss";
     css.textContent = cssImpressao("NPE Group" + (quando ? " · relatório gerado em " + quando : ""));
     document.head.appendChild(css);
-    var tmp = document.createElement("div"); tmp.innerHTML = renderRelatorioDir(b);
+    html = nivel === "dir" ? renderRelatorioDir(b) : nivel === "os" ? ((b.v >= 2) ? renderRelatorioOS(b) : renderBookOS(b)) : renderRelatorioGrupo(b);
+    var tmp = document.createElement("div"); tmp.innerHTML = html;
     var art = tmp.querySelector("article.rl") || tmp.firstElementChild;
-    await gesAnexar(art, elegiveis(), "dir", "Empresa", { cons: true });   // 11/12/2026: Budget/FCST do Conselho e Gestao das OSs saem na impressao
+    if (nivel === "dir") await gesAnexar(art, elegiveis(), "dir", "Empresa", { cons: true });   // 11/12/2026: Budget/FCST do Conselho e Gestao das OSs saem na impressao
+    else if (nivel !== "os") {
+      var grI = gruposLiberados(nivel).filter(function (g) { return g.nome === st.sel[nivel]; })[0] || { oss: [] }, porI = {};
+      elegiveis().forEach(function (o) { porI[String(o.codigo).toUpperCase()] = o; });
+      await gesAnexar(art, grI.oss.map(function (cc) { return porI[String(cc).toUpperCase()] || { codigo: cc }; }), nivel, st.sel[nivel], {});
+    }
     // 17/12/2026 (usuario: "nao saiu as paginas do conselho"): se o Conselho vier sem os quadros, avisa antes de imprimir
-    if (art && !art.querySelector("#bkConsParte .rl-tab")) toast("Atenção: o Budget e FCST do Conselho não entrou com os quadros nesta impressão (" + (_cons.erro || (_cons.d ? "sem Budget/revisões cadastrados" : "Atual não lido")) + "). Abra a guia Conselho da Diretoria, clique em ↻ Atualizar dados e imprima de novo.");
+    if (nivel === "dir" && art && !art.querySelector("#bkConsParte .rl-tab")) toast("Atenção: o Budget e FCST do Conselho não entrou com os quadros nesta impressão (" + (_cons.erro || (_cons.d ? "sem Budget/revisões cadastrados" : "Atual não lido")) + "). Abra a guia Conselho da Diretoria, clique em ↻ Atualizar dados e imprima de novo.");
     var capa = art ? art.querySelector(".rl-capa") : null;
     Array.prototype.forEach.call(tmp.querySelectorAll("details"), function (d) { d.open = true; });
     // a faixa sai do corpo e vira o topo fixo; mede a altura dela na largura da folha para reservar o espaco
@@ -5165,9 +5182,10 @@
     setTimeout(function () { if (!abriu) { limpar(); avisoImpressaoBloqueada(); } }, 1500);
   }
   async function acao(nome, alvo) {
-    if (nome === "imprimirdir") {
-      if (!master()) return;
-      try { await imprimirDir(); } catch (e) { toast("Não consegui montar a impressão: " + (e.message || e)); }
+    if (nome === "imprimirdir" || nome === "imprimir") {
+      var nvI = nome === "imprimirdir" ? "dir" : st.nivel;
+      if (!nivelLiberado(nvI)) return;
+      try { await imprimirRel(nvI); } catch (e) { toast("Não consegui montar a impressão: " + (e.message || e)); }
       return;
     }
     if (nome === "nivel:os" || nome === "nivel:ger" || nome === "nivel:sup" || nome === "nivel:dir") { st.nivel = nivelLiberado(nome.slice(6)) ? nome.slice(6) : "os"; render(); return; }
@@ -5238,5 +5256,5 @@
     }
   }
 
-  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesSecoes: gesSecoes, _gesAnexar: gesAnexar, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesSecoes: gesSecoes, _gesAnexar: gesAnexar, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _imprimirRel: imprimirRel, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();
