@@ -1043,7 +1043,7 @@ function hydrateFromPowerBI() {
     // Carimbo da versao publicada. O CDN do GitHub Pages guarda a pagina por alguns
     // minutos, entao "ja publiquei" e "ja chegou" nao sao a mesma coisa -- este numero
     // encerra a duvida em vez de a gente testar comportamento numa versao antiga.
-    window.NPE_BUILD = "2026-12-21 19:00";
+    window.NPE_BUILD = "2026-12-23 12:00";
 
     var CHAVES_PERSISTENTES = ["npe_acesso_sessao", "npe_active_role", "pbi_active_tab",
                                "npe_flow_gerar_texto_mini_url", "npe_flow_gerar_texto_gpt41_url", "npe_flow_ler_url_app_url", "npe_flow_iniciar_agente_url", "npe_flow_ler_dados_book_url",
@@ -1499,6 +1499,8 @@ function hydrateFromPowerBI() {
         var naAba = !lista || lista.indexOf(aba) !== -1;
         el.style.display = (liberado && naAba) ? "inline-flex" : "none";
       });
+      // 23/12/2026: botao de editar os textos do relatorio do ano (Aba 3)
+      Array.prototype.forEach.call(document.querySelectorAll(".an-master"), function(b) { b.style.display = liberado ? "" : "none"; });
     }
 
     function updateRoleUI() {
@@ -4979,6 +4981,13 @@ function hydrateFromPowerBI() {
         return;
       }
 
+      // 23/12/2026 (usuario): a Aba 3 virou o relatorio do ano, no modelo do Book, com impressao A3 (book.js, telaAnual).
+      if (window.BOOK && window.BOOK.telaAnual) {
+        if (cardsContGate) cardsContGate.innerHTML = "";
+        window.BOOK.telaAnual(document.getElementById("tab2ExecutiveSummariesContainer"), activeOSFilter);
+        return;
+      }
+
       var fatDifRaw = currentParams.get("FatDifAno") || "-";
       var fatPctRaw = currentParams.get("FatPctAno") || "-";
       var fatIsUp = fatDifRaw.indexOf("-") === -1 && fatDifRaw.indexOf("(") === -1 && fatDifRaw !== "-";
@@ -7809,7 +7818,7 @@ function hydrateFromPowerBI() {
           var idAtual = parseInt(l.id, 10) || 0;
           // Se houver mais de uma linha da mesma OS (grava\u00e7\u00e3o antiga sem id), vale a mais nova.
           if (!mapa[os] || idAtual > mapa[os].id) {
-            mapa[os] = { id: idAtual, resumos: (d && d.resumos) ? d.resumos : {}, meses: (d && Array.isArray(d.meses)) ? d.meses : null, em: String(l.atualizadoEm || l.geradoEm || "") };
+            mapa[os] = { id: idAtual, resumos: (d && d.resumos) ? d.resumos : {}, meses: (d && Array.isArray(d.meses)) ? d.meses : null, geral: (d && d.geral) || null, mesAnual: (d && d.mesAnual) || 0, em: String(l.atualizadoEm || l.geradoEm || "") };
           }
         });
       } catch (e) {}
@@ -7836,7 +7845,9 @@ function hydrateFromPowerBI() {
         if (!el) continue;
         var v = (el.value || "").trim();
         if (!v) continue;
+        var antR = reg.resumos ? reg.resumos[String(tid)] : null;
         var reg2 = { t: v };
+        if (antR && antR.a) reg2.a = antR.a;   // 23/12/2026: textos do relatorio do ano
         try {
           var tx = _taxaAtendimento(activeOS, tid, mesRef, mesesValidadosDaOS(activeOS, mesRef));
           if (tx) { reg2.ok = tx.ok; reg2.n = tx.n; }
@@ -7851,7 +7862,7 @@ function hydrateFromPowerBI() {
           id: reg.id || 0,
           titulo: "RESUMO_ANUAL " + osCode,
           ano: 9996, mes: 1,
-          dados: JSON.stringify({ os: osCode, resumos: resumos, meses: mesesValidadosDaOS(osCode, mesRef) }),
+          dados: JSON.stringify({ os: osCode, resumos: resumos, meses: mesesValidadosDaOS(osCode, mesRef), geral: reg.geral || undefined, mesAnual: reg.mesAnual || undefined }),
           geradoPor: quem
         })
       });
@@ -9297,6 +9308,7 @@ function hydrateFromPowerBI() {
       });
       Object.keys(textos).forEach(function(k) {
         var r2 = { t: textos[k] };
+        if (resumos[k] && resumos[k].a) r2.a = resumos[k].a;
         try {
           var tx = _taxaAtendimento(os, parseInt(k, 10), mesRef, mesesVal);
           if (tx) { r2.ok = tx.ok; r2.n = tx.n; }
@@ -9309,7 +9321,7 @@ function hydrateFromPowerBI() {
           id: reg.id || 0,
           titulo: "RESUMO_ANUAL " + os,
           ano: 9996, mes: 1,
-          dados: JSON.stringify({ os: os, resumos: resumos, meses: mesesVal || null }),
+          dados: JSON.stringify({ os: os, resumos: resumos, meses: mesesVal || null, geral: reg.geral || undefined, mesAnual: reg.mesAnual || undefined }),
           geradoPor: quem
         })
       });
@@ -9337,6 +9349,12 @@ function hydrateFromPowerBI() {
       if (mesRef < 1) return { os: os, mesRef: 0, textos: 0, revisar: [], gravado: null, aviso: "nenhum mês fechado em " + ano };
       if (!window.HISTORICO_PRONTO) { passo("lendo a ATA"); try { await historicoCarregado(); } catch (e) {} }
       if (!window.HISTORICO_PRONTO) throw new Error("Não consegui ler a ATA; nada foi feito.");
+      // 23/12/2026: OS com book gravado usa o relatorio do ano da Aba 3 (todos os meses ate o do book); sem book, segue o resumo antigo.
+      if (window.BOOK && window.BOOK.gerarResumoAnual) {
+        passo("relat\u00f3rio do ano (Aba 3)");
+        var rAnual = await window.BOOK.gerarResumoAnual(os, { ano: ano, mesRef: mesRef, gravar: opts.gravar, devolverTextos: opts.devolverTextos, meses: mesesValidadosDaOS(os, mesRef) });
+        if (rAnual) return rAnual;
+      }
       // Regra de 10/10: o resumo anual usa SO os meses validados; sem nenhum, nao ha o que resumir.
       var mesesVal = mesesValidadosDaOS(os, mesRef);
       if (!mesesVal.length) return { os: os, mesRef: mesRef, textos: 0, revisar: [], gravado: null, aviso: "nenhum m\u00eas validado at\u00e9 o m\u00eas " + mesRef + " - sem resumo a gerar" };
@@ -13125,7 +13143,7 @@ function hydrateFromPowerBI() {
   
     </script>
   <script src="resumo_rpco.js?v=2026-12-17_1900"></script>
-  <script src="book.js?v=2026-12-21_1500"></script>
+  <script src="book.js?v=2026-12-23_1200"></script>
 <script src="negativo_vermelho.js?v=2026-12-07"></script>
 </body>
 </html>

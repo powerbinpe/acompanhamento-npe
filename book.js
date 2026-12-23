@@ -2314,7 +2314,7 @@
     var resto = pr.grupos.filter(function (x) { return Math.abs(x.v) < 10000; }).reduce(function (s, x) { return s + x.v; }, 0);
     if (Math.abs(resto) >= 1000) gs.push({ nome: "Demais", v: resto });
     return cascata([{ nome: "Prometido nos FCSTs", v: pr.fc / 1000, tipo: "base" }].concat(gs.map(function (x) { return { nome: x.nome, v: x.v / 1000, tipo: "passo" }; })).concat([{ nome: "Entregue", v: pr.res / 1000, tipo: "base" }]),
-      { fBase: function (v) { return moeda(v * 1000); }, fPasso: function (v) { return moeda(v * 1000).replace("R$ ", ""); }, fEixo: function (v) { return fmt(v * 1000); }, titulo: "Prometido x entregue" });
+      { fBase: function (v) { return moeda(v * 1000); }, fPasso: function (v) { return moeda(v * 1000).replace("R$ ", ""); }, fEixo: function (v) { return fmt(Math.round(v * 1000) || 0); }, titulo: "Prometido x entregue" });
   }
   function chPotencial(p) {
     var passos = [{ nome: "Resultado real", v: p.res / 1000, tipo: "base" }];
@@ -5074,7 +5074,7 @@
       "#bkImpressao .rl-cap h2,#bkImpressao figcaption{break-after:avoid}" +
       "#bkImpressao .rl thead{display:table-header-group}" +
       "#bkImpressao .rl-tab tbody tr:hover td{background:inherit}" +
-      "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}" + tx + "}";
+      "#bkImpressao .rl-fig svg,#bkImpressao .bk-chart svg{max-height:120mm}" + tx + AN_CSS_IMP + "}";
   }
   function copiarTexto(t) {
     var ok = false;
@@ -5082,12 +5082,12 @@
     if (!ok) { try { if (navigator.clipboard) { navigator.clipboard.writeText(t); ok = true; } } catch (e2) {} }
     return ok;
   }
-  function avisoImpressaoBloqueada() {
+  function avisoImpressaoBloqueada(nvA) {
     var url = String(window.location.href), copiou = copiarTexto(url);
     var f = document.createElement("div");
     f.className = "bk-modal";
     f.innerHTML = '<div class="bk-modal-box" style="width:560px"><h3>Imprimir pelo navegador</h3><p>O Power BI não deixa imprimir de dentro do visual. ' + (copiou ? "Copiei o endereço deste painel." : "Copie o endereço abaixo.") +
-      '</p><p>Cole no <b>Edge</b> ou no <b>Chrome</b>, entre, abra <b>Aba 6 › ' + ({ os: "OS", ger: "Gerência", sup: "Superintendência" }[st.nivel] || "Diretoria") + '</b>' + (st.nivel === "dir" ? "" : ", escolha o mesmo item na lista") + ' e clique em <b>🖨 Imprimir / PDF (A3)</b>. Na janela de impressão, escolha a impressora ou <b>Salvar como PDF</b>.</p>' +
+      '</p><p>Cole no <b>Edge</b> ou no <b>Chrome</b>, entre, abra <b>' + (nvA === "anual" ? "Aba 3</b> com a mesma OS no filtro" : "Aba 6 › " + ({ os: "OS", ger: "Gerência", sup: "Superintendência" }[st.nivel] || "Diretoria") + "</b>" + (st.nivel === "dir" ? "" : ", escolha o mesmo item na lista")) + ' e clique em <b>🖨 Imprimir / PDF (A3)</b>. Na janela de impressão, escolha a impressora ou <b>Salvar como PDF</b>.</p>' +
       '<input type="text" id="bkImpUrl" readonly aria-label="Endereço do painel"><div class="bk-modal-bt"><button type="button" id="bkImpCopiar" class="bk-bt sec">Copiar de novo</button><button type="button" id="bkImpFechar" class="bk-bt">Fechar</button></div></div>';
     document.body.appendChild(f);
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -5131,6 +5131,7 @@
     nivel = nivel || "dir";
     var mapa, reg, html, rotVazio;
     if (nivel === "dir") { mapa = await lerNivel("dir"); reg = mapa.EMPRESA; credDoConselho(mapa); rotVazio = "Ainda não há relatório da Diretoria gravado."; }
+    else if (nivel === "anual") { var osN = osAtiva(); mapa = await lerNivel("os"); reg = osN ? mapa[osN] : null; if (reg && reg.d && !(reg.d.v >= 2)) reg = null; if (A.carregarResumosAnuais && !window.RESUMOS_ANUAIS) await A.carregarResumosAnuais(); rotVazio = osN ? "Ainda não há book gravado para " + osN + "." : "Selecione uma OS no filtro do Power BI."; }
     else if (nivel === "os") { var osI = st.sel.os || osAtiva(); mapa = await lerNivel("os"); reg = osI ? mapa[osI] : null; rotVazio = osI ? "Ainda não há book gravado para " + osI + "." : "Escolha uma OS na lista."; }
     else { var gI = st.sel[nivel]; mapa = await lerNivel(nivel); reg = gI ? mapa[gI] : null; rotVazio = gI ? "Ainda não há relatório gravado para " + gI + "." : "Escolha a " + (nivel === "ger" ? "gerência" : "superintendência") + " na lista."; }
     if (!reg || !reg.d) { toast(rotVazio); return; }
@@ -5140,11 +5141,11 @@
     var css = document.createElement("style"); css.id = "bkImpCss";
     css.textContent = cssImpressao("NPE Group" + (quando ? " · relatório gerado em " + quando : ""));
     document.head.appendChild(css);
-    html = nivel === "dir" ? renderRelatorioDir(b) : nivel === "os" ? ((b.v >= 2) ? renderRelatorioOS(b) : renderBookOS(b)) : renderRelatorioGrupo(b);
+    html = nivel === "dir" ? renderRelatorioDir(b) : nivel === "anual" ? renderAnual(b, (opc && opc.textos) || anRegistro(b.os)) : nivel === "os" ? ((b.v >= 2) ? renderRelatorioOS(b) : renderBookOS(b)) : renderRelatorioGrupo(b);
     var tmp = document.createElement("div"); tmp.innerHTML = html;
     var art = tmp.querySelector("article.rl") || tmp.firstElementChild;
     if (nivel === "dir") await gesAnexar(art, elegiveis(), "dir", "Empresa", { cons: true });   // 11/12/2026: Budget/FCST do Conselho e Gestao das OSs saem na impressao
-    else if (nivel !== "os") {
+    else if (nivel !== "os" && nivel !== "anual") {
       var grI = gruposLiberados(nivel).filter(function (g) { return g.nome === st.sel[nivel]; })[0] || { oss: [] }, porI = {};
       elegiveis().forEach(function (o) { porI[String(o.codigo).toUpperCase()] = o; });
       await gesAnexar(art, grI.oss.map(function (cc) { return porI[String(cc).toUpperCase()] || { codigo: cc }; }), nivel, st.sel[nivel], {});
@@ -5182,9 +5183,276 @@
     if (opc && opc.semImprimir) return box;   // teste: monta a impressao sem abrir a janela
     window.addEventListener("beforeprint", antes); window.addEventListener("afterprint", limpar);
     try { window.print(); } catch (e) {}
-    setTimeout(function () { if (!abriu) { limpar(); avisoImpressaoBloqueada(); } }, 1500);
+    setTimeout(function () { if (!abriu) { limpar(); avisoImpressaoBloqueada(nivel); } }, 1500);
   }
+  // ------------------------------------------------------------------ ABA 3: consolidacao anual (23/12/2026)
+  // Pedido do usuario: a Aba 3 com cara de relatorio, no modelo do Book, resumindo o ANO (nao mes a mes) e com
+  // impressao A3. Uma linha por indicador com os valores do ano (FCST atual x FCST anterior x diferenca) e, embaixo,
+  // as causas, a justificativa e as acoes do gestor e o que a Performance esta cobrando.
+  // Os numeros vem do book gravado da OS (o mesmo da Aba 6); os textos, do RESUMO_ANUAL (campo "a" de cada indicador).
+  var AN_CSS = "#tabConsolidacao .bk-wrap{color:#0F172A}" +
+    ".an-lista{display:flex;flex-direction:column;gap:12px}" +
+    ".an-ind{border:1px solid #DCE3F0;border-radius:12px;background:#fff;overflow:hidden}" +
+    ".an-h{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,1.2fr);gap:0 16px;padding:12px 16px;background:#F5F7FD;border-bottom:1px solid #E3E8F2;align-items:start}" +
+    ".an-n{font-size:20px;font-weight:700;color:#14204A;line-height:1.25}.an-n small{display:block;font-size:15.5px;font-weight:600;color:#24324D}" +
+    ".an-c{min-width:0}.an-c .l{display:block;font-size:15px;font-weight:700;color:#24324D;line-height:1.3}.an-c .v{display:block;font-size:22px;font-weight:700;color:#14204A;font-variant-numeric:tabular-nums;line-height:1.3}" +
+    ".an-c .s{display:block;font-size:15.5px;color:#24324D;line-height:1.35}.an-c .bk-pill{margin-left:0;display:inline-block;margin-top:2px}.an-c .bk-strip{margin:5px 0 3px}.an-c .bk-strip span{flex:1 1 0;min-width:0;max-width:20px;width:auto}.rl-anual .rl-nums-g{align-content:start}.rl-anual .rl-num .s i{font-style:normal;white-space:nowrap}.an-c .bk-strip em{display:none}" +
+    ".an-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;padding:12px 16px 14px}" +
+    ".an-t h4{margin:0 0 4px;font-size:15px;letter-spacing:.4px;text-transform:uppercase;color:#14204A}.an-t div+div{border-left:1px solid #E3E8F2;padding-left:20px}" +
+    ".rl .an-t p{font-size:17.5px!important;line-height:1.5!important;margin:0 0 6px!important}.rl .an-t p.an-vz{color:#475569;font-style:italic}" +
+    ".an-ger{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:14px}.an-ger h4{margin:0 0 4px;font-size:18px;color:#14204A}.rl .an-ger p{font-size:18.5px;line-height:1.6;margin:0 0 6px}" +
+    ".an-lb{display:block;font-size:15px;font-weight:700;color:#14204A;margin:0 0 10px}.an-ta{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #C5CEDC;border-radius:8px;font:400 16px/1.45 'Segoe UI',Arial,sans-serif;color:#0F172A;resize:vertical}.an-ta:focus-visible{outline:2px solid #1F6FD1;outline-offset:1px}" +
+    ".an-barra{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}" +
+    "@media(max-width:1000px){.an-h{grid-template-columns:1fr 1fr;gap:12px 16px}.an-n{grid-column:1/-1}.an-t,.an-ger{grid-template-columns:1fr;gap:12px}.an-t div+div{border-left:0;padding-left:0;border-top:1px solid #E3E8F2;padding-top:10px}}" +
+    "@media(max-width:560px){.an-h{grid-template-columns:1fr}}";
+  var AN_CSS_IMP = "#bkImpressao .rl-anual .rl-num .s{line-height:1.4}#bkImpressao .rl-anual .rl .rl-veredito,#bkImpressao .rl-anual .rl-veredito{margin-top:8px!important}#bkImpressao .an-lista{gap:7px;display:block}#bkImpressao .an-ind{break-inside:avoid;margin-bottom:7px}#bkImpressao .an-h{padding:6px 10px;gap:0 12px;grid-template-columns:minmax(0,1.25fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,1.2fr)}" +
+    "#bkImpressao .an-n{font-size:14.5px;grid-column:auto}#bkImpressao .an-n small{font-size:11.5px}#bkImpressao .an-c .l,#bkImpressao .an-c .s{font-size:11.5px}#bkImpressao .an-c .v{font-size:15.5px}#bkImpressao .an-c .bk-pill{font-size:11px;padding:1px 8px}" +
+    "#bkImpressao .an-c .bk-strip{margin:3px 0 2px}#bkImpressao .an-c .bk-strip span{width:auto;max-width:15px;height:7px}#bkImpressao .an-t{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 10px 7px;gap:0 14px}#bkImpressao .an-t div+div{border-left:1px solid #E3E8F2;border-top:0;padding:0 0 0 14px}" +
+    "#bkImpressao .an-t h4{font-size:11px;margin-bottom:2px}#bkImpressao .rl .an-t p{font-size:12.5px!important;line-height:1.32!important;margin:0 0 3px!important}" +
+    "#bkImpressao .an-ger{grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:8px}#bkImpressao .an-ger h4{font-size:14px;margin-bottom:2px}";
+  (function () { var s = document.createElement("style"); s.id = "anCss"; s.textContent = AN_CSS; document.head.appendChild(s); })();
+
+  function anSoma(l) { return (l || []).reduce(function (s, v) { return s + (+v || 0); }, 0); }
+  function anMedia(l) { var x = (l || []).filter(function (v) { return v != null && !isNaN(v); }); return x.length ? anSoma(x) / x.length : null; }
+  function anSinal(v, d, un) { if (v == null || isNaN(v)) return "–"; var z = Math.abs(v) < 0.5 * Math.pow(10, -d); return (z ? "" : v > 0 ? "+" : "-") + fmt(Math.abs(v), d) + (un || ""); }
+  // valores do ano de cada indicador: a = apurado, r = referencia (FCST anterior, projetado, meta ou limite), d = diferenca
+  // cada um [rotulo, valor, complemento]; o que nao existe no book fica sem valor, nada e estimado
+  function anValores(b, id) {
+    var S = b.S || {}, k = b.kpi || {}, T = b.OF && b.OF.T, sf = b.OF && b.OF.semFc, rh = S.rh || {}, fin = S.fin || {}, per = "jan a " + MES[b.mes], red = b.red || {}, rc = fin.receita || {};
+    var x = (b.inds || []).filter(function (i) { return i.id === id; })[0] || {}, val = String(x.val || ""), st = String(x.strip || ""), nA = (st.match(/A/g) || []).length, nT = (st.match(/[AN]/g) || []).length;
+    var atend = { a: ["Meses atendidos no ano", nT ? nA + " de " + nT : "não avaliado", ""], r: ["Referência", "todos os meses avaliados", ""], d: null };
+    var ppD = function (v) { return anSinal(v * 100, 2, " p.p."); };
+    if (id === 1 && T) return { a: ["FCST atual do ano", moeda(T.fa), "realizado " + per + " + projetado até dez"], r: sf ? ["FCST anterior do ano", "sem FCST anterior", "OS nova"] : ["FCST anterior do ano", moeda(T.fp), k.fatMeta ? "executivo " + moeda(k.fatMeta) : ""], d: sf ? null : [moeda(T.fa - T.fp), T.fp ? anSinal((T.fa / T.fp - 1) * 100, 2, "%") : "", T.fa >= T.fp] };
+    if (id === 2 && T) return { a: ["FCST atual do ano", moeda(T.ra), "margem " + pct(T.fa ? T.ra / T.fa : null)], r: sf ? ["FCST anterior do ano", "sem FCST anterior", "OS nova"] : ["FCST anterior do ano", moeda(T.rp), "margem " + pct(T.fp ? T.rp / T.fp : null)], d: sf ? null : [moeda(T.ra - T.rp), T.fa && T.fp ? ppD(T.ra / T.fa - T.rp / T.fp) + " de margem" : "", T.ra >= T.rp] };
+    var fc = (fin.fc || []).filter(function (o) { return o.fat != null && o.fatFc != null; });
+    if (id === 3 && fc.length) { var f1 = anSoma(fc.map(function (o) { return o.fat; })), f2 = anSoma(fc.map(function (o) { return o.fatFc; })); return { a: ["Realizado de " + per, moeda(f1), "soma dos meses fechados"], r: ["FCST de cada mês, somado", moeda(f2), per], d: [moeda(f1 - f2), f2 ? anSinal((f1 / f2 - 1) * 100, 2, "%") : "", f1 >= f2] }; }
+    if (id === 4 && fc.length) {
+      var F = anSoma(fc.map(function (o) { return o.fat; })), Fc = anSoma(fc.map(function (o) { return o.fatFc; })), R = anSoma(fc.map(function (o) { return o.res; })), Rc = anSoma(fc.map(function (o) { return o.resFc; }));
+      var dm = (S.assert && S.assert.dmarg) || [], iM = -1; dm.forEach(function (v, i) { if (v != null && (iM < 0 || Math.abs(v) > Math.abs(dm[iM]))) iM = i; });
+      if (F && Fc) return { a: ["Margem realizada de " + per, pct(R / F), nT ? nA + " de " + nT + " meses dentro da meta" : ""], r: ["Margem prevista nos FCSTs", pct(Rc / Fc), "meta do mês ±5,00 p.p."], d: [ppD(R / F - Rc / Fc), iM >= 0 ? "maior desvio: " + MES[(S.meses || [])[iM] || iM + 1] + " " + anSinal(dm[iM], 2, " p.p.") : "", null] };
+    }
+    if (id === 5) { if (rc.sla) atend.a[2] = "descontos de SLA de " + per + ": " + moeda(rc.sla); return atend; }
+    if (id === 6 && k.perdaAcum != null) { var ri = rc.perdaRI; return { a: ["Perda lançada na PR, " + per, moeda(k.perdaAcum), k.perdaPct != null ? pct(k.perdaPct) + " do faturamento" : ""], r: ["Perda no painel Receita Ideal", ri == null ? "sem lançamento" : moeda(ri), ri == null ? "" : per], d: ri == null ? null : [moeda(k.perdaAcum - ri), "PR menos Receita Ideal", Math.abs(k.perdaAcum - ri) < 1] }; }
+    if (id === 7 && S.ri) { var id7 = anSoma(S.ri.ideal), pe = anSoma(S.ri.perda); if (id7) return { a: ["Perda sobre a Receita Ideal, " + per, pct(pe / id7), moeda(pe) + " de " + moeda(id7)], r: ["Limite", "4,00%", ""], d: [ppD(pe / id7 - 0.04), "", pe / id7 <= 0.04] }; }
+    if (id === 8) { var m8 = val.match(/(R\$ [\d.,]+) acum/); return { a: ["Indenizações no ano, " + per, m8 ? m8[1] : (/sem indeniza/i.test(val) ? "sem indenização" : "–"), ""], r: ["Meta", "zero no mês", ""], d: m8 ? [m8[1], "acima da meta zero", /R\$ 0$/.test(m8[1])] : null }; }
+    if (id === 9 && rh.efet && anMedia(rh.efet) != null) { var e1 = anMedia(rh.efet), e2 = anMedia(rh.efetPR); return { a: ["Efetivo médio de " + per, fmt(e1, 0) + " pessoas", "em " + MES[b.mes] + ": " + fmt(rh.efet[rh.efet.length - 1], 0)], r: ["Projetado (PR), média", e2 == null ? "sem projetado" : fmt(e2, 0) + " pessoas", e2 == null ? "" : "em " + MES[b.mes] + ": " + fmt((rh.efetPR || [])[rh.efet.length - 1], 0)], d: e2 ? [anSinal(e1 - e2, 0, " pessoas"), anSinal((e1 / e2 - 1) * 100, 1, "%"), null] : null }; }
+    if (id === 10 && rh.hht && anSoma(rh.hht) > 0) { var h1 = anSoma(rh.hht), h2 = anSoma(rh.hhtPR); return { a: ["HHT de " + per, fmt(h1, 0) + " h", ""], r: ["Projetado (PR)", h2 ? fmt(h2, 0) + " h" : "sem projetado", ""], d: h2 ? [anSinal(h1 - h2, 0, " h"), anSinal((h1 / h2 - 1) * 100, 1, "%"), null] : null }; }
+    var mt = val.match(/\(meta ([\d,]+)%\)/), mtv = mt ? parseFloat(mt[1].replace(",", ".")) / 100 : null;
+    if (id === 11 && k.absAcum != null) { var ma = k.absMeta != null ? k.absMeta : mtv; return { a: ["Absenteísmo acumulado, " + per, pct(k.absAcum), ""], r: ["Meta", ma == null ? "–" : pct(ma), ""], d: ma == null ? null : [ppD(k.absAcum - ma), "", k.absAcum <= ma] }; }
+    if (id === 12 && k.turnAcum != null) return { a: ["Turnover médio, " + per, pct(k.turnAcum), rh.dem ? fmt(anSoma(rh.adm), 0) + " admissões e " + fmt(anSoma(rh.dem), 0) + " demissões" : ""], r: ["Meta", mtv == null ? "–" : pct(mtv), ""], d: mtv == null ? null : [ppD(k.turnAcum - mtv), "", k.turnAcum <= mtv] };
+    if (id === 13 && S.qual && S.qual.hex) { var hx = S.qual.hex, ac = 0, pior = null; Object.keys(hx).forEach(function (m) { ac += +hx[m].acima || 0; if (hx[m].acima > 0 && (!pior || hx[m].acima > hx[pior].acima)) pior = m; }); return { a: ["Pessoas acima do limite, " + per, fmt(ac, 0), pior ? "maior mês: " + MES[+pior] + ", " + fmt(hx[pior].acima, 0) + " pessoas" : ""], r: ["Limite por pessoa", "55 h rotina", "60 h parada"], d: k.heMedia != null ? [fmt(k.heMedia, 2) + "%", "hora extra média no ano", null, "Hora extra"] : null }; }
+    if (id === 14 && rh.ferTot != null) return { a: ["Pessoas com mais de 45 dias", fmt(rh.fer45 || 0, 0), "de " + fmt(rh.ferTot, 0) + " pessoas"], r: ["Meta", "zero", ""], d: [fmt(rh.fer30 || 0, 0), "com mais de 30 dias", null, "Em atenção"] };
+    if (id === 15 && red.saf) return { a: ["SAF no ano, " + per, fmt(anSoma(red.saf), 0), ""], r: ["Meta", "zero", ""], d: null };
+    if (id === 16 && red.caf) return { a: ["CAF no ano, " + per, fmt(anSoma(red.caf), 0), ""], r: ["Meta", "zero", ""], d: null };
+    if (id === 17 && S.sat && S.sat.length) { var u = S.sat[S.sat.length - 1], pa = String(u[0]).split("-"), noAno = pa[0] === String(b.ano); return { a: ["Última pesquisa: " + MES[+pa[1]] + "/" + pa[0], pct(u[1]), noAno ? "" : "sem pesquisa em " + b.ano], r: ["Meta da pesquisa", pct(u[2]), S.satMeta != null && !noAno ? "meta de " + b.ano + ": " + pct(S.satMeta) : ""], d: [ppD(u[1] - u[2]), "", u[1] >= u[2]] }; }
+    if (id === 20 && red.bp && red.bp.s1) { var s1 = red.bp.s1, s2 = red.bp.s2 || {}, mb = red.bp.meta || {}; var pl = function (n, w) { return fmt(n || 0, 0) + " " + w + (+n === 1 ? "" : "s"); }; return { a: ["1º semestre", pl(s1.aprov, "aprovada") + " · " + pl(s1.recon, "reconhecida"), b.mes > 6 ? "2º semestre em curso: " + pl(s2.aprov, "aprovada") + " · " + pl(s2.recon, "reconhecida") : ""], r: ["Meta por semestre", pl(mb.aprov, "aprovada") + " · " + pl(mb.recon, "reconhecida"), ""], d: null }; }
+    return atend;
+  }
+  // sem o texto do ano: ultimo comentario do gestor e a cobranca da Performance, com o mes de cada um
+  function anTextos(b, id, reg) {
+    var r = reg && reg.resumos ? reg.resumos[String(id)] : null, a = (r && r.a) || {}, o = { c: a.c || "", g: a.g || "", p: a.p || "" }, m, t;
+    // sem o texto novo, vale o resumo anual que ja estava gravado, com a data dele
+    if (!o.c && r) { o.c = String(typeof r === "string" ? r : r.t || ""); var dt = o.c && reg.em ? new Date(reg.em) : null; if (dt && !isNaN(dt)) o.cm = "resumo de " + dt.toLocaleDateString("pt-BR"); }
+    for (m = b.mes; m >= 1 && !o.g; m--) { t = limparAta(ata(b.os, id, m, "GESTOR")); if (t) { o.g = t; o.gm = MES[m]; } }
+    if (!o.p && b.parecerAcao && b.parecerAcao[id]) { o.p = b.parecerAcao[id]; o.pm = MES[b.mes]; }
+    for (m = b.mes; m >= 1 && !o.p; m--) { t = limparAta(ata(b.os, id, m), true); if (t) { o.p = t; o.pm = MES[m]; } }
+    return o;
+  }
+  function anIndicador(b, x, reg) {
+    var v = anValores(b, x.id), t = anTextos(b, x.id, reg), st = String(x.strip || ""), nA = (st.match(/A/g) || []).length, nT = (st.match(/[AN]/g) || []).length;
+    var c = function (l, vv, s, cor) { return '<div class="an-c"><span class="l">' + esc(l) + '</span><span class="v"' + (cor ? ' style="color:' + cor + '"' : "") + ">" + esc(vv) + "</span>" + (s ? '<span class="s">' + esc(s) + "</span>" : "") + "</div>"; };
+    var bl = function (tit, txt, m, vz) { return "<div><h4>" + tit + (m ? " · " + esc(m) : "") + "</h4>" + (txt ? String(txt).split(/\n+/).filter(function (p) { return p.trim(); }).map(function (p) { return "<p>" + rico(p.trim()) + "</p>"; }).join("") : '<p class="an-vz">' + vz + "</p>") + "</div>"; };
+    return '<div class="an-ind" data-ind="' + x.id + '"><div class="an-h"><div class="an-n">#' + x.id + " " + esc(x.nome) + "</div>" + c(v.a[0], v.a[1], v.a[2]) + c(v.r[0], v.r[1], v.r[2]) +
+      (v.d ? c(v.d[3] || "Diferença", v.d[0], v.d[1]) : c("Diferença", "não se aplica", "")) +
+      '<div class="an-c"><span class="l">' + (nT ? "Atendeu " + nA + " de " + nT + " meses" : "Sem mês avaliado") + "</span>" + stripHtml(x.strip) + '<span class="bk-pill ' + (x.st || "na") + '">' + MES[b.mes] + ": " + esc(x.pill || "–") + "</span></div></div>" +
+      '<div class="an-t">' + bl("O que aconteceu e as causas", t.c, t.cm, "Texto do ano ainda não gerado para este indicador.") + bl("Justificativa e ações do gestor", t.g, t.gm, "Sem comentário do gestor no ano.") + bl("O que a Performance está cobrando", t.p, t.pm, "Sem cobrança registrada no ano.") + "</div></div>";
+  }
+  // custo realizado do ano por grupo; so quando o previsto x entregue cobre todos os meses e fecha com o contabil
+  function anRealGrupos(b) {
+    var f = (b.S || {}).fin || {}, pr = f.promessa, g = {};
+    if (!pr || !(f.linhas || []).length || (pr.fora || []).length || pr.meses.length !== b.mes || Math.abs(pr.res - f.resReal) > 5) return null;
+    f.linhas.forEach(function (l) { var k = grupoDaConta(l[0], l[1]); if (k) g[k] = (g[k] || 0) + (l[2] || 0); });
+    return g;
+  }
+  function renderAnual(b, reg) {
+    var S = b.S || {}, fin = S.fin || {}, OF = b.OF || {}, T = OF.T, g = (reg && reg.geral) || {}, per = "jan a " + MES[b.mes], h = [], fig = 0, k = b.kpi || {};
+    function figura(tit, cap, corpo) { fig++; return '<figure class="rl-fig"><figcaption><b>Figura ' + fig + ".</b> " + esc(tit) + (cap ? "<span>" + esc(cap) + "</span>" : "") + "</figcaption>" + corpo + "</figure>"; }
+    function cel(l, v, s, cls) { return '<div class="rl-num ' + (cls || "") + '"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="s">' + s + "</span></div>"; }
+    h.push('<header class="rl-capa"><div class="rl-capa-top"><span class="rl-tag">Consolidação anual do contrato</span><span class="rl-per">' + b.ano + " · janeiro a " + MESF[b.mes] + " realizado + projetado até dezembro</span></div><h1>" + (b.descCtt ? esc(b.desc) : esc(String(b.rotulo || b.os).replace("|", " + ")) + " · " + esc(b.desc)) + "</h1>" +
+      '<div class="rl-ficha"><span>' + esc(b.neg || "") + "</span><span>Gestor do contrato: <b>" + esc(txtLinha(b.hist && b.hist.gestor, b.gestor)) + "</b></span><span>Gerente: <b>" + esc(txtLinha(b.hist && b.hist.ger, b.ger)) + "</b></span><span>Superintendente: <b>" + esc(txtLinha(b.hist && b.hist.sup, b.sup)) + "</b></span></div></header>");
+    // 1. o ano em resumo
+    var pr = fin.promessa, fc = (fin.fc || []).filter(function (o) { return o.fat != null && o.fatFc != null; }), s1 = "";
+    if (T) {
+      var mA = T.fa ? T.ra / T.fa : null, mP = T.fp ? T.rp / T.fp : null, sf = OF.semFc, comp = function (a, p) { return sf ? "OS nova, sem FCST anterior" : "FCST anterior <i>" + moeda(p) + "</i><br>diferença <i>" + moeda(a - p) + "</i>"; };
+      s1 += '<div class="rl-nums"><div class="rl-nums-g"><h3>Ano ' + b.ano + " · FCST atual x FCST anterior</h3>" + cel("Faturamento", moeda(T.fa), comp(T.fa, T.fp), sf ? "" : T.fa >= T.fp ? "ok" : "bad") + cel("Resultado", moeda(T.ra), comp(T.ra, T.rp), sf ? "" : T.ra >= T.rp ? "ok" : "bad") +
+        cel("Margem", pct(mA), sf ? "OS nova, sem FCST anterior" : "FCST anterior <i>" + pct(mP) + "</i><br>diferença <i>" + anSinal((mA - mP) * 100, 2, " p.p.") + "</i>", sf || mA == null || mP == null ? "" : mA >= mP ? "ok" : "bad") + "</div>";
+      if (fc.length) {
+        var f1 = anSoma(fc.map(function (o) { return o.fat; })), f2 = anSoma(fc.map(function (o) { return o.fatFc; })), r1 = anSoma(fc.map(function (o) { return o.res; })), r2 = anSoma(fc.map(function (o) { return o.resFc; })), n1 = f1 ? r1 / f1 : null, n2 = f2 ? r2 / f2 : null;
+        s1 += '<div class="rl-nums-g"><h3>' + per + " · realizado x FCST de cada mês</h3>" + cel("Faturamento", moeda(f1), "FCST dos meses <i>" + moeda(f2) + "</i><br>diferença <i>" + moeda(f1 - f2) + "</i>", f1 >= f2 ? "ok" : "bad") + cel("Resultado", moeda(r1), "FCST dos meses <i>" + moeda(r2) + "</i><br>diferença <i>" + moeda(r1 - r2) + "</i>", r1 >= r2 ? "ok" : "bad") +
+          cel("Margem", pct(n1), "FCST dos meses <i>" + pct(n2) + "</i><br>diferença <i>" + (n1 == null || n2 == null ? "–" : anSinal((n1 - n2) * 100, 2, " p.p.")) + "</i>", n1 != null && n2 != null ? (n1 >= n2 ? "ok" : "bad") : "") + "</div>";
+      }
+      s1 += "</div>";
+    } else s1 += '<div class="rl-alerta"><b>Sem o comparativo com o FCST anterior</b>O book gravado desta OS é de um modelo antigo. Gere o book de novo na Aba 6 para o relatório do ano trazer os valores.</div>';
+    var GT = [["faturamento", "Faturamento: o que fez subir ou cair"], ["resultado", "Resultado: por que melhorou ou piorou"], ["custos", "Custos: o que foi controlado e o que pesou"], ["perdas", "Perda de receita: causas e ações"]];
+    if (g.situacao) s1 += '<p class="rl-veredito">' + rico(g.situacao) + "</p>";
+    var gt = GT.filter(function (q) { return g[q[0]]; });
+    if (gt.length) s1 += '<div class="an-ger">' + gt.map(function (q) { return "<div><h4>" + q[1] + "</h4>" + String(g[q[0]]).split(/\n+/).filter(Boolean).map(function (p) { return "<p>" + rico(p) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>";
+    h.push('<section class="rl-cap"><h2><span>1</span>O ano em resumo</h2>' + s1 + "</section>");
+    // 2. causas em valores
+    var s2 = "";
+    if (pr && pr.grupos && pr.grupos.length && pr.meses.length) {
+      var gs = pr.grupos.filter(function (q) { return q.nome !== "Receita" && Math.abs(q.v) >= 1000; }), rg = anRealGrupos(b), li = function (q) { var r = rg ? rg[q.nome] : null; return '<li><div class="rl-li-t"><b>' + esc(q.nome) + "</b><span" + (q.v < 0 ? "" : ' style="color:#0B7A6C"') + ">" + moeda(q.v) + "</span></div>" + (r == null ? "" : "realizado " + moeda(Math.abs(r)) + " · FCST dos meses " + moeda(Math.abs(r - q.v))) + "</li>"; };
+      var bom = gs.filter(function (q) { return q.v > 0; }).sort(function (a, z) { return z.v - a.v; }).slice(0, 6), mau = gs.filter(function (q) { return q.v < 0; }).sort(function (a, z) { return a.v - z.v; }).slice(0, 6);
+      s2 += figura("Do resultado previsto ao entregue", per + " · soma do FCST de cada mês até a soma do realizado; cada barra é o efeito do grupo no resultado", chPromessa(pr)) +
+        '<div class="rl-diag"><div class="rl-diag-c orc"><h4>Custos controlados · ' + per + "</h4>" + (bom.length ? "<ul>" + bom.map(li).join("") + "</ul>" : '<p class="rl-nota">Nenhum grupo de custo ficou abaixo do FCST dos meses.</p>') + '</div><div class="rl-diag-c ges"><h4>Custos que pesaram · ' + per + "</h4>" + (mau.length ? "<ul>" + mau.map(li).join("") + "</ul>" : '<p class="rl-nota">Nenhum grupo de custo passou do FCST dos meses.</p>') + "</div></div>" +
+        '<p class="rl-nota">Efeito no resultado = realizado menos FCST de cada mês, somados de ' + per + ". Positivo = custou menos que o previsto; negativo = custou mais.</p>";
+    }
+    var P = b.pauta && b.pauta.ponteAnoFc ? comValores(b.pauta.ponteAnoFc, b.pauta.kAno, b.pauta.kMes) : null;
+    if (P && !P.vazio && (P.contas || []).length) s2 += '<h3 class="rl-sub">Principais contas de custo no ano: FCST atual x FCST anterior</h3><div class="rl-tab"><table><thead><tr><th>Conta</th><th>FCST atual do ano</th><th>FCST anterior do ano</th><th>Diferença no resultado</th></tr></thead><tbody>' +
+      P.contas.slice(0, 10).map(function (q) { return "<tr><td>" + esc(String(q[0]).replace(/^\d+\s*-\s*/, "")) + "</td><td>" + moeda(Math.abs(q[1])) + "</td><td>" + moeda(Math.abs(q[2])) + "</td>" + tdDif(q[3]) + "</tr>"; }).join("") +
+      '</tbody></table></div><p class="rl-nota">Custo em valor absoluto. Diferença negativa = o custo do ano aumentou contra o FCST anterior; positiva = diminuiu. Sem encargos financeiros.</p>';
+    if (S.ri && S.ri.todos) {
+      var mv = S.ri.todos.filter(function (q) { return q[1] > 0; }), tot = anSoma(mv.map(function (q) { return q[1]; }));
+      if (tot) s2 += '<h3 class="rl-sub">De onde veio a perda de receita</h3><div class="rl-tab"><table><thead><tr><th>Motivo</th><th>Perda de ' + per + "</th><th>% da perda</th></tr></thead><tbody>" + mv.slice(0, 6).map(function (q) { return "<tr><td>" + esc(q[0]) + "</td><td>" + moeda(q[1]) + "</td><td>" + pct(q[1] / tot, 1) + "</td></tr>"; }).join("") + "<tr><td><b>Total</b></td><td><b>" + moeda(tot) + '</b></td><td></td></tr></tbody></table></div><p class="rl-nota">Fonte: painel Receita Ideal.</p>';
+    }
+    if (s2) h.push('<section class="rl-cap"><h2><span>2</span>O que explica o resultado do ano</h2>' + s2 + "</section>");
+    // 3. os 21 indicadores
+    h.push('<section class="rl-cap"><h2><span>' + (s2 ? 3 : 2) + '</span>Os 21 indicadores no ano</h2><div class="an-lista">' + indsOrd(b.inds).filter(function (x) { return x.id >= 1 && x.id <= 21; }).map(function (x) { return anIndicador(b, x, reg); }).join("") + "</div>" +
+      '<p class="rl-nota">Quadrinhos de janeiro a ' + MESF[b.mes] + ": verde = atendeu, vermelho = não atendeu, cinza = não avaliado. Todos os meses avaliados pelos números do sistema, como no Book.</p></section>");
+    return '<article class="rl rl-anual">' + h.join("") + "</article>";
+  }
+  // ---- textos do ano por IA: causas, justificativa/acoes do gestor e cobranca da Performance, por indicador
+  function anCorta(t, n) { t = String(t || ""); if (t.length <= n) return t; var c = t.slice(0, n), p = Math.max(c.lastIndexOf(". "), c.lastIndexOf("; ")); return p > n * 0.5 ? c.slice(0, p + 1) : c.slice(0, c.lastIndexOf(" ")) + " (…)"; }
+  function anCobranca(t) { var i = t.search(/Recomenda(ção|cao|-se|mos)/i); return i >= 0 ? t.slice(i) : anCorta(t.slice(Math.max(0, t.length - 450)).replace(/^[^.]*\.\s*/, ""), 450); }
+  function promptAnual(b) {
+    var L = [], S = b.S || {}, fin = S.fin || {}, pr = fin.promessa, per = "jan a " + MES[b.mes], P = b.pauta && b.pauta.ponteAnoFc, rg = anRealGrupos(b), m;
+    L.push("RELATÓRIO DO ANO " + b.ano + " DA OS " + b.os + " (" + (b.desc || "") + "). Mês de referência: " + MESF[b.mes] + ". Escreva para o gestor, a gerência e a diretoria entenderem o ANO, não o mês.");
+    L.push("", "DADOS CALCULADOS DO ANO");
+    indsOrd(b.inds).forEach(function (x) {
+      if (x.id > 21) return;
+      var v = anValores(b, x.id), p = function (c) { return c ? c[0] + ": " + c[1] + (c[2] ? " (" + c[2] + ")" : "") : ""; };
+      L.push("#" + x.id + " " + x.nome + " | " + p(v.a) + " | " + p(v.r) + (v.d ? " | " + (v.d[3] || "Diferença") + ": " + v.d[0] + (v.d[1] ? " (" + v.d[1] + ")" : "") : "") + " | meses (A = atendeu, N = não atendeu, V ou - = não avaliado): " + String(x.strip || "").split("").map(function (c, i) { return MES[i + 1] + " " + c; }).join(", "));
+    });
+    if (pr && pr.grupos) L.push("", "RESULTADO DE " + per.toUpperCase() + ": realizado " + moeda(pr.res) + "; soma do FCST de cada mês " + moeda(pr.fc) + "; diferença " + moeda(pr.res - pr.fc) + ". Efeito de cada grupo no resultado (positivo ajudou, negativo pesou): " + pr.grupos.map(function (q) { var r = rg && q.nome !== "Receita" ? rg[q.nome] : null; return q.nome + " " + moeda(q.v) + (r == null ? "" : " (realizado " + moeda(Math.abs(r)) + ", FCST dos meses " + moeda(Math.abs(r - q.v)) + ")"); }).join("; ") + ".");
+    if (P && P.contas) L.push("", "CONTAS DE CUSTO DO ANO (FCST atual | FCST anterior | diferença no resultado): " + P.contas.map(function (q) { return String(q[0]).replace(/^\d+\s*-\s*/, "") + ": " + moeda(Math.abs(q[1])) + " | " + moeda(Math.abs(q[2])) + " | " + moeda(q[3]); }).join("; ") + ".");
+    if (S.ri && S.ri.todos) L.push("", "PERDA DE RECEITA POR MOTIVO (Receita Ideal, " + per + "): " + S.ri.todos.filter(function (q) { return q[1] > 0; }).map(function (q) { return q[0] + " " + moeda(q[1]); }).join("; ") + ".");
+    L.push("", "COMENTÁRIOS DO ANO, POR INDICADOR (GESTOR = justificativa e ações do gestor; PERFORMANCE = o que o Setor de Performance cobrou)");
+    indsOrd(b.inds).forEach(function (x) {
+      if (x.id > 21) return;
+      L.push("", "## " + x.id + " " + x.nome);
+      var ug = "", up = "", n = 0;
+      for (m = 1; m <= b.mes; m++) {
+        var g = anCorta(limparAta(ata(b.os, x.id, m, "GESTOR")), 600), pf = anCorta(anCobranca(limparAta(ata(b.os, x.id, m), true)), 450);
+        if (g && g !== ug) { L.push("[" + MES[m] + "] GESTOR: " + g); ug = g; n++; }
+        if (pf && pf !== up) { L.push("[" + MES[m] + "] PERFORMANCE: " + pf); up = pf; n++; }
+      }
+      if (!n) L.push("(nenhum comentário no ano)");
+    });
+    L.push("", "INSTRUÇÃO");
+    L.push("Responda só com um JSON neste formato: {\"geral\":{\"situacao\":\"\",\"faturamento\":\"\",\"resultado\":\"\",\"custos\":\"\",\"perdas\":\"\"},\"ind\":{\"1\":{\"c\":\"\",\"g\":\"\",\"p\":\"\"}, ... até \"21\"}}.");
+    L.push("- geral.situacao: 1 ou 2 frases com o fechamento do ano (faturamento, resultado e margem contra o FCST anterior e se melhorou ou piorou).");
+    L.push("- geral.faturamento: as principais ações do ano que fizeram o faturamento subir ou cair. geral.resultado: por que o resultado melhorou ou piorou. geral.custos: quais custos foram controlados e quais pesaram, com valor. geral.perdas: de onde veio a perda de receita e o que foi feito. De 2 a 4 frases cada.");
+    L.push("- ind[n].c = o que aconteceu no ano e as causas (até 45 palavras). ind[n].g = a justificativa e as ações que o gestor registrou (até 45 palavras). ind[n].p = o que a Performance está cobrando e continua em aberto (até 40 palavras, começando por um verbo: informar, corrigir, manter...).");
+    L.push("- Resuma o ano: junte o que se repete, não faça lista mês a mês e cite um mês só quando ele muda a história. Em ind, não repita os valores que já estão em DADOS CALCULADOS (eles aparecem ao lado do texto); cite valor só quando explica a causa. Em geral, cite os valores.");
+    L.push("- Se um valor do comentário do gestor divergir dos DADOS, use o dos DADOS. Não atribua causa que ninguém registrou: sem comentário, escreva \"Sem justificativa registrada no ano.\" em g; sem cobrança, \"Sem cobrança em aberto.\" em p. Indicador não avaliado no ano: diga isso em c.");
+    L.push("- Português do Brasil, frases curtas e diretas, sem nomes de pessoas. Sem as palavras proporção, restante e tratativa. Sem negrito, listas, tabelas ou colchetes.");
+    L.push("- " + REGRA_VALORES);
+    return L.join("\n");
+  }
+  function conferirAnual(j) {
+    var f = [];
+    ["situacao", "faturamento", "resultado", "custos", "perdas"].forEach(function (q) { if (!j.geral || String(j.geral[q] || "").trim().length < 30) f.push("geral." + q); });
+    for (var i = 1; i <= 21; i++) { var o = j.ind && j.ind[i]; if (!o) { f.push("ind." + i); continue; } ["c", "g", "p"].forEach(function (q) { var t = String(o[q] || "").trim(); if (t.length < 8) f.push("ind." + i + "." + q); else if (t.split(/\s+/).length > 75) f.push("ind." + i + "." + q + " (mais curto)"); }); }
+    return f;
+  }
+  async function gerarAnual(b) { var gc = await gerarConferido(promptAnual(b), conferirAnual); if (gc.falta.length) throw new Error("A IA não completou o resumo do ano (faltou: " + gc.falta.join(", ") + ")."); return { json: gc.j, semOrigem: gc.semOrigem }; }
+  function anRegistro(os) { var m = window.RESUMOS_ANUAIS || {}; return m[String(os || "").toUpperCase()] || null; }
+  // Grava os textos do ano no RESUMO_ANUAL da OS sem apagar nada: so troca o que veio em nv ({ geral, ind, mes, meses,
+  // contagem }). O "t" (texto unico que a Aba 4 le) so e refeito quando o indicador tem os tres blocos.
+  async function anGravar(os, nv) {
+    os = String(os).toUpperCase();
+    window.RESUMOS_ANUAIS = null;
+    var mapa = await A.carregarResumosAnuais();
+    // leitura que falha volta vazia; gravar assim criaria uma linha repetida e perderia os textos antigos
+    if (!mapa || !Object.keys(mapa).length) throw new Error("não consegui reler os resumos gravados; nada foi alterado. Tente de novo.");
+    var reg = mapa[os] || { id: 0, resumos: {} }, res = {};
+    Object.keys(reg.resumos || {}).forEach(function (k) { var v = reg.resumos[k]; res[k] = typeof v === "string" ? { t: v } : Object.assign({}, v); });
+    Object.keys(nv.ind || {}).forEach(function (k) {
+      var o = res[k] = res[k] || { t: "" }, a = Object.assign({}, o.a || {});
+      ["c", "g", "p"].forEach(function (q) { if (nv.ind[k][q] != null) a[q] = String(nv.ind[k][q]).trim(); });
+      o.a = a;
+      if (a.c && a.g && a.p) o.t = a.c + "\n\nGestor: " + a.g + "\n\nPerformance: " + a.p;
+      if (nv.contagem && nv.contagem[k]) { o.ok = nv.contagem[k][0]; o.n = nv.contagem[k][1]; }
+    });
+    var ger = Object.assign({}, reg.geral || {}, nv.geral || {}), s = A.sessaoAcesso ? A.sessaoAcesso() : null;
+    var dados = { os: os, resumos: res, meses: nv.meses !== undefined ? nv.meses : (reg.meses || null), geral: ger, mesAnual: nv.mes || reg.mesAnual || 0 };
+    var r = await fetch(window.FLOW_GRAVAR_SNAPSHOT_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: reg.id || 0, titulo: "RESUMO_ANUAL " + os, ano: 9996, mes: 1, dados: JSON.stringify(dados), geradoPor: s ? (s.login || "") : "" }) });
+    if (!(r.ok || r.status === 202)) throw new Error("o SharePoint recusou a gravação (" + r.status + ").");
+    if (!reg.id) { window.RESUMOS_ANUAIS = null; await A.carregarResumosAnuais(); }
+    else { reg.resumos = res; reg.geral = ger; reg.meses = dados.meses; reg.mesAnual = dados.mesAnual; mapa[os] = reg; window.RESUMOS_ANUAIS = mapa; }
+    return true;
+  }
+  // etapa aba3 do agente e do fechamento. Devolve null quando a OS nao tem book (segue o resumo antigo).
+  async function gerarResumoAnual(os, opts) {
+    opts = opts || {};
+    var b = ((await lerNivel("os", true))[os] || {}).d;
+    if (!b || !(b.v >= 2) || +b.ano !== +opts.ano) return null;
+    // sem gastar IA com numero velho: o relatorio do ano acompanha o book
+    if (b.mes < opts.mesRef) throw new Error("o book de " + os + " ainda é de " + MESF[b.mes] + ": gere o book de " + MESF[opts.mesRef] + " (Aba 6) antes do resumo do ano.");
+    var g = await gerarAnual(b), ct = {}, tx = {}, ind = {};
+    indsOrd(b.inds).forEach(function (x) { if (x.id > 21 || !g.json.ind[x.id]) return; var s = String(x.strip || ""); ct[x.id] = [(s.match(/A/g) || []).length, (s.match(/[AN]/g) || []).length]; ind[x.id] = g.json.ind[x.id]; tx[x.id] = [ind[x.id].c, ind[x.id].g, ind[x.id].p].join("\n\n"); });
+    var gravado = null;
+    if (opts.gravar !== false) gravado = await anGravar(os, { geral: g.json.geral, ind: ind, mes: b.mes, contagem: ct, meses: opts.meses || null });
+    return { os: os, mesRef: b.mes, textos: Object.keys(tx).length, refeitos: 0, revisar: [], valoresSemOrigem: g.semOrigem, gravado: gravado, resumos: opts.devolverTextos ? tx : undefined };
+  }
+  // tela da Aba 3: le o book gravado da OS filtrada
+  var _anVez = 0;
+  async function telaAnual(box, os) {
+    if (!box || !os) return false;
+    if (box.querySelector(".an-ed") && box.getAttribute("data-os") === os) return true;   // editando: nao redesenha por cima do que foi digitado
+    var vez = ++_anVez; box.setAttribute("data-os", os);
+    if (!box.querySelector(".rl-anual")) box.innerHTML = '<div class="bk-wrap"><p class="bk-vazio">Carregando a consolidação do ano…</p></div>';
+    var mapa;
+    try { mapa = await lerNivel("os"); if (A.carregarResumosAnuais && !window.RESUMOS_ANUAIS) await A.carregarResumosAnuais(); }
+    catch (e) { if (vez === _anVez) box.innerHTML = '<div class="bk-wrap"><p class="bk-vazio">Não consegui ler o book desta OS: ' + esc(e.message || e) + "</p></div>"; return true; }
+    if (vez !== _anVez) return true;
+    var reg = mapa[os], b = reg && reg.d;
+    if (!b || !(b.v >= 2)) { box.innerHTML = '<div class="bk-wrap"><p class="bk-vazio">Ainda não há book gravado para ' + esc(os) + ". A consolidação do ano usa os números do Book (Aba 6).</p></div>"; return true; }
+    var mf = mesAtivo(), an = anoAtivo(), av = +b.ano !== +an || (mf && b.mes < mf) ? '<div class="rl-alerta"><b>Números até ' + MESF[b.mes] + " de " + b.ano + "</b>O filtro está em " + (mf ? MESF[mf] + " de " : "") + an + ", mas o book gravado desta OS é de " + MESF[b.mes] + " de " + b.ano + ". O relatório do ano acompanha o Book.</div>" : "";
+    box.innerHTML = '<div class="bk-wrap"><div class="an-barra"><button type="button" class="bk-bt sec an-master" data-action="book:editaranual"' + (master() ? "" : ' style="display:none"') + '>✏️ Editar textos</button><button type="button" class="bk-bt" data-action="book:imprimiranual" title="Imprime ou salva em PDF a consolidação do ano em folha A3">🖨 Imprimir / PDF (A3)</button></div>' + av + renderAnual(b, anRegistro(os)) + "</div>";
+    pintarNeg(box);
+    return true;
+  }
+  var AN_GER = [["situacao", "Situação do ano"], ["faturamento", "Faturamento"], ["resultado", "Resultado"], ["custos", "Custos"], ["perdas", "Perda de receita"]], AN_BL = [["c", "O que aconteceu e as causas"], ["g", "Justificativa e ações do gestor"], ["p", "O que a Performance está cobrando"]];
+  async function editarAnual() {
+    var box = el("tab2ExecutiveSummariesContainer"), os = osAtiva(); if (!master() || !box || !os) return;
+    var b = ((await lerNivel("os"))[os] || {}).d; if (!b) return;
+    var reg = anRegistro(os) || {}, ge = reg.geral || {}, rs = reg.resumos || {};
+    var ta = function (k, rot, v) { return '<label class="an-lb">' + esc(rot) + '<textarea class="an-ta" data-k="' + k + '" rows="5">' + esc(v || "") + "</textarea></label>"; };
+    var bt = '<div class="an-barra"><button type="button" class="bk-bt sec" data-action="book:cancelaranual">Cancelar</button><button type="button" class="bk-bt" data-action="book:salvaranual">💾 Salvar textos do ano</button></div>';
+    box.innerHTML = '<div class="bk-wrap an-ed">' + bt + '<article class="rl"><section class="rl-cap"><h2>Textos do ano · ' + esc(nomeOS(os, b.desc)) + '</h2><p class="rl-nota">Campo em branco mostra no relatório o último comentário do gestor e a última cobrança da Performance. Só o que você mudar é gravado.</p><div class="an-t">' + AN_GER.map(function (q) { return ta("geral." + q[0], q[1], ge[q[0]]); }).join("") + "</div>" +
+      indsOrd(b.inds).filter(function (x) { return x.id >= 1 && x.id <= 21; }).map(function (x) { var a = (rs[x.id] && rs[x.id].a) || {}; return '<h3 class="rl-sub">#' + x.id + " " + esc(x.nome) + '</h3><div class="an-t">' + AN_BL.map(function (q) { return ta(x.id + "." + q[0], q[1], a[q[0]]); }).join("") + "</div>"; }).join("") + "</section></article>" + bt + "</div>";
+    Array.prototype.forEach.call(box.querySelectorAll(".an-ta"), function (t) { t._ini = t.value; });
+  }
+  function fecharEdicaoAnual() { var box = el("tab2ExecutiveSummariesContainer"); if (!box) return; box.innerHTML = ""; return telaAnual(box, osAtiva()); }
+  var _anSalvando = false;
+  async function salvarEdicaoAnual() {
+    var box = el("tab2ExecutiveSummariesContainer"), os = osAtiva(); if (!master() || !box || !os || _anSalvando) return;
+    var nv = { ind: {} }, n = 0;
+    Array.prototype.forEach.call(box.querySelectorAll(".an-ta"), function (t) { if (t.value.trim() === String(t._ini).trim()) return; n++; var k = t.getAttribute("data-k").split("."); if (k[0] === "geral") (nv.geral = nv.geral || {})[k[1]] = t.value.trim(); else (nv.ind[k[0]] = nv.ind[k[0]] || {})[k[1]] = t.value.trim(); });
+    if (!n) { toast("Nenhum texto foi alterado."); return; }
+    _anSalvando = true; toast("⏳ Gravando os textos do ano…");
+    try { await anGravar(os, nv); await fecharEdicaoAnual(); toast("✅ Textos do ano gravados."); }
+    catch (e) { toast("⚠️ Não gravei: " + (e.message || e)); }
+    finally { _anSalvando = false; }
+  }
+  // ---- fim da Aba 3
   async function acao(nome, alvo) {
+    if (nome === "editaranual") { await editarAnual(); return; }
+    if (nome === "cancelaranual") { fecharEdicaoAnual(); return; }
+    if (nome === "salvaranual") { await salvarEdicaoAnual(); return; }
+    if (nome === "imprimiranual") { try { await imprimirRel("anual"); } catch (e) { toast("Não consegui montar a impressão: " + (e.message || e)); } return; }
     if (nome === "imprimirdir" || nome === "imprimir") {
       var nvI = nome === "imprimirdir" ? "dir" : st.nivel;
       if (!nivelLiberado(nvI)) return;
@@ -5259,5 +5527,5 @@
     }
   }
 
-  window.BOOK = { anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesSecoes: gesSecoes, _gesAnexar: gesAnexar, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _imprimirRel: imprimirRel, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
+  window.BOOK = { telaAnual: telaAnual, gerarResumoAnual: gerarResumoAnual, _anGravar: anGravar, _renderAnual: renderAnual, _promptAnual: promptAnual, _conferirAnual: conferirAnual, _gerarAnual: gerarAnual, anoAtualEmpresa: anoAtualEmpresa, _gesCalc: gesCalc, _gesSecoes: gesSecoes, _gesAnexar: gesAnexar, _htmlConselho: function (ano, d) { _cons = { ano: ano, p: Promise.resolve(), d: d, erro: "" }; return htmlConselho(ano); }, _lerDir: lerDirAgente, lerGestoresCTT: lerGestoresCTT, render: render, acao: acao, gerarOS: gerarOS, lerNivel: lerNivel, _promptOS: promptOS, _coletarOS: coletarOS, _montarSeries: montarSeries, _renderBookOS: renderBookOS, _renderRelatorioOS: renderRelatorioOS, _analisarCustos: analisarCustos, _montarFin: montarFin, _conferirProjecao: conferirProjecao, gerarGrupo: gerarGrupo, listarGrupos: listarGrupos, listarGruposMes: listarGruposMes, elegMesSet: elegMesSet, elegiveisMes: elegiveisMes, gerarDiretoria: gerarDiretoria, _montarDiretoria: montarDiretoria, _promptEmpresa: promptEmpresa, _renderRelatorioDir: renderRelatorioDir, _imprimirDir: imprimirDir, _imprimirRel: imprimirRel, _agregarGrupo: agregarGrupo, _promptGrupo: promptGrupo, _renderRelatorioGrupo: renderRelatorioGrupo, _renderPauta: renderPauta, _gruposLiberados: gruposLiberados, _nivelLiberado: nivelLiberado, _osPermitidas: osPermitidas, _montarPauta: montarPauta, _resumoRpcoOS: resumoRpcoOS, _resumoLinhas: resumoLinhas, _resumoHTML: resumoHTML, _resumoBase: resumoBase, _lerRpco: lerRpco, _gravarRpco: gravarRpco, _resumoOS: resumoOS, conferirAba1: conferirAba1, _divergenciasAba1: divergenciasAba1, _aplicarAba1: aplicarAba1, _avisoAba1: avisoAba1 };
 })();
