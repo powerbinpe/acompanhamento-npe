@@ -447,7 +447,7 @@
     var somaL = somaE;
     function itemOS(o, mo) {
       if (mo && !mo.f && !mo.r) mo = null;   // linha de meta zerada = OS sem meta
-      return { os: o.os, nome: nome(o.os), ra: o.ra, fa: o.fa, metaR: mo ? mo.r : null, metaF: mo ? mo.f : null, d: o.ra - (mo ? mo.r : 0), dA: o.dA, dM: o.dM, dR: o.dR, semFc: o.semFc, ct: contrato(o) };
+      return { os: o.os, nome: nome(o.os), ra: o.ra, fa: o.fa, rm: o.rm, metaR: mo ? mo.r : null, metaF: mo ? mo.f : null, d: o.ra - (mo ? mo.r : 0), dA: o.dA, dM: o.dM, dR: o.dR, semFc: o.semFc, ct: contrato(o) };
     }
     var N = NEG_EMP.map(function (n) {
       var oss = L.filter(function (o) { return o.neg === n; }), A = somaL(oss), z = { neg: n, A: A, meta: mNeg[n] || null, nOS: oss.length };
@@ -522,7 +522,7 @@
         var top = todas.filter(function (o) { return o.dM * A.dM > 0; }).sort(function (a, b) { return Math.abs(b.dM) - Math.abs(a.dM); }).slice(0, 2), ac = 0;
         top.forEach(function (o) { ac += o.dM; });
         return { cod: c, nome: s.nome, loc: !!s.loc, nOS: s.oss.length, A: A, op: op, enc: en && (Math.abs(en.ra) >= 1000 || Math.abs(en.fa) >= 1000) ? en : null, meta: mSup[c] || null,
-          topMes: Math.abs(A.dM) >= 500000 && Math.abs(ac) >= 0.6 * Math.abs(A.dM) ? top.filter(function (o) { return Math.abs(o.dM) >= 100000; }).map(function (o) { return { os: o.os, nome: nome(o.os), dM: o.dM }; }) : [] };
+          topMes: Math.abs(A.dM) >= 500000 && Math.abs(ac) >= 0.6 * Math.abs(A.dM) ? top.filter(function (o) { return Math.abs(o.dM) >= 100000; }).map(function (o) { return { os: o.os, nome: nome(o.os), rm: o.rm, dM: o.dM }; }) : [] };
       }).filter(function (s) { return s.nOS || s.meta; }).sort(function (a, b) { return (b.meta ? b.op.ra - b.meta.r : -1e15) - (a.meta ? a.op.ra - a.meta.r : -1e15); });
     }
     return { v: 5, nivel: "dir", rotulo: "EMPRESA", ano: +ano, m: +mes, T: T, metaT: temMeta ? metaT : null, N: N, novas: novas, nv: nv,
@@ -558,7 +558,7 @@
     B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
     B.push({ t: "li", x: "**Resultado:** " + rsks(T.rm) + " contra " + rsks(T.rmp) + " do FCST (**" + sg(T.dM) + "**), com margem de " + marg(T.rm, T.fm) + " contra " + marg(T.rmp, T.fmp) + "." });
     var ns = E.N.slice().sort(function (a, b) { return a.A.dM - b.A.dM; }), nAb = ns.filter(function (z) { return z.A.dM < 0; }).length;
-    B.push({ t: "li", x: "**Por negócio:** " + (nAb === ns.length ? "os quatro ficaram abaixo do FCST." : nAb === 0 ? "os quatro ficaram acima do FCST." : nAb + " ficaram abaixo do FCST.") });
+    B.push({ t: "li", x: "**Por negócio:** " + (nAb === ns.length ? "os quatro ficaram abaixo do FCST." : nAb === 0 ? "os quatro ficaram acima do FCST." : (nAb === 1 ? "um dos quatro ficou" : nAb + " dos quatro ficaram") + " abaixo do FCST.") });
     B.push({ t: "tab", cab: ["Negócio", "Real", "FCST", "Diferença"], al: "lrrr", l: ns.map(function (z) { return [z.neg, rsks(z.A.rm), rsks(z.A.rmp), sg(z.A.dM)]; }) });
     ns.forEach(function (z) { if (z.mesOS && z.mesOS.length) B.push({ t: "sub", x: z.neg + ": " + z.mesOS.map(function (i) { return i.nome + " (" + sg(i.dM) + (m < 12 && i.dR * i.dM < 0 && Math.abs(i.dR) >= 0.5 * Math.abs(i.dM) ? "; a projeção de " + restoTxt(m) + " " + (i.dR > 0 ? "recupera " : "devolve ") + sg(i.dR) : "") + ")"; }).join("; ") + "." }); });
     var F = E.fat, temImp = Math.abs(F.imp) >= 1000;
@@ -733,7 +733,7 @@
     var ROT_E = "OSs encerradas de outras gerências";
     if (gA.length > 1) {
       var nAb = gA.filter(function (g) { return g.A.dM < 0; }).length;
-      B.push({ t: "li", x: "**Por gerência:** " + (nAb === gA.length ? "todas ficaram abaixo do FCST." : nAb === 0 ? "todas ficaram acima do FCST." : nAb + " de " + gA.length + " ficaram abaixo do FCST.") });
+      B.push({ t: "li", x: "**Por gerência:** " + (nAb === gA.length ? "todas ficaram abaixo do FCST." : nAb === 0 ? "todas ficaram acima do FCST." : nAb + " de " + gA.length + (nAb === 1 ? " ficou" : " ficaram") + " abaixo do FCST.") });
       B.push({ t: "tab", cab: ["Gerência", "Real", "FCST", "Diferença"], al: "lrrr", l: gA.map(function (g) { return [g.nome, rsks(g.A.rm), rsks(g.A.rmp), sg(g.A.dM)]; }).concat(eG.mostra && Math.abs(eG.dM) >= 1000 ? [[ROT_E, rsks(eG.rm), rsks(eG.rmp), sg(eG.dM)]] : []) });
     }
     gA.forEach(function (g) { if (g.mesOS.length) B.push({ t: "sub", x: (gA.length > 1 ? g.nome + ": " : "") + g.mesOS.map(function (i) { return i.nome + " (" + sg(i.dM) + projTxt(i) + ")"; }).join("; ") + "." }); });
