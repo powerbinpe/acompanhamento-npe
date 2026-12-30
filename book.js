@@ -1538,7 +1538,7 @@
       if (tent > 0 && falta.length) p += "\n\nATENÇÃO: na resposta anterior faltaram ou vieram vazios: " + falta.join(", ") + ". Devolva o JSON COMPLETO.";
       else if (tent > 0 && orig.length) p += "\n\nATENÇÃO: estes valores da resposta anterior não estão nos DADOS nem são a soma ou a diferença dos valores citados no mesmo trecho: " + orig.join("; ") + ". Use somente valores dos DADOS; se precisar de um total, escreva as parcelas no mesmo trecho. Devolva o JSON COMPLETO.";
       var txt = await A.chamarGerarTexto("gpt41", p);
-      try { j = extrairJSON(txt); falta = conferir(j); if (temProporcao(j) && tent < 2) falta.push(MSG_PROPORCAO); orig = falta.length ? [] : valoresSemOrigem(j, prompt); } catch (e) { falta = ["JSON válido"]; orig = []; }
+      try { j = extrairJSON(txt); falta = conferir(j); if (temProporcao(j) && tent < 2) falta.push(MSG_PROPORCAO); orig = falta.length ? [] : valoresSemOrigem(j, prompt); } catch (e) { falta = ["JSON válido: " + String((e && e.message) || e).slice(0, 160)]; orig = []; }
       tent++;
       if (!falta.length && !orig.length) break;
       if (falta.length && tent >= 2) break;
@@ -1596,7 +1596,7 @@
     if (!j.situacao || String(j.situacao).length < 200) falta.push("situacao");
     if (!Array.isArray(j.positivos) || !j.positivos.length) falta.push("positivos");
     if (!Array.isArray(j.plano) || j.plano.length < 3) falta.push("plano");
-    if (!Array.isArray(j.orcamento) || j.orcamento.length < 4) falta.push("orcamento");
+    if (!Array.isArray(j.orcamento)) falta.push("orcamento (lista de 0 a 5 itens; pode ser vazia, [])");   // 30/12/2026: o pedido diz 0 a 5 itens extras; exigir 4 recusava contrato pequeno ou encerrado
     return falta;
   }
 
