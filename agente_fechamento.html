@@ -432,6 +432,10 @@
           var rowsAta = await qa.win.lerAtaMesComTentativas(ano, mi);
           resumoMes[mi] = resumirAta(rowsAta, qa.win);
         }
+        // 30/12/2026 (usuario): "mesmo as que nao preencheram nada, precisamos fazer as apuracoes e os pareceres; so nao
+        // entram as que nao estao elegiveis". Com semComentario, a Aba 1 pega toda OS elegivel no mes pelo painel (dElegivelMes).
+        var elegAba1 = {};
+        if (cfg.semComentario) for (var me = 0; me < meses.length; me++) elegAba1[meses[me]] = await qa.win.BOOK.elegMesSet(ano, meses[me]);
       } finally { fecharQuadro(qa); }
       var inicioOS = {};
       for (var m1 = 1; m1 <= maxMes; m1++) {
@@ -447,17 +451,24 @@
         try { listaM = (await listarOSs(cfg, ano, m)).map(function (x) { return x.code; }); }
         catch (eLista) { plano.info.meses[m] = { aviso: msg(eLista) }; plano.log.push("Aba 1 mes " + m + ": " + msg(eLista)); continue; }
         if (filtro.length) listaM = listaM.filter(function (c) { return filtro.indexOf(c.toUpperCase()) !== -1; });
-        var ign = { validadas: 0, semInicio: 0, prontas: 0 }, n = 0;
+        var ign = { validadas: 0, semInicio: 0, prontas: 0 }, n = 0, foraEleg = [];
         listaM.forEach(function (cod) {
           var C = cod.toUpperCase();
           var x = resumoMes[m][C] || { pareceres: 0, validados: 0, justif: 0 };
           var ini = inicioOS[C];
           if (x.validados >= 23) ign.validadas++;
-          else if (ini === undefined || m < ini) ign.semInicio++;
+          else if (cfg.semComentario && !elegAba1[m][C]) foraEleg.push(cod);
+          else if (!cfg.semComentario && (ini === undefined || m < ini)) ign.semInicio++;
           else if (x.pareceres >= 23 && !cfg.refazer) ign.prontas++;
           else { n++; plano.tarefas.push({ etapa: "aba1", chave: "aba1_" + ano + "_" + m, os: cod, ano: ano, mes: m }); }
         });
         plano.info.meses[m] = { osNoMes: listaM.length, aFazer: n, ignoradas: ign };
+        if (cfg.semComentario) {
+          plano.info.meses[m].naoElegiveis = foraEleg;
+          plano.info.meses[m].osAFazer = plano.tarefas.filter(function (t) { return t.mes === m; }).map(function (t) { return t.os; });
+          var naLista = listaM.map(function (c) { return c.toUpperCase(); });
+          plano.info.meses[m].elegiveisForaDaLista = filtro.length ? [] : Object.keys(elegAba1[m]).filter(function (c) { return naLista.indexOf(c) === -1; });
+        }
         plano.log.push("Aba 1 " + (MESES[m - 1] || m) + ": " + listaM.length + " OSs, " + n + " a fazer; ignoradas: " + ign.validadas + " fechadas (23 validados), " + ign.semInicio + " ainda nao iniciadas, " + ign.prontas + " ja com pareceres.");
       }
     } else if (et === "aba5") {
