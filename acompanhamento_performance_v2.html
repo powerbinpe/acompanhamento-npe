@@ -1043,7 +1043,7 @@ function hydrateFromPowerBI() {
     // Carimbo da versao publicada. O CDN do GitHub Pages guarda a pagina por alguns
     // minutos, entao "ja publiquei" e "ja chegou" nao sao a mesma coisa -- este numero
     // encerra a duvida em vez de a gente testar comportamento numa versao antiga.
-    window.NPE_BUILD = "2026-12-23 16:00";
+    window.NPE_BUILD = "2026-12-30 10:00";
 
     var CHAVES_PERSISTENTES = ["npe_acesso_sessao", "npe_active_role", "pbi_active_tab",
                                "npe_flow_gerar_texto_mini_url", "npe_flow_gerar_texto_gpt41_url", "npe_flow_ler_url_app_url", "npe_flow_iniciar_agente_url", "npe_flow_ler_dados_book_url",
@@ -8670,12 +8670,15 @@ function hydrateFromPowerBI() {
         function rsC(v) { var a = Math.round(Math.abs(v)).toLocaleString("pt-BR"); return v < 0 ? "R$ (" + a + ")" : "R$ " + a; }
         function pcC(v) { return (v >= 0 ? "+" : "") + (v * 100).toFixed(2).replace(".", ",") + "%"; }
         var dE = e1 / e0 - 1, dF = f1 / f0 - 1, dC = c1 / c0 - 1, dH = h0 && h1 != null ? h1 / h0 - 1 : null, TOL = 0.05;
-        var fatL = Math.abs(dF - dE) <= TOL ? "faturamento coerente com o efetivo" : "FATURAMENTO FORA DA PROPORÇÃO DO EFETIVO (" + (dF > dE ? "acima" : "abaixo") + " em " + (Math.abs(dF - dE) * 100).toFixed(2).replace(".", ",") + " p.p." + (dH != null ? (Math.abs(dF - dH) <= TOL ? "; acompanhou o HHT, provável admissão ou demissão no meio do mês" : "; também fora do HHT") : "") + ")";
+        // 30/12/2026: nada de "proporcao" solta (usuario, 03/12): toda comparacao diz a referencia e traz os dois valores.
+        var fEsp = f0 * e1 / e0, cEsp = c0 * e1 / e0;
+        var fatL = Math.abs(dF - dE) <= TOL ? "faturamento coerente com o efetivo (realizado " + rsC(f1) + ", esperado pelo efetivo " + rsC(fEsp) + ")" : "FATURAMENTO " + (dF > dE ? "ACIMA" : "ABAIXO") + " DO ESPERADO PELO EFETIVO (realizado " + rsC(f1) + ", esperado pelo efetivo " + rsC(fEsp) + ", diferença " + rsC(f1 - fEsp) + (dH != null ? (Math.abs(dF - dH) <= TOL ? "; acompanhou o HHT, provável admissão ou demissão no meio do mês" : "; também não acompanhou o HHT") : "") + ")";
         var gap = dC - dE;
-        var cusL = Math.abs(gap) <= TOL ? "custo coerente com o efetivo" : (gap > 0 ? "CUSTO ACIMA DA PROPORÇÃO DO EFETIVO (só é aceitável no mês das demissões, pelas rescisões, e precisa estar dito na justificativa)" : "CUSTO ABAIXO DA PROPORÇÃO DO EFETIVO (conferir custo ainda não lançado, lançamento fora do mês ou estorno)");
+        var cusVal = "(realizado " + rsC(c1) + ", esperado pelo efetivo " + rsC(cEsp) + ", diferença " + rsC(c1 - cEsp) + ")";
+        var cusL = Math.abs(gap) <= TOL ? "custo coerente com o efetivo " + cusVal : (gap > 0 ? "CUSTO ACIMA DO ESPERADO PELO EFETIVO " + cusVal + ", só aceitável no mês das demissões, pelas rescisões, e precisa estar dito na justificativa" : "CUSTO ABAIXO DO ESPERADO PELO EFETIVO " + cusVal + ", conferir custo ainda não lançado, lançamento fora do mês ou estorno");
         lines.push(sep2());
-        lines.push("COERÊNCIA FATURAMENTO x EFETIVO x CUSTO, " + (monthName || ("Mês " + monthNum)) + " CONTRA O MÊS ANTERIOR (calculado; custo = faturamento - resultado; tolerância de 5 p.p.):");
-        lines.push("Efetivo " + e0 + " → " + e1 + " (" + pcC(dE) + ")" + (dH != null ? " | HHT " + pcC(dH) : "") + " | faturamento " + rsC(f0) + " → " + rsC(f1) + " (" + pcC(dF) + "; por pessoa " + rsC(f0 / e0) + " → " + rsC(f1 / e1) + ") | custo " + pcC(dC) + " | resultado " + rsC(r0) + " → " + rsC(r1) + ".");
+        lines.push("COERÊNCIA FATURAMENTO x EFETIVO x CUSTO, " + (monthName || ("Mês " + monthNum)) + " CONTRA O MÊS ANTERIOR (calculado; custo = faturamento - resultado; esperado pelo efetivo = valor do mês anterior × efetivo do mês ÷ efetivo do mês anterior; tolerância de 5 p.p.):");
+        lines.push("Efetivo " + e0 + " → " + e1 + " (" + pcC(dE) + ")" + (dH != null ? " | HHT " + pcC(dH) : "") + " | faturamento " + rsC(f0) + " → " + rsC(f1) + " (" + pcC(dF) + "; por pessoa " + rsC(f0 / e0) + " → " + rsC(f1 / e1) + ") | custo " + rsC(c0) + " → " + rsC(c1) + " (" + pcC(dC) + ") | resultado " + rsC(r0) + " → " + rsC(r1) + ".");
         lines.push("Leitura: " + fatL + "; " + cusL + ".");
         lines.push("");
       })();
@@ -8731,7 +8734,9 @@ function hydrateFromPowerBI() {
       lines.push("  - APURA\u00c7\u00c3O QUALITATIVA AINDA N\u00c3O AVALIADA -> isto n\u00e3o \u00e9 falta de dado: \u00e9 o pr\u00f3prio Setor de Performance que ainda n\u00e3o apurou. Diga que a apura\u00e7\u00e3o est\u00e1 pendente do Setor e, se o Gestor tiver dado informa\u00e7\u00e3o \u00fatil, USE essa informa\u00e7\u00e3o no parecer em vez de descart\u00e1-la.");
       lines.push("  - T\u00d3PICO DE TEXTO LIVRE (marcado assim no cabe\u00e7alho) -> n\u00e3o tem valor a apurar. Comente o CONTE\u00daDO que o Gestor escreveu: se \u00e9 suficiente, o que falta, o que precisa ser acompanhado. Nunca escreva \"indicador n\u00e3o apurado\" nestes.");
       lines.push("");
-      lines.push("FATURAMENTO E RESULTADO SE EXPLICAM PELA MOVIMENTAÇÃO DE PESSOAL, NÃO SÓ PELO EXECUTIVO (o executivo não é corrigido de um mês para o outro). Use o bloco COERÊNCIA FATURAMENTO x EFETIVO x CUSTO só nos pareceres de Faturamento do Mês (#3), Assertividade (#4), Efetivo (#9) e HHT (#10) -- NUNCA no Faturamento Ano (#1) nem no Resultado Ano (#2), que tratam do ano. A análise do custo fica no #4; nos #3, #9 e #10 cite só a proporção que toca o indicador, sem repetir o custo. Não deduza causa que não esteja escrita (ex.: 'não houve demissões'): descreva a proporção e cobre a causa do Gestor. O faturamento deve variar na proporção do efetivo e o custo deve cair quando o efetivo cai. No mês da redução de efetivo, o aumento de custo pelas demissões (rescisões, multa de 40%) é esperado, mas tem que ser apontado; nos demais meses, custo fora da proporção não é aceitável. Todo desvio de proporção precisa de justificativa do Gestor: se não houver, cobre; se houver e não for coerente com os números, aponte.");
+      lines.push("FATURAMENTO E RESULTADO SE EXPLICAM PELA MOVIMENTAÇÃO DE PESSOAL. Use o bloco COERÊNCIA FATURAMENTO x EFETIVO x CUSTO só nos pareceres de Faturamento do Mês (#3), Assertividade (#4), Efetivo (#9) e HHT (#10) -- NUNCA no Faturamento Ano (#1) nem no Resultado Ano (#2), que tratam do ano. A análise do custo fica no #4; nos #3, #9 e #10 cite só o que toca o indicador, sem repetir o custo. Não deduza causa que não esteja escrita (ex.: 'não houve demissões'): descreva os valores e cobre a causa do Gestor. O faturamento deve acompanhar o efetivo e o custo deve cair quando o efetivo cai. No mês da redução de efetivo, o aumento de custo pelas demissões (rescisões, multa de 40%) é esperado, mas tem que ser apontado; nos demais meses, custo acima do esperado pelo efetivo não é aceitável. Todo desvio contra o esperado pelo efetivo precisa de justificativa do Gestor: se não houver, cobre; se houver e não for coerente com os números, aponte.");
+      lines.push("NUNCA escreva a palavra \"proporção\" (nem \"proporcional\"): quem lê não sabe com o que se está comparando. Diga a referência e os dois valores: \"faturamento de R$ A contra R$ B esperados pelo efetivo, R$ C a menos\", ou \"o efetivo subiu de X para Y (+Z%) e o HHT só W%\".");
+      lines.push("COMPARAÇÃO DE #1 E #2: SEMPRE CONTRA O FCST ANTERIOR, na ordem realizado (ano = realizado + projetado), FCST anterior e diferença. A meta e o executivo são só referência e já aparecem na linha que o aplicativo escreve: não compare faturamento, resultado nem margem com eles e não cite os valores deles. Se o Gestor explicou o ano contra a meta ou o executivo, diga que a comparação é contra o FCST anterior e cobre a explicação contra ele.");
       lines.push("");
       lines.push("REGRA 3 -- A JUSTIFICATIVA DO GESTOR TAMB\u00c9M \u00c9 AVALIADA, N\u00c3O S\u00d3 O N\u00daMERO.");
       lines.push("O n\u00famero diz O QUE aconteceu; a justificativa deveria dizer POR QUE e O QUE FOI FEITO. Sem isso o resultado n\u00e3o se replica no ano seguinte, nem bom nem ruim.");
@@ -8766,7 +8771,7 @@ function hydrateFromPowerBI() {
       lines.push("Cada parecer trata do PRÓPRIO indicador: não traga para ele números de outro indicador.");
       lines.push("Contagens de meses (\"atendeu X/Y meses\") e valores da tendência: copie exatamente como estão no bloco, sem recalcular.");
       lines.push("\"Apuração automática: ...\" vem dos painéis (Receita Ideal, RH): o indicador JÁ está apurado. Nunca diga que está pendente do Setor de Performance.");
-      lines.push("Resultado Ano (#2): o atendimento é pela MARGEM do ano contra a margem da meta (executivo), com tolerância de 1 p.p. para baixo. Cite os dois: o resultado (real x meta, em R$) e a margem (real x meta, diferença em p.p.). A tendência do #2 é a da MARGEM.");
+      lines.push("Resultado Ano (#2): o atendimento é pela MARGEM do ano contra a margem do FCST ANTERIOR, com tolerância de 1 p.p. para baixo. Cite os dois: o resultado (realizado x FCST anterior, em R$) e a margem (realizada x FCST anterior, diferença em p.p.). A tendência do #2 é a da MARGEM.");
       lines.push("Indenização (#8): a regra olha só a indenização do MÊS. O acumulado do ano vem de meses anteriores e o selo \"Dentro da meta\" compara esse acumulado com a meta do ano -- não é inconsistência, não cobre explicação dele como erro.");
       lines.push("Boas Práticas (#20): a meta é por período da regra (LD = semestre, CD = evento). Use o número do período que está no bloco.");
       lines.push("Pontualidade (#26): a data citada é o PRAZO LIMITE do mês, não a data da entrega. \"Não entregue\" quer dizer que o Gestor não preencheu nada: não escreva que foi entregue.");
@@ -8822,6 +8827,8 @@ function hydrateFromPowerBI() {
       if (/Aderente/.test(det) && /pendente|ainda n[ãa]o avaliad/i.test(t)) motivos.push("diz que a apuração está pendente, mas já foi marcada");
       if (/Apura\u00e7\u00e3o autom\u00e1tica/.test(det) && /pendente|ainda n[ãa]o (foi )?(feita|avaliad|apurad)/i.test(t)) motivos.push("diz que a apuração está pendente, mas é automática");
       if (/n[ãa]o fecham|inconsist[êe]ncia|conferir o c[áa]lculo|conferir qual/i.test(t)) motivos.push("questiona os números oficiais do bloco");
+      if (/propor[çc]/i.test(t)) motivos.push("usa a palavra proporção: diga a referência (esperado pelo efetivo, mês anterior ou FCST anterior) e os dois valores");
+      if ((it.tid === 1 || it.tid === 2) && /(\bmeta\b|executivo)[^.;\n]{0,30}(R\$|\d+,\d+%)|(R\$|\d+,\d+%)[^.;\n]{0,12}(da|na|contra a|sobre a|acima da|abaixo da) meta\b/i.test(t)) motivos.push("compara o ano com a meta ou o executivo: compare só com o FCST anterior");
       if (/casos|ocorr/i.test(det) && /n[ãa]o (foi )?apurad|sem apuração/i.test(t)) motivos.push("nega um valor que existe");
       if (it.gestor === "(sem justificativa)" && !/justificativ|coment[áa]rio|explica|n[ãa]o (registr|inform|apresent|descrev)/i.test(t)) motivos.push("não cobra a justificativa ausente");
       return motivos;
@@ -9018,6 +9025,7 @@ function hydrateFromPowerBI() {
 
       async function rodar(modelo, soTids) {
         var prompt = soTids ? construirPromptPareceres(activeOS, monthNum, monthName, soTids).texto : r.texto;
+        if (soTids) prompt += "\n\nCORRIJA NESTA RESPOSTA (a anterior foi reprovada por estes motivos):\n" + soTids.map(function(tid) { return "#" + tid + ": " + ((motivos[tid] || []).join("; ") || "bloco ausente"); }).join("\n");
         var texto = await chamarGerarTexto(modelo, prompt);
         chamadas++;
         var achados = separarPorIndicador(texto);
@@ -9092,6 +9100,7 @@ function hydrateFromPowerBI() {
         var md = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d);
         if (md && new Date(+md[3], +md[2] - 1, +md[1]) < new Date(new Date().toDateString())) motivos.push("prazo no passado (" + md[0] + ")");
       });
+      if (/propor[çc]/i.test(t)) motivos.push("usa a palavra proporção sem dizer a referência");
       if (/#(5|18|19|21)\b|LTCAT|PBI\/PBD|Gest[ãa]o de Risco|Notifica[çc][ãa]o\/SLA/i.test(t)) motivos.push("cita indicador manual");
       if (/n[ãa]o fecham|inconsist[êe]ncia|conferir o (c[áa]lculo|faturamento|resultado)/i.test(t)) motivos.push("questiona os números oficiais");
       var mDemais = /demais\s+(\d+)\s+indicadores/i.exec(t);
@@ -9209,7 +9218,7 @@ function hydrateFromPowerBI() {
         motivosSintese = conferirSintese(texto, sint.comParecer);
         motivosSinteseMini = motivosSintese.slice();
         if (motivosSintese.length) {
-          texto = await chamarGerarTexto("gpt41", sint.texto); chamadas++;
+          texto = await chamarGerarTexto("gpt41", sint.texto + "\n\nCORRIJA NESTA RESPOSTA (a anterior foi reprovada): " + motivosSintese.join("; ") + "."); chamadas++;
           sinteseRefeita = true;
           motivosSintese = conferirSintese(texto, sint.comParecer);
         }
@@ -10277,6 +10286,8 @@ function hydrateFromPowerBI() {
       lines.push("Organize por prioridade, não pela ordem dos indicadores: comece pelo que exige ação imediata.");
       lines.push("Junte indicadores que apontam para a mesma causa em vez de repeti-los separados.");
       lines.push("Feche com os direcionamentos concretos do mês -- o que fazer, por quem, até quando. NO MÁXIMO 5, os que realmente mudam o resultado. Escreva como LISTA SIMPLES, uma ação por linha, no formato \"AÇÃO -- responsável -- prazo\". NÃO use tabela: ela chega colada e ilegível no campo de destino, que é uma caixa de texto simples.");
+      lines.push("");
+      lines.push("NUNCA escreva a palavra \"proporção\": diga a referência e os dois valores (ex.: custo de R$ A contra R$ B esperados pelo efetivo). Faturamento e resultado se comparam SEMPRE com o FCST anterior, nunca com a meta nem com o executivo.");
       lines.push("");
       lines.push("OS NÚMEROS TÊM QUE SOBREVIVER À SÍNTESE.");
       lines.push("E nenhuma afirmação de melhora ou piora entra na síntese sem o valor que a prova. Onde os pareceres não trouxerem valor apurado, relate o que eles dizem sem classificar a trajetória.");
