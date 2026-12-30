@@ -553,7 +553,7 @@
   function blocosEmpresa(E, cobrarTxt) {
     if (!E || E.v !== 5) return null;
     var B = [], T = E.T, m = E.m, MT = E.metaT, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-    var marg = function (r, f) { return f ? pc(r / f, 2) : "–"; };
+    var marg = function (r, f) { return f > 0 ? pc(r / f, 2) : "–"; };
     // ---- 1. mes contra o FCST anterior
     B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
     B.push({ t: "li", x: "**Resultado:** " + rsks(T.rm) + " contra " + rsks(T.rmp) + " do FCST (**" + sg(T.dM) + "**), com margem de " + marg(T.rm, T.fm) + " contra " + marg(T.rmp, T.fmp) + "." });
@@ -562,7 +562,7 @@
     B.push({ t: "tab", cab: ["Negócio", "Real", "FCST", "Diferença"], al: "lrrr", l: ns.map(function (z) { return [z.neg, rsks(z.A.rm), rsks(z.A.rmp), sg(z.A.dM)]; }) });
     ns.forEach(function (z) { if (z.mesOS && z.mesOS.length) B.push({ t: "sub", x: z.neg + ": " + z.mesOS.map(function (i) { return i.nome + " (" + sg(i.dM) + (m < 12 && i.dR * i.dM < 0 && Math.abs(i.dR) >= 0.5 * Math.abs(i.dM) ? "; a projeção de " + restoTxt(m) + " " + (i.dR > 0 ? "recupera " : "devolve ") + sg(i.dR) : "") + ")"; }).join("; ") + "." }); });
     var F = E.fat, temImp = Math.abs(F.imp) >= 1000;
-    B.push({ t: "li", x: "**Faturamento:** " + rsk(T.fm) + " contra " + rsk(T.fmp) + " (" + sg(F.d) + ")" + (temImp ? "; os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", e o faturamento menos impostos ficou " + sg(F.d + F.imp) : "") + "." });
+    B.push({ t: "li", x: "**Faturamento:** " + rsks(T.fm) + " contra " + rsks(T.fmp) + " (" + sg(F.d) + ")" + (temImp ? "; os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", e o faturamento menos impostos ficou " + sg(F.d + F.imp) : "") + "." });
     if (F.queda) B.push({ t: "sub", x: "A maior queda foi na " + F.queda.nome + " (" + sg(F.queda.d) + ")." });
     var soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
     var contra = E.custos.filter(function (x) { return x.d <= -100000; }).sort(function (a, b) { return a.d - b.d; });
@@ -579,8 +579,8 @@
     B.push({ t: "h", x: "Ano " + E.ano + " (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
     var O = T.op || T, EN = T.enc && (Math.abs(T.enc.ra) >= 1000 || Math.abs(T.enc.fa) >= 1000) ? T.enc : null;
     // 05/12/2026 (usuario): no geral a empresa inteira (encerradas incluidas) contra o FCST e a meta; encerradas so no detalhamento
-    var tl = [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
-    tl.push(["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    var tl = [["**Realizado + projetado**", rsks(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
+    tl.push(["FCST anterior", rsks(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
     if (MT) tl.push(["Meta (referência)", rsk(MT.f), rsk(MT.r), marg(MT.r, MT.f)]);
     B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
     // 07/12/2026 (usuario): a meta saiu da comparacao; fica so como referencia (linha da tabela acima), como o executivo
@@ -721,7 +721,7 @@
   function blocosSuper(S, cobrarTxt) {
     if (!S || S.v !== 6) return null;
     var B = [], T = S.T, m = S.m, mt = S.meta, O = T.op, EN = T.enc, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-    var marg = function (r, f) { return f ? pc(r / f, 2) : "–"; }, soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
+    var marg = function (r, f) { return f > 0 ? pc(r / f, 2) : "–"; }, soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
     var projTxt = function (i) { return m < 12 && i.dR * i.dM < 0 && Math.abs(i.dR) >= 0.5 * Math.abs(i.dM) ? "; a projeção de " + restoTxt(m) + " " + (i.dR > 0 ? "recupera " : "devolve ") + sg(i.dR) : ""; };
     // ---- 1. mes contra o FCST anterior
     B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
@@ -738,7 +738,7 @@
     }
     gA.forEach(function (g) { if (g.mesOS.length) B.push({ t: "sub", x: (gA.length > 1 ? g.nome + ": " : "") + g.mesOS.map(function (i) { return i.nome + " (" + sg(i.dM) + projTxt(i) + ")"; }).join("; ") + "." }); });
     if (eG.its.length) B.push({ t: "sub", x: "OSs encerradas: " + eG.its.sort(function (a, b) { return Math.abs(b.dM) - Math.abs(a.dM); }).slice(0, 2).map(function (i) { return i.nome + " (" + sg(i.dM) + ")"; }).join("; ") + "." });
-    B.push({ t: "li", x: "**Faturamento:** " + rsk(T.fm) + " contra " + rsk(T.fmp) + " (" + sg(S.fat.d) + ")." });
+    B.push({ t: "li", x: "**Faturamento:** " + rsks(T.fm) + " contra " + rsks(T.fmp) + " (" + sg(S.fat.d) + ")." });
     if (S.fat.queda) B.push({ t: "sub", x: "A maior queda foi na " + S.fat.queda.nome + " (" + sg(S.fat.queda.d) + ")." });
     var contra = S.custos.filter(function (x) { return x.d <= -50000; }).sort(function (a, b) { return a.d - b.d; });
     var favor = S.custos.filter(function (x) { return x.d >= 50000; }).sort(function (a, b) { return b.d - a.d; });
@@ -755,9 +755,9 @@
     // 08/12/2026 (usuario): ordem real -> FCST anterior -> meta no mesmo conjunto (OSs ativas); encerradas e total no fim
     var quemM = S.nivel === "ger" ? "do gerente" : "do superintendente";
     var tl = EN ? [["**OSs ativas e atuais**", rsk(O.fa), rsks(O.ra), marg(O.ra, O.fa)], ["FCST anterior (OSs ativas)", rsk(O.fp), rsks(O.rp), marg(O.rp, O.fp)]]
-      : [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]];
+      : [["**Realizado + projetado**", rsks(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior", rsks(T.fp), rsks(T.rp), marg(T.rp, T.fp)]];
     if (mt) tl.push(["Meta " + quemM + " (referência" + (EN ? ", OSs ativas" : "") + ")", rsk(mt.f), rsk(mt.r), marg(mt.r, mt.f)]);
-    if (EN) tl.push(["OSs encerradas", rsks(EN.fa), rsks(EN.ra), marg(EN.ra, EN.fa)], ["Total", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior (total)", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    if (EN) tl.push(["OSs encerradas", rsks(EN.fa), rsks(EN.ra), marg(EN.ra, EN.fa)], ["Total", rsks(T.fa), rsks(T.ra), marg(T.ra, T.fa)], ["FCST anterior (total)", rsks(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
     B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
     // 07/12/2026 (usuario): a meta saiu da comparacao; fica so como referencia (linha da tabela), como o executivo
     B.push({ t: "li", x: "**Contra o FCST anterior:** o total " + (T.dA >= 0 ? "subiu" : "caiu") + " **" + rsk(T.dA) + "**" + (m < 12 ? ": além de " + MESX_E[m] + ", a projeção de " + restoTxt(m) + (T.dR >= 0 ? " subiu " : " caiu ") + rsk(T.dR) : "") + "; faturamento " + sg(T.fa - T.fp) + "." });
@@ -843,13 +843,13 @@
   function blocosOS(S, cobrarTxt) {
     if (!S || S.v !== 7) return null;
     var B = [], T = S.T, m = S.m, mt = S.meta, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-    var marg = function (r, f) { return f ? pc(r / f, 2) : "–"; }, soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
+    var marg = function (r, f) { return f > 0 ? pc(r / f, 2) : "–"; }, soma = function (xs) { var s = 0; xs.forEach(function (x) { s += x.d; }); return s; };
     // ---- 1. mes contra o FCST anterior, conta a conta
     B.push({ t: "h", x: cap(MESX_E[m]) + " contra o FCST anterior" });
     B.push({ t: "li", x: "**Resultado:** " + rsks(T.rm) + " contra " + rsks(T.rmp) + " do FCST (**" + sg(T.dM) + "**), com margem de " + marg(T.rm, T.fm) + " contra " + marg(T.rmp, T.fmp) + "." });
     var F = S.fat, temImp = Math.abs(F.imp) >= 1000;
-    B.push({ t: "li", x: "**Faturamento:** " + rsk(T.fm) + " contra " + rsk(T.fmp) + " (" + sg(F.d) + ")" + (temImp ? "; os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", e o faturamento menos impostos ficou " + sg(F.d + F.imp) : "") + "." });
-    if (F.contas.length > 1 || (F.contas.length === 1 && Math.abs(F.contas[0].d - F.d) >= 1000)) F.contas.forEach(function (c) { B.push({ t: "sub", x: c.c + ": " + rsk(c.r) + " contra " + rsk(c.f) + " (" + sg(c.d) + ")." }); });
+    B.push({ t: "li", x: "**Faturamento:** " + rsks(T.fm) + " contra " + rsks(T.fmp) + " (" + sg(F.d) + ")" + (temImp ? "; os impostos ficaram " + rsk(F.imp) + (F.imp > 0 ? " menores" : " maiores") + ", e o faturamento menos impostos ficou " + sg(F.d + F.imp) : "") + "." });
+    if (F.contas.length > 1 || (F.contas.length === 1 && Math.abs(F.contas[0].d - F.d) >= 1000)) F.contas.forEach(function (c) { B.push({ t: "sub", x: c.c + ": " + rsks(c.r) + " contra " + rsks(c.f) + " (" + sg(c.d) + ")." }); });
     var contra = S.custos.filter(function (x) { return x.d <= -10000; }).sort(function (a, b) { return a.d - b.d; });
     var favor = S.custos.filter(function (x) { return x.d >= 10000; }).sort(function (a, b) { return b.d - a.d; });
     var demais = soma(S.custos.filter(function (x) { return Math.abs(x.d) < 10000; })) + (S.resto || 0);
@@ -871,8 +871,8 @@
     }
     // ---- 2. ano: uma vez so
     B.push({ t: "h", x: "Ano " + S.ano + " (realizado até " + MESX_E[m] + " + projetado até dezembro)" });
-    var tl = [["**Realizado + projetado**", rsk(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
-    if (!S.semFc) tl.push(["FCST anterior", rsk(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
+    var tl = [["**Realizado + projetado**", rsks(T.fa), rsks(T.ra), marg(T.ra, T.fa)]];
+    if (!S.semFc) tl.push(["FCST anterior", rsks(T.fp), rsks(T.rp), marg(T.rp, T.fp)]);
     if (mt) tl.push(["Meta da OS (referência" + (S.ativa ? "" : "; OS fora da apuração") + ")", rsk(mt.f), rsk(mt.r), marg(mt.r, mt.f)]);
     if (S.ct) tl.push(["Contrato (todos os anos)", rsk(S.ct.fT), rsks(S.ct.rT), marg(S.ct.rT, S.ct.fT)]);
     B.push({ t: "tab", cab: ["", "Faturamento", "Resultado", "Margem"], al: "lrrr", l: tl });
